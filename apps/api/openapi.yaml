@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: Mapping Lab API
+  version: 0.1.0
+  description: Valida ed esegue regole di mapping YAML su input CSV, restituendo dati ed evidenza.
+paths:
+  /health:
+    get:
+      summary: Stato del servizio
+      responses:
+        '200': { description: OK }
+  /api/v1/functions:
+    get:
+      summary: Catalogo delle funzioni del linguaggio delle espressioni
+      responses:
+        '200': { description: 'Elenco di { name, kind, signature, doc }' }
+  /api/v1/validate:
+    post:
+      summary: Valida una regola YAML
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [spec], properties: { spec: { type: string } } }
+          application/yaml:
+            schema: { type: string }
+      responses:
+        '200': { description: '{ valid, diagnostics[], spec }' }
+  /api/v1/run:
+    post:
+      summary: Esegue una regola sugli input
+      parameters:
+        - name: evidence
+          in: query
+          schema: { type: string, enum: [full, summary], default: full }
+          description: summary restituisce solo esito, passi e quadrature
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spec, inputs]
+              properties:
+                spec: { type: string, description: Testo YAML della regola }
+                inputs:
+                  type: object
+                  description: 'Una voce per sorgente non-join: testo CSV, oppure { content, format }. I dataset host (EBCDIC, COMP/COMP-3/COMP-2) viaggiano in base64 con format: binary.'
+                  additionalProperties: {}
+                  example:
+                    clienti: "id|nome|saldo\nC001|Rossi|1500.50\n"
+                    speciale: { content: "w/Dw8PlAAAAAAA...", format: binary }
+                copybooks:
+                  type: object
+                  description: 'Libreria dei copybook COBOL citati dalla regola (copybook: NOME.cpy): nome → testo'
+                  additionalProperties: { type: string }
+                maxRows: { type: integer }
+          multipart/form-data:
+            schema:
+              type: object
+              description: >-
+                Campo `spec` col YAML, un campo per sorgente (es. clienti=@clienti.csv, speciale=@speciale.dat: i file dei
+                sorgenti host si inviano così come scaricati dal mainframe, in binario) e un campo `copybook:<nome>` per copybook
+                (es. copybook:MY_COPYBOOK.cpy=@MY_COPYBOOK.cpy).
+      responses:
+        '200': { description: 'RunResult: status ACCEPTED | REJECTED | ERROR, steps, snapshots, targets (ognuno con output: csv/json in testo, host in base64)' }
+        '400': { description: Richiesta non valida }
+        '422': { description: Regola non valida (status INVALID, con diagnostics) }
+  /api/v1/generate:
+    post:
+      summary: Genera un progetto Quarkus o Spark dalla regola
+      parameters:
+        - name: target
+          in: query
+          required: true
+          schema: { type: string, enum: [quarkus, spark] }
+        - name: format
+          in: query
+          schema: { type: string, enum: [zip, json], default: zip }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spec]
+              properties:
+                spec: { type: string }
+                inputs: { type: object, description: 'Dati di prova (come in /run): se presenti il progetto include un test di regressione' }
+                scenarios:
+                  type: array
+                  description: 'Più insiemi di dati di prova: un test per ciascuno, con l''esito atteso calcolato dal motore'
+                  items:
+                    type: object
+                    required: [name, inputs]
+                    properties:
+                      name: { type: string, example: Due clienti senza prodotti }
+                      inputs: { type: object }
+                copybooks: { type: object, additionalProperties: { type: string } }
+                options:
+                  type: object
+                  properties:
+                    packageName: { type: string, example: it.banca.regole }
+                    groupId: { type: string }
+                    artifactId: { type: string }
+      responses:
+        '200': { description: 'application/zip (intestazione X-Codegen-Warnings) oppure { files, warnings, testCommand }' }
+        '422': { description: Regola non valida }

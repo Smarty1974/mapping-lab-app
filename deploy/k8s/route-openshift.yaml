@@ -1,0 +1,11 @@
+# Solo OpenShift. Su Kubernetes usa un Ingress al posto di questa Route.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: mapping-lab
+spec:
+  to: { kind: Service, name: mapping-lab }
+  port: { targetPort: http }
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

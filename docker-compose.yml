@@ -1,0 +1,36 @@
+# Avvio con un comando dalla cartella principale:
+#   docker compose up --build -d      → http://localhost:8080
+#   docker compose logs -f
+#   docker compose down
+#
+# Registry o proxy aziendale: copia .env.example in .env e compila i valori.
+# Con Podman: podman build --format docker -t mapping-lab:latest . e poi podman compose up -d
+services:
+  mapping-lab:
+    build:
+      context: .
+      args:
+        BUILD_IMAGE: ${BUILD_IMAGE:-docker.io/library/node:22-bookworm-slim}
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-docker.io/library/node:22-alpine}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+        HTTPS_PROXY: ${HTTPS_PROXY:-}
+        HTTP_PROXY: ${HTTP_PROXY:-}
+        NO_PROXY: ${NO_PROXY:-}
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+        RUN_TESTS: ${RUN_TESTS:-true}
+    image: ${IMAGE:-mapping-lab:latest}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      MAX_BODY_MB: ${MAX_BODY_MB:-20}
+      MAX_EVIDENCE_ROWS: ${MAX_EVIDENCE_ROWS:-2000}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512m

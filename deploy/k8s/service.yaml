@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mapping-lab
+  labels: { app.kubernetes.io/name: mapping-lab }
+spec:
+  selector: { app.kubernetes.io/name: mapping-lab }
+  ports:
+    - { name: http, port: 80, targetPort: http }

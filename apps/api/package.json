@@ -1,0 +1,27 @@
+{
+  "name": "@mapping-lab/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "npm run typecheck && esbuild src/server.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mapping-lab/cobol": "*",
+    "@mapping-lab/codegen": "*",
+    "@mapping-lab/rule-engine": "*",
+    "@mapping-lab/spec-model": "*"
+  },
+  "devDependencies": {
+    "@mapping-lab/tsconfig": "*",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.0"
+  }
+}

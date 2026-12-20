@@ -1,0 +1,52 @@
+.popover {
+  position: absolute;
+  z-index: 20;
+  top: 44px;
+  right: 8px;
+  width: min(460px, calc(100% - 16px));
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--color-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  font-size: 0.8125rem;
+}
+
+.popover header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.popover header button {
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 0.9375rem;
+}
+
+.popover h4 {
+  margin: 10px 0 4px;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.popover ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.popover code {
+  color: var(--violet-700);
+  font-size: 0.75rem;
+}

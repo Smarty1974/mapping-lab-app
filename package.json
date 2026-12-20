@@ -1,0 +1,42 @@
+{
+  "name": "mapping-lab-app",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "clean": "node scripts/clean.mjs",
+    "dev": "turbo run dev --filter=@mapping-lab/web --filter=@mapping-lab/api",
+    "dev:web": "turbo run dev --filter=@mapping-lab/web",
+    "dev:api": "turbo run dev --filter=@mapping-lab/api",
+    "build": "turbo run build",
+    "start": "node apps/api/dist/server.cjs",
+    "serve": "npm run build && npm start",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "docker:build": "docker build -t mapping-lab:latest .",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "podman:build": "podman build --format docker -t mapping-lab:latest .",
+    "podman:up": "podman compose up -d",
+    "podman:down": "podman compose down",
+    "prepare": "husky || echo husky non attivo",
+    "commitlint": "commitlint --edit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "turbo": "^2.11.14"
+  },
+  "engines": {
+    "node": ">=20.19",
+    "npm": ">=10"
+  }
+}

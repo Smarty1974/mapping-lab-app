@@ -1,0 +1,4 @@
+{
+  "extends": "@mapping-lab/tsconfig/base.json",
+  "include": ["src"]
+}

@@ -1,0 +1,160 @@
+.editor {
+  --code-font: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --code-size: 13px;
+  --code-line: 20px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-elevated);
+  font-family: var(--code-font);
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+}
+
+.gutterViewport {
+  flex: 0 0 48px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.gutter {
+  padding: 10px 0;
+  will-change: transform;
+}
+
+.lineNo {
+  height: var(--code-line);
+  padding-right: 10px;
+  text-align: right;
+  color: var(--slate-400);
+  user-select: none;
+}
+
+.lineNo.error {
+  color: #fff;
+  background: var(--red-600);
+  font-weight: 700;
+}
+
+.lineNo.warning {
+  color: var(--amber-900);
+  background: var(--amber-100);
+  font-weight: 700;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.layer,
+.input {
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  line-height: inherit;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+  color: var(--slate-800);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.line {
+  min-height: var(--code-line);
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+
+.lineError {
+  background: color-mix(in srgb, var(--red-600) 12%, transparent);
+  text-decoration: underline wavy var(--red-600);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 4px;
+}
+
+.lineWarning {
+  background: color-mix(in srgb, var(--amber-700) 10%, transparent);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  overflow: auto;
+  color: transparent;
+  background: transparent;
+  caret-color: var(--color-text);
+}
+
+.input::selection {
+  background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  color: transparent;
+}
+
+.key {
+  color: var(--indigo-700);
+  font-weight: 600;
+}
+
+.comment {
+  color: var(--slate-400);
+  font-style: italic;
+}
+
+.string {
+  color: var(--green-700);
+}
+
+.number {
+  color: var(--orange-700);
+}
+
+.fn {
+  color: var(--violet-700);
+  font-weight: 600;
+}
+
+.unknownFn {
+  color: var(--red-700);
+  font-weight: 600;
+}
+
+.ref {
+  color: var(--teal-700);
+}
+
+.keyword {
+  color: var(--sky-700);
+}
+
+.punct {
+  color: var(--slate-400);
+}
+
+/* Riga dove cadrà il pezzo trascinato dalla palette. */
+.dropLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--code-line);
+  border-top: 2px solid var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}

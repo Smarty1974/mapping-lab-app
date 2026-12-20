@@ -1,0 +1,14 @@
+import type { Phase } from '@mapping-lab/rule-engine';
+
+export const PHASE_LABEL: Record<Phase, string> = {
+  source: 'input',
+  join: 'join',
+  mapping: 'mapping',
+  validate: 'validazione',
+  expand: 'expand',
+  reduce: 'reduce',
+  add_rows: 'add_rows',
+  reconcile: 'quadratura',
+  encode: 'scrittura',
+  policy: 'esito',
+};

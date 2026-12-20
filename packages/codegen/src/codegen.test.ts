@@ -1,0 +1,89 @@
+import { runSpec } from '@mapping-lab/rule-engine';
+import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
+import { describe, expect, it } from 'vitest';
+import { generate } from './generate';
+import { zipFiles } from './zip';
+
+const copybooks = EXAMPLE_COPYBOOKS;
+const expected = runSpec(EXAMPLE_SPEC, EXAMPLE_INPUTS, { maxRows: 1e9, copybooks });
+const fixtures = { inputs: EXAMPLE_INPUTS, expected };
+
+describe('Quarkus', () => {
+  const r = generate('quarkus', EXAMPLE_SPEC, { packageName: 'it.banca.regole', fixtures, copybooks });
+  const base = 'src/main/java/it/banca/regole';
+
+  it('produce progetto, runtime, pipeline, risorsa REST e test', () => {
+    for (const f of ['pom.xml', `${base}/runtime/F.java`, `${base}/runtime/Ops.java`, `${base}/rule/AnagraficaProdottoClientePipeline.java`, `${base}/rule/AnagraficaProdottoClienteResource.java`])
+      expect(Object.keys(r.files)).toContain(f);
+    expect(r.files['src/test/resources/fixtures/laboratorio/expected/status.txt']).toBe('ACCEPTED\n');
+    expect(r.files[`${base}/rule/AnagraficaProdottoClienteLayouts.java`]).toContain('new Field("SPE_SALDO", "SPE-SALDO", 5, 5, Usage.PACKED');
+    expect(r.files['src/test/resources/fixtures/laboratorio/inputs/speciale.dat']).toBeInstanceOf(Uint8Array);
+    expect(r.files['src/main/resources/rules/anagrafica.prodotto_cliente.yaml']).toBe(EXAMPLE_SPEC);
+  });
+
+  it('traduce le espressioni in Java', () => {
+    const p = r.files[`${base}/rule/AnagraficaProdottoClientePipeline.java`]!;
+    expect(p).toContain('F.lower(r.get("clienti", "id"))');
+    expect(p).toContain('Ops.window(s, m, (r, t) -> Arrays.<Object>asList(t.get("id_cliente")), (r, t) -> t.get("saldo"), "max")');
+    expect(p).toContain('Ops.reduce(rows,');
+    expect(p).toContain('res.applyPolicy(tr, "threshold", 0.75, true);');
+    expect(p).toContain('Ops.loadHost("speciale"');
+    expect(p).toContain('F.pic(r.get("speciale", "SPE_SALDO"), "S9(9)V99")');
+    expect(p).toContain('Ops.writeHost(tr, AnagraficaProdottoClienteLayouts.OUT_CLIENTI_PRODOTTO');
+  });
+
+  it('esporta i risultati attesi come CSV', () => {
+    expect(String(r.files['src/test/resources/fixtures/laboratorio/expected/clienti_prodotto.csv']).split('\n')[0]).toBe('id_cliente,prodotto,saldo');
+    expect(r.files['src/test/resources/fixtures/laboratorio/inputs/clienti.csv']).toBe(EXAMPLE_INPUTS.clienti);
+    expect((r.files['src/test/resources/fixtures/laboratorio/expected/clienti_prodotto.out.dat'] as Uint8Array).length).toBe(96);
+  });
+});
+
+describe('Spark', () => {
+  const r = generate('spark', EXAMPLE_SPEC, { fixtures, copybooks });
+  const job = r.files['src/main/java/it/mappinglab/rules/spark/AnagraficaProdottoClienteJob.java']!;
+
+  it('usa le Column API con window e row_number', () => {
+    expect(job).toContain('S.agg("max", col("saldo"), S.w(col("id_cliente")))');
+    expect(job).toContain('posexplode(array(col("prd_0"), col("prd_1")))');
+    expect(job).toContain('row_number().over(Window.partitionBy(col("prodotto"))');
+    expect(job).toContain('spark.read().parquet(paths.get("prodotti"))');
+    expect(job).toContain('S.readHost(spark, paths.get("speciale")');
+    expect(job).toContain('S.PIC.apply(col("speciale__SPE_SALDO").cast("string"), lit("S9(9)V99"))');
+    expect(job).toContain('out.hostOutput = S.writeHost(d,');
+  });
+
+  it('segnala le differenze di semantica', () => {
+    expect(r.warnings.some((w) => w.includes('join confrontano le chiavi come testo'))).toBe(true);
+  });
+});
+
+describe('generate', () => {
+  it('rifiuta una regola con errori', () => {
+    expect(() => generate('quarkus', 'key: x\n')).toThrow('errori');
+  });
+  it('copybook mancante: errore chiaro', () => {
+    expect(() => generate('quarkus', EXAMPLE_SPEC)).toThrow('MY_COPYBOOK.cpy');
+  });
+  it('più scenari: un test per ciascuno', () => {
+    const r = generate('quarkus', EXAMPLE_SPEC, { copybooks, scenarios: [{ name: 'Base', inputs: EXAMPLE_INPUTS, expected }, { name: 'Fine mese è', inputs: EXAMPLE_INPUTS, expected }] });
+    const t = String(r.files['src/test/java/it/mappinglab/rules/rule/AnagraficaProdottoClientePipelineTest.java']);
+    expect(t).toContain('void base()');
+    expect(t).toContain('void fine_mese_e()');
+  });
+  it('senza dati di prova avvisa che mancano i test', () => {
+    const r = generate('quarkus', EXAMPLE_SPEC, { copybooks });
+    expect(Object.keys(r.files).some((f) => f.includes('/test/'))).toBe(false);
+    expect(r.warnings[0]).toContain('senza test');
+  });
+});
+
+describe('zip', () => {
+  it('scrive un archivio con intestazioni e directory centrale', () => {
+    const z = zipFiles({ 'a.txt': 'ciao', 'cartella/b.txt': 'è' }, 'root');
+    expect([z[0], z[1], z[2], z[3]]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const end = z.length - 22;
+    expect([z[end], z[end + 1], z[end + 2], z[end + 3]]).toEqual([0x50, 0x4b, 0x05, 0x06]);
+    expect(z[end + 10]).toBe(2);
+  });
+});

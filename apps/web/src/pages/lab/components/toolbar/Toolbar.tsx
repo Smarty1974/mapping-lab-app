@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from 'react';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { useTheme } from '@/theme';
+import type { EngineMode } from '../../hooks/useLab';
+import styles from './Toolbar.module.css';
+
+export interface ToolbarProps {
+  specKey: string;
+  specVersion: string;
+  engine: EngineMode;
+  onEngine(mode: EngineMode): void;
+  apiUrl: string;
+  onApiUrl(url: string): void;
+  canRun: boolean;
+  running: boolean;
+  onRun(): void;
+  onExample(): void;
+  onNew(): void;
+  onImport(text: string): void;
+  onExport(): void;
+  onCodegen(): void;
+}
+
+type ServiceState = 'checking' | 'up' | 'down';
+
+/** Controlla ogni 15 secondi che il microservizio risponda su /health. */
+function useServiceStatus(enabled: boolean, apiUrl: string): ServiceState {
+  const [state, setState] = useState<ServiceState>('checking');
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const base = apiUrl.trim().replace(/\/+$/, '');
+    const check = async () => {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3000);
+        const r = await fetch(`${base}/health`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (alive) setState(r.ok ? 'up' : 'down');
+      } catch {
+        if (alive) setState('down');
+      }
+    };
+    setState('checking');
+    void check();
+    const id = setInterval(check, 15000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [enabled, apiUrl]);
+  return state;
+}
+
+const SERVICE_TEXT: Record<ServiceState, string> = {
+  checking: 'verifica…',
+  up: 'collegato',
+  down: 'non raggiungibile',
+};
+
+export function Toolbar(p: ToolbarProps) {
+  const service = useServiceStatus(p.engine === 'service', p.apiUrl);
+  const { theme, setTheme } = useTheme();
+  const fileRef = useRef<HTMLInputElement>(null);
+  return (
+    <header className={styles.toolbar}>
+      <div className={styles.group}>
+        <span className={styles.brand}>
+          <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="currentColor" />
+            <path d="M8 9h6v4H8zM8 19h6v4H8zM18 14h6v4h-6z" fill="#fff" />
+            <path d="M14 11h2v5h2M14 21h2v-5" stroke="#fff" strokeWidth="1.6" fill="none" />
+          </svg>
+          Mapping Lab
+        </span>
+        <span className={styles.separator}>/</span>
+        <span className={styles.specName} title="key e version della regola">
+          {p.specKey || 'regola senza key'} <span className={styles.version}>{p.specVersion}</span>
+        </span>
+      </div>
+      <div className={styles.group}>
+        <button type="button" className={styles.button} onClick={p.onExample}>
+          Esempio
+        </button>
+        <button type="button" className={styles.button} onClick={p.onNew}>
+          Nuova
+        </button>
+        <button type="button" className={styles.button} onClick={() => fileRef.current?.click()}>
+          Importa YAML
+        </button>
+        <button type="button" className={styles.button} onClick={p.onExport}>
+          Esporta YAML
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".yaml,.yml,text/yaml"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (f) p.onImport(await f.text());
+            e.target.value = '';
+          }}
+        />
+      </div>
+      <div className={styles.spacer} />
+      <div className={styles.group}>
+        <div className={styles.segmented} role="radiogroup" aria-label="Motore di esecuzione">
+          {(
+            [
+              ['browser', 'Nel browser'],
+              ['service', 'Microservizio'],
+            ] as [EngineMode, string][]
+          ).map(([mode, label]) => (
+            <button key={mode} type="button" role="radio" aria-checked={p.engine === mode} className={p.engine === mode ? styles.segActive : styles.seg} onClick={() => p.onEngine(mode)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {p.engine === 'service' && (
+          <input
+            className={`input ${styles.url}`}
+            value={p.apiUrl}
+            onChange={(e) => p.onApiUrl(e.target.value)}
+            placeholder="vuoto = stessa origine"
+            aria-label="Indirizzo del microservizio"
+          />
+        )}
+        {p.engine === 'service' && (
+          <span className={styles.service} data-state={service} title="Stato di /health del microservizio" role="status">
+            <span className={styles.serviceDot} />
+            {SERVICE_TEXT[service]}
+          </span>
+        )}
+        <button type="button" className={styles.button} onClick={p.onCodegen} disabled={!p.canRun} title="Genera un progetto Quarkus o Spark dalla regola">
+          Genera codice
+        </button>
+        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={p.onRun} disabled={!p.canRun || p.running} title="Ctrl+Invio">
+          {p.running ? 'Esecuzione…' : '▶ Esegui'}
+        </button>
+        <ThemeToggle value={theme} onChange={setTheme} />
+      </div>
+    </header>
+  );
+}

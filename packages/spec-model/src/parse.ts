@@ -1,0 +1,344 @@
+import { isScalar, LineCounter, parseDocument, type Document } from 'yaml';
+import { CODE_PAGES } from '@mapping-lab/cobol';
+import type {
+  AddRowsBlock,
+  HostFormat,
+  OutputDef,
+  ParseOptions,
+  Diagnostic,
+  ExpandBlock,
+  FieldDef,
+  FileSource,
+  InputType,
+  JoinType,
+  MappingBlock,
+  ParseResult,
+  Policy,
+  ReconcileBlock,
+  ReduceBlock,
+  Severity,
+  Source,
+  Spec,
+  TargetDef,
+} from './types';
+import { validateSpec } from './validate';
+
+export type PathSeg = string | number;
+
+/** Trasforma `['mapping', 0, 'fields', 'credit']` in `mapping[0].fields.credit`. */
+export function formatPath(path: PathSeg[]): string {
+  return path.reduce<string>((acc, seg) => (typeof seg === 'number' ? `${acc}[${seg}]` : acc ? `${acc}.${seg}` : seg), '');
+}
+
+/** Raccoglie le diagnostiche risolvendo la riga dal documento YAML. */
+export class DiagnosticSink {
+  readonly items: Diagnostic[] = [];
+  constructor(
+    private readonly doc?: Document,
+    private readonly lines?: LineCounter,
+  ) {}
+
+  add(severity: Severity, path: PathSeg[], message: string, offset = 0): void {
+    const d: Diagnostic = { severity, message, path: formatPath(path) };
+    const pos = this.position(path, offset);
+    if (pos) {
+      d.line = pos.line;
+      d.column = pos.col;
+    }
+    this.items.push(d);
+  }
+  error(path: PathSeg[], message: string, offset = 0) {
+    this.add('error', path, message, offset);
+  }
+  warn(path: PathSeg[], message: string, offset = 0) {
+    this.add('warning', path, message, offset);
+  }
+
+  private position(path: PathSeg[], offset: number): { line: number; col: number } | undefined {
+    if (!this.doc || !this.lines) return undefined;
+    // Risale il percorso finché trova un nodo con posizione (la chiave può mancare).
+    for (let n = path.length; n >= 0; n--) {
+      const node = n === 0 ? this.doc.contents : this.doc.getIn(path.slice(0, n), true);
+      const range = (node as { range?: [number, number, number] } | undefined)?.range;
+      if (range) {
+        let start = range[0];
+        // Per gli scalari citati l'offset dell'espressione parte dopo l'apice.
+        if (n === path.length && isScalar(node) && (node.type === 'QUOTE_DOUBLE' || node.type === 'QUOTE_SINGLE')) start += 1;
+        const p = this.lines.linePos(n === path.length ? start + offset : start);
+        return { line: p.line, col: p.col };
+      }
+    }
+    return undefined;
+  }
+}
+
+const INPUT_TYPES: InputType[] = ['csv', 'parquet', 'host', 'json'];
+const JOIN_TYPES: JoinType[] = ['inner', 'left', 'right', 'full'];
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
+const str = (v: unknown): string | undefined => (v == null ? undefined : typeof v === 'object' ? undefined : String(v));
+const strList = (v: unknown): string[] => asList(v).map((x) => String(x));
+
+/** Legge il testo YAML, lo normalizza in `Spec` e lo valida. */
+export function parseSpec(text: string, options: ParseOptions = {}): ParseResult {
+  const lines = new LineCounter();
+  const doc = parseDocument(text, { lineCounter: lines, prettyErrors: false, uniqueKeys: true });
+  const sink = new DiagnosticSink(doc, lines);
+
+  for (const e of doc.errors) {
+    const p = lines.linePos(e.pos[0]);
+    sink.items.push({ severity: 'error', message: `YAML non valido: ${e.message.split('\n')[0]}`, path: '', line: p.line, column: p.col });
+  }
+  for (const w of doc.warnings) {
+    const p = lines.linePos(w.pos[0]);
+    sink.items.push({ severity: 'warning', message: w.message.split('\n')[0] ?? w.message, path: '', line: p.line, column: p.col });
+  }
+  if (doc.errors.length) return { spec: null, diagnostics: sink.items };
+
+  const root = doc.toJS({ maxAliasCount: 50 }) as unknown;
+  if (!isObj(root)) {
+    sink.error([], 'il documento deve essere una mappa (key, sources, targets, mapping, …)');
+    return { spec: null, diagnostics: sink.items };
+  }
+
+  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'reduce', 'add_rows', 'reconcile', 'policy']);
+  for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
+
+  const key = str(root.key) ?? '';
+  if (!key) sink.error(['key'], 'manca "key": l’identificativo della regola');
+
+  const spec: Spec = {
+    key,
+    version: str(root.version) ?? '0.0.0',
+    sources: readSources(root.sources, doc, sink),
+    targets: readTargets(root.targets, sink),
+    mapping: readMapping(root.mapping, sink),
+    expand: readExpand(root.expand, sink),
+    reduce: readReduce(root.reduce, sink),
+    addRows: readAddRows(root.add_rows, sink),
+    reconcile: readReconcile(root.reconcile, sink),
+    policy: readPolicy(root.policy, sink),
+  };
+
+  validateSpec(spec, sink, options);
+  return { spec, diagnostics: sink.items };
+}
+
+function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[] {
+  // Formati ammessi: `sources: { input: [...] }` oppure `sources: [...]`.
+  const base: PathSeg[] = isObj(raw) ? ['sources', 'input'] : ['sources'];
+  const list = isObj(raw) ? asList(raw.input) : asList(raw);
+  if (!list.length) sink.error(['sources'], 'nessuna sorgente dichiarata in sources.input');
+  const out: Source[] = [];
+  list.forEach((item, i) => {
+    const p = [...base, i];
+    if (!isObj(item)) return sink.error(p, 'ogni sorgente deve essere una mappa con name e type');
+    const name = str(item.name);
+    if (!name) return sink.error(p, 'sorgente senza "name"');
+    const type = str(item.type)?.toLowerCase();
+    if (type === 'join') {
+      const on = asList(item.on);
+      const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
+      const kinds = new Set(on.filter(isObj).map((c) => (str(c.type) ?? str(item.how) ?? 'inner').toLowerCase()));
+      let how = (str(item.how) ?? [...kinds][0] ?? 'inner').toLowerCase() as JoinType;
+      if (kinds.size > 1) sink.warn([...p, 'on'], `tipi di join diversi tra le condizioni (${[...kinds].join(', ')}): uso "${how}"`);
+      if (!JOIN_TYPES.includes(how)) {
+        sink.error([...p, 'on'], `tipo di join "${how}" non valido (ammessi: ${JOIN_TYPES.join(', ')})`);
+        how = 'inner';
+      }
+      if (!conds.length) sink.error([...p, 'on'], `join "${name}" senza condizioni "on"`);
+      conds.forEach((c, j) => {
+        if (!c.left || !c.right) sink.error([...p, 'on', j], 'ogni condizione richiede "left" e "right"');
+      });
+      out.push({ kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds });
+      if (!str(item.left) || !str(item.right)) sink.error(p, `join "${name}": servono "left" e "right"`);
+      return;
+    }
+    if (!type || !INPUT_TYPES.includes(type as InputType)) {
+      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join'].join(', ')})`);
+    }
+    const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
+    if (type === 'csv') {
+      const node = doc.getIn([...p, 'separator'], true);
+      const sep = str(item.separator);
+      if (isScalar(node) && (node.type === 'BLOCK_LITERAL' || node.type === 'BLOCK_FOLDED') && !String(node.value).trim()) {
+        // `separator: |` in YAML apre un blocco di testo (vuoto), non è il carattere pipe.
+        src.separator = node.type === 'BLOCK_LITERAL' ? '|' : '>';
+        sink.warn([...p, 'separator'], `"separator: ${src.separator}" per YAML è un blocco di testo vuoto; interpretato come "${src.separator}". Scrivi separator: "${src.separator}"`);
+      } else if (sep != null) {
+        src.separator = sep === '\\t' ? '\t' : sep;
+        if (src.separator.length !== 1) sink.error([...p, 'separator'], 'il separatore deve essere un solo carattere');
+      }
+    }
+    if (type === 'host') {
+      src.copybook = str(item.copybook);
+      if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
+      src.host = readHost(item, p, sink);
+    }
+    out.push(src);
+  });
+  return out;
+}
+
+function readTargets(raw: unknown, sink: DiagnosticSink): TargetDef[] {
+  const list = asList(raw);
+  if (!list.length) sink.error(['targets'], 'nessun target dichiarato');
+  return list.flatMap((item, i) => {
+    if (!isObj(item)) {
+      sink.error(['targets', i], 'ogni target deve essere una mappa con "schema"');
+      return [];
+    }
+    const schema = str(item.schema) ?? str(item.name);
+    if (!schema) {
+      sink.error(['targets', i], 'target senza "schema"');
+      return [];
+    }
+    const [name, version] = schema.split('@') as [string, string | undefined];
+    return [{ name, version, rejected: str(item.rejected) ?? `${name}_scarti`, output: readOutput(item.output, ['targets', i, 'output'], sink) }];
+  });
+}
+
+/** Opzioni del formato host: code page, record fissi/variabili, virgola mobile, arrotondamento. */
+function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
+  const h: HostFormat = { encoding: 'cp037', record: 'fixed', float: 'ibm', rounding: 'truncate' };
+  const enc = str(item.encoding)?.toLowerCase().replace(/^ibm-?0*/, 'cp').replace(/^cp0+/, 'cp');
+  if (enc) {
+    if (!CODE_PAGES[enc]) sink.error([...p, 'encoding'], `code page "${String(item.encoding)}" non supportata (disponibili: ${Object.keys(CODE_PAGES).join(', ')})`);
+    else h.encoding = enc;
+  }
+  const rec = str(item.record)?.toLowerCase();
+  if (rec) {
+    if (['fixed', 'f', 'fb'].includes(rec)) h.record = 'fixed';
+    else if (['variable', 'v', 'vb'].includes(rec)) h.record = 'variable';
+    else sink.error([...p, 'record'], `record "${rec}" non valido (fixed / variable, oppure F, FB, V, VB)`);
+  }
+  const fl = str(item.float)?.toLowerCase();
+  if (fl) {
+    if (fl === 'ibm' || fl === 'hfp') h.float = 'ibm';
+    else if (fl === 'ieee') h.float = 'ieee';
+    else sink.error([...p, 'float'], `float "${fl}" non valido (ibm / ieee)`);
+  }
+  const ro = str(item.rounding)?.toLowerCase();
+  if (ro) {
+    if (ro === 'truncate' || ro === 'round') h.rounding = ro;
+    else sink.error([...p, 'rounding'], `rounding "${ro}" non valido (truncate / round)`);
+  }
+  return h;
+}
+
+function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef {
+  const out: OutputDef = { format: 'csv', separator: ',' };
+  if (raw == null) return out;
+  if (!isObj(raw)) {
+    sink.error(p, '"output" deve essere una mappa (format, copybook, encoding, …)');
+    return out;
+  }
+  const f = (str(raw.format) ?? 'csv').toLowerCase();
+  if (f !== 'csv' && f !== 'json' && f !== 'host') sink.error([...p, 'format'], `format "${f}" non valido (csv, json, host)`);
+  else out.format = f;
+  if (out.format === 'csv' && str(raw.separator)) out.separator = str(raw.separator)!;
+  if (out.format === 'host') {
+    out.copybook = str(raw.copybook);
+    if (!out.copybook) sink.error(p, 'output host: serve "copybook" con il tracciato di uscita');
+    out.host = readHost(raw, p, sink);
+  }
+  return out;
+}
+
+function readFields(raw: unknown, path: PathSeg[], sink: DiagnosticSink): FieldDef[] {
+  if (!isObj(raw)) {
+    sink.error(path, '"fields" deve essere una mappa campo: espressione');
+    return [];
+  }
+  return Object.entries(raw).map(([name, v]) => {
+    if (v == null || typeof v === 'object') sink.error([...path, name], `campo "${name}" senza espressione`);
+    return { name, expr: typeof v === 'string' ? v : v == null ? '' : typeof v === 'object' ? '' : JSON.stringify(v) };
+  });
+}
+
+function readMapping(raw: unknown, sink: DiagnosticSink): MappingBlock[] {
+  const list = asList(raw);
+  if (!list.length) sink.error(['mapping'], 'nessun blocco "mapping"');
+  return list.flatMap((item, i) => {
+    if (!isObj(item)) return [];
+    return [
+      {
+        target: str(item.target) ?? '',
+        source: str(item.source) ?? '',
+        fields: readFields(item.fields, ['mapping', i, 'fields'], sink),
+        validatePost: strList(item.validate_post),
+      },
+    ];
+  });
+}
+
+function readExpand(raw: unknown, sink: DiagnosticSink): ExpandBlock[] {
+  return asList(raw).flatMap((item, i) => {
+    if (!isObj(item)) return [];
+    const how = (str(item.how) ?? 'unpivot').toLowerCase();
+    if (how !== 'unpivot' && how !== 'split') sink.error(['expand', i, 'how'], `modalità "${how}" non supportata (unpivot, split)`);
+    return [
+      {
+        target: str(item.target) ?? '',
+        how: how === 'split' ? 'split' : 'unpivot',
+        columns: strList(item.columns),
+        into: str(item.into) ?? '',
+        drop: strList(item.drop),
+        skipNull: item.skip_null !== false,
+        separator: str(item.separator) ?? ',',
+      } satisfies ExpandBlock,
+    ];
+  });
+}
+
+function readReduce(raw: unknown, sink: DiagnosticSink): ReduceBlock[] {
+  return asList(raw).flatMap((item, i) => {
+    if (!isObj(item)) return [];
+    return [
+      {
+        target: str(item.target) ?? '',
+        groupBy: strList(item.group_by),
+        keep: str(item.keep) ?? 'first',
+        maintain: strList(item.maintain),
+        aggregate: item.aggregate == null ? [] : readFields(item.aggregate, ['reduce', i, 'aggregate'], sink),
+      },
+    ];
+  });
+}
+
+function readAddRows(raw: unknown, sink: DiagnosticSink): AddRowsBlock[] {
+  return asList(raw).flatMap((item, i) => {
+    if (!isObj(item)) return [];
+    return [{ target: str(item.target) ?? '', source: str(item.source) ?? '', fields: readFields(item.fields, ['add_rows', i, 'fields'], sink) }];
+  });
+}
+
+function readReconcile(raw: unknown, _sink: DiagnosticSink): ReconcileBlock[] {
+  return asList(raw).flatMap((item) => (isObj(item) ? [{ target: str(item.target) ?? '', checks: strList(item.checks) }] : []));
+}
+
+function readPolicy(raw: unknown, sink: DiagnosticSink): Policy {
+  const policy: Policy = { acceptance: 'strict', scope: 'rows', minRate: 1, reconcile: 'block' };
+  if (raw == null) return policy;
+  if (!isObj(raw)) {
+    sink.error(['policy'], '"policy" deve essere una mappa');
+    return policy;
+  }
+  const acc = (str(raw.acceptance) ?? 'strict').toLowerCase();
+  if (acc !== 'threshold' && acc !== 'strict' && acc !== 'lenient') sink.error(['policy', 'acceptance'], `acceptance "${acc}" non valida (threshold, strict, lenient)`);
+  else policy.acceptance = acc;
+  const th = isObj(raw.threshold) ? raw.threshold : raw;
+  const rate = th.min_rate == null ? undefined : Number(th.min_rate);
+  if (policy.acceptance === 'threshold') {
+    if (rate == null || Number.isNaN(rate) || rate < 0 || rate > 1) sink.error(['policy', 'threshold', 'min_rate'], 'min_rate deve essere un numero tra 0 e 1');
+    else policy.minRate = rate;
+    const scope = str(th.scope) ?? 'rows';
+    if (scope !== 'rows') sink.warn(['policy', 'threshold', 'scope'], `scope "${scope}" non supportato: uso "rows"`);
+  }
+  const rec = str(raw.reconcile);
+  if (rec === 'warn' || rec === 'block') policy.reconcile = rec;
+  return policy;
+}
+

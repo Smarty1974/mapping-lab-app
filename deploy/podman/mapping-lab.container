@@ -1,0 +1,31 @@
+# Mapping Lab come servizio systemd con Podman Quadlet.
+#
+# Utente (rootless):
+#   podman build --format docker -t mapping-lab:latest .
+#   mkdir -p ~/.config/containers/systemd && cp deploy/podman/mapping-lab.container ~/.config/containers/systemd/
+#   systemctl --user daemon-reload && systemctl --user start mapping-lab.service
+#   loginctl enable-linger $USER        # avvio anche senza login
+# Sistema (root): copia in /etc/containers/systemd/ e usa systemctl senza --user.
+
+[Unit]
+Description=Mapping Lab (interfaccia + API)
+After=network-online.target
+
+[Container]
+Image=localhost/mapping-lab:latest
+ContainerName=mapping-lab
+PublishPort=8080:8080
+Environment=CORS_ORIGIN=*
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+RunInit=true
+HealthCmd=node -e "fetch('http://127.0.0.1:8080/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HealthInterval=30s
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

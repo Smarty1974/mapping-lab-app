@@ -1,0 +1,16 @@
+# Solo i sorgenti entrano nel contesto di build: le dipendenze si installano nel container.
+**/node_modules
+**/dist
+**/.turbo
+**/.vite
+**/coverage
+**/*.log
+.git
+.github
+.husky
+.idea
+.vscode
+*.zip
+deploy
+Jenkinsfile
+docker-compose*.yml

@@ -1,0 +1,259 @@
+import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
+import { decodeDataset, fromBase64, parseCopybook } from '@mapping-lab/cobol';
+import { describe, expect, it } from 'vitest';
+import { parseCsv } from './csv';
+import { runSpec } from './engine';
+
+const ids = (r: ReturnType<typeof runSpec>) => r.targets[0]!.data.rows.map((x) => x.id);
+
+describe('regola d’esempio', () => {
+  const r = runSpec(EXAMPLE_SPEC, EXAMPLE_INPUTS, { copybooks: EXAMPLE_COPYBOOKS });
+  const t = r.targets[0]!;
+
+  it('viene accettata', () => {
+    expect(r.status).toBe('ACCEPTED');
+    expect(r.errors).toEqual([]);
+    expect(t.policy).toMatchObject({ valid: 5, rejected: 1, passed: true });
+  });
+
+  it('produce le righe attese', () => {
+    expect(ids(r)).toEqual(['R3.1', 'R1.2', 'R2.1', 'R6.1', 'A1', 'A2']);
+    expect(t.data.columns).toEqual(['id_cliente', 'prodotto', 'saldo']);
+    expect(t.data.rows[0]!.values).toEqual({ id_cliente: 'c002', prodotto: 'CC01', saldo: null });
+  });
+
+  it('scarta il cliente senza saldo, con il motivo', () => {
+    expect(t.rejected).toHaveLength(1);
+    expect(t.rejected[0]!.values.id_cliente).toBe('c003');
+    expect(t.rejected[0]!.reasons[0]).toContain('not_null(saldo_massimo)');
+  });
+
+  it('calcola le window sul gruppo giusto', () => {
+    const tr = t.traces['R3.1']!;
+    expect(tr.fields.num_clienti_categoria!.value).toBe(3);
+    expect(tr.fields.saldo_massimo!.value).toBe('-200');
+    expect(tr.fields.credit!.value).toBe('false');
+    expect(tr.origin).toEqual([
+      { dataset: 'clienti', row: 2 },
+      { dataset: 'prodotti', row: 2 },
+    ]);
+  });
+
+  it('documenta la scelta della reduce', () => {
+    const h = t.traces['R3.1']!.history.find((x) => x.phase === 'reduce')!;
+    expect(h.text).toContain('scartate: R1.1, R6.2');
+    const step = r.steps.find((s) => s.phase === 'reduce')!;
+    expect(step.groups?.find((g) => g.key.prodotto === 'CC01')?.kept).toBe('R3.1');
+  });
+
+  it('legge il dataset host e scrive l’uscita host', () => {
+    expect(t.data.rows.find((x) => x.id === 'A2')!.values).toEqual({ id_cliente: 'c901', prodotto: 'SPEC2', saldo: '-10.50' });
+    expect(t.output).toMatchObject({ format: 'host', records: 6, recordLength: 16, errors: [] });
+    const back = decodeDataset(fromBase64(t.output.base64!), parseCopybook(EXAMPLE_COPYBOOKS['OUT_CLIPROD.cpy']!), { encoding: 'cp1144' });
+    expect(back.rows[5]).toEqual({ ID_CLIENTE: 'c901', PRODOTTO: 'SPEC2', SALDO: '-10.50' });
+  });
+
+  it('quadratura superata con i valori calcolati', () => {
+    expect(t.reconcile[0]).toMatchObject({ passed: true });
+    expect(t.reconcile[0]!.terms.map((x) => x.value)).toEqual([5, 5]);
+  });
+});
+
+const base = (extra: string) => `key: t
+sources:
+  input:
+    - name: a
+      type: csv
+targets:
+  - schema: out
+${extra}`;
+
+describe('casi particolari', () => {
+  it('policy strict: uno scarto basta a rifiutare', () => {
+    const r = runSpec(
+      base(`mapping:
+  - target: out
+    source: a
+    fields:
+      x: map(src.a.x)
+    validate_post:
+      - is_number(x)
+policy:
+  acceptance: strict
+`),
+      { a: 'x\n1\nabc\n' },
+    );
+    expect(r.status).toBe('REJECTED');
+    expect(r.targets[0]!.rejected[0]!.values.x).toBe('abc');
+  });
+
+  it('quadratura fallita blocca, warn no', () => {
+    const spec = (mode: string) =>
+      base(`mapping:
+  - target: out
+    source: a
+    fields:
+      x: map(src.a.x)
+reconcile:
+  - target: out
+    checks:
+      - sum(tgt.x) = 10
+policy:
+  acceptance: lenient
+  reconcile: ${mode}
+`);
+    expect(runSpec(spec('block'), { a: 'x\n1\n2\n' }).status).toBe('REJECTED');
+    expect(runSpec(spec('warn'), { a: 'x\n1\n2\n' }).status).toBe('ACCEPTED');
+    expect(runSpec(spec('block'), { a: 'x\n4\n6\n' }).targets[0]!.reconcile[0]!.terms).toEqual([
+      { expr: 'sum(tgt.x)', value: '10' },
+      { expr: '10', value: 10 },
+    ]);
+  });
+
+  it('colonna inesistente: avviso e valore null', () => {
+    const r = runSpec(base(`mapping:\n  - target: out\n    source: a\n    fields:\n      x: map(src.a.y)\n`), { a: 'x\n1\n' });
+    const step = r.steps.find((s) => s.phase === 'mapping')!;
+    expect(step.status).toBe('warning');
+    expect(step.notes.join(' ')).toContain('src.a.y');
+  });
+
+  it('expand split e reduce con aggregati', () => {
+    const r = runSpec(
+      base(`mapping:
+  - target: out
+    source: a
+    fields:
+      k: map(src.a.k)
+      tags: map(src.a.tags)
+expand:
+  - target: out
+    how: split
+    columns: [tags]
+    separator: ";"
+    into: tag
+    drop: [tags]
+reduce:
+  - target: out
+    group_by: [tag]
+    keep: first
+    maintain: [tag]
+    aggregate:
+      n: count($rows)
+`),
+      { a: 'k,tags\n1,a;b\n2,b\n3,\n' },
+    );
+    expect(r.targets[0]!.data.rows.map((x) => x.values)).toEqual([
+      { tag: 'a', n: 1 },
+      { tag: 'b', n: 2 },
+    ]);
+  });
+
+  it('inner join scarta le righe senza corrispondenza', () => {
+    const r = runSpec(
+      `key: j
+sources:
+  input:
+    - { name: a, type: csv }
+    - { name: b, type: csv }
+    - { name: ab, type: join, left: a, right: b, on: [{ left: id, right: id, type: inner }] }
+targets: [{ schema: out }]
+mapping:
+  - target: out
+    source: ab
+    fields:
+      id: map(src.a.id)
+      v: map(src.b.v)
+`,
+      { a: 'id\n1\n2\n', b: 'id,v\n1,x\n' },
+    );
+    expect(r.targets[0]!.data.rows.map((x) => x.values)).toEqual([{ id: '1', v: 'x' }]);
+    expect(r.steps.find((s) => s.phase === 'join')!.status).toBe('warning');
+  });
+
+  it('input mancante: stato ERROR', () => {
+    const r = runSpec(base(`mapping:\n  - target: out\n    source: a\n    fields:\n      x: map(src.a.x)\n`), {});
+    expect(r.status).toBe('ERROR');
+  });
+
+  it('specifica non valida: INVALID senza esecuzione', () => {
+    const r = runSpec('key: x\n', {});
+    expect(r.status).toBe('INVALID');
+    expect(r.steps).toEqual([]);
+  });
+});
+
+describe('host e PIC', () => {
+  const spec = (out: string, field = 'pic(src.a.v, "S9(3)V9")') => `key: h
+sources:
+  input:
+    - { name: a, type: csv }
+targets:
+  - schema: out
+    output:
+      format: host
+      copybook: |
+        01 R.
+          05 V PIC ${out}.
+mapping:
+  - target: out
+    source: a
+    fields:
+      v: ${field}
+`;
+  it('pic() rende null il valore che non entra, con la nota', () => {
+    const r = runSpec(spec('S9(3)V9 COMP-3'), { a: 'v\n12.34\n12345\n' });
+    const t = r.targets[0]!;
+    expect(t.data.rows.map((x) => x.values.v)).toEqual(['12.3', null]);
+    expect(t.traces['R2']!.fields.v!.note).toContain('supera 3 cifre intere');
+  });
+  it('le righe che non entrano nel tracciato di uscita sono scarti e bloccano l’esito', () => {
+    const r = runSpec(spec('S9(2) COMP-3', 'map(src.a.v)'), { a: 'v\n12\n123\n' });
+    const t = r.targets[0]!;
+    expect(t.output.records).toBe(1);
+    expect(t.output.errors[0]!.id).toBe('R2');
+    expect(t.rejected[0]!.reasons[0]).toContain('supera le 2 cifre intere');
+    expect(r.status).toBe('REJECTED');
+  });
+  it('implied() e fits_pic() su estratti in testo', () => {
+    const r = runSpec(spec('S9(5)V99', 'implied(src.a.v, "S9(5)V99")').replace('    fields:', '    validate_post:\n      - fits_pic(v, "S9(3)V99")\n    fields:'), { a: 'v\n001234N\n9999999\n' });
+    const t = r.targets[0]!;
+    expect(t.data.rows.map((x) => x.values.v)).toEqual(['-123.45']);
+    expect(t.rejected[0]!.values.v).toBe('99999.99');
+  });
+});
+
+describe('aritmetica decimale', () => {
+  it('somme e divisioni esatte, senza errori di virgola mobile', () => {
+    const r = runSpec(
+      `key: d
+sources:
+  input:
+    - { name: a, type: csv }
+targets: [{ schema: out }]
+mapping:
+  - target: out
+    source: a
+    fields:
+      s: map(src.a.x + src.a.y)
+      p: map(src.a.x * 3)
+      q: map(src.a.x / 3)
+      t: window(sum(s))
+`,
+      { a: 'x,y\n0.1,0.2\n123.4,404.5\n' },
+    );
+    expect(r.targets[0]!.data.rows.map((x) => x.values)).toEqual([
+      { s: '0.3', p: '0.3', q: '0.033333333333333333', t: '528.2' },
+      { s: '527.9', p: '370.2', q: '41.133333333333333333', t: '528.2' },
+    ]);
+  });
+});
+
+describe('csv', () => {
+  it('virgolette, separatori e a capo nei campi', () => {
+    const t = parseCsv('a;b\n"x;y";"riga\n2"\n"con ""apici""";\n', ';');
+    expect(t.rows).toEqual([
+      { a: 'x;y', b: 'riga\n2' },
+      { a: 'con "apici"', b: null },
+    ]);
+  });
+});

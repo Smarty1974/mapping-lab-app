@@ -1,0 +1,152 @@
+/** Valore di una cella: i CSV portano stringhe, le espressioni possono produrre numeri e booleani. */
+export type Value = string | number | boolean | null;
+
+export type Severity = 'error' | 'warning' | 'info';
+
+/** Segnalazione sulla specifica YAML, con il percorso e (se noto) la riga. */
+export interface Diagnostic {
+  severity: Severity;
+  message: string;
+  /** Percorso nel documento, es. `mapping[0].fields.credit`. */
+  path: string;
+  line?: number;
+  column?: number;
+}
+
+export type InputType = 'csv' | 'parquet' | 'host' | 'json';
+export type JoinType = 'inner' | 'left' | 'right' | 'full';
+
+export interface FileSource {
+  kind: 'file';
+  name: string;
+  type: InputType;
+  /** Separatore dei campi (solo csv). */
+  separator: string;
+  /** Copybook: nome nella libreria del laboratorio, oppure testo del copybook scritto nel YAML (blocco |). */
+  copybook?: string;
+  /** Solo host: code page EBCDIC, formato dei record, virgola mobile di COMP-1/COMP-2. */
+  host?: HostFormat;
+}
+
+export interface HostFormat {
+  encoding: string;
+  record: 'fixed' | 'variable';
+  float: 'ibm' | 'ieee';
+  /** In scrittura: decimali in eccesso troncati (MOVE) o arrotondati (ROUNDED). */
+  rounding: 'truncate' | 'round';
+}
+
+/** Formato in cui il target viene scritto. */
+export interface OutputDef {
+  format: 'csv' | 'json' | 'host';
+  separator: string;
+  copybook?: string;
+  host?: HostFormat;
+}
+
+export interface JoinCondition {
+  left: string;
+  right: string;
+}
+
+export interface JoinSource {
+  kind: 'join';
+  name: string;
+  left: string;
+  right: string;
+  how: JoinType;
+  on: JoinCondition[];
+}
+
+export type Source = FileSource | JoinSource;
+
+export interface TargetDef {
+  name: string;
+  version?: string;
+  /** Nome del dataset scarti. */
+  rejected: string;
+  /** Formato di uscita (default CSV). */
+  output: OutputDef;
+}
+
+export interface FieldDef {
+  name: string;
+  expr: string;
+}
+
+export interface MappingBlock {
+  target: string;
+  source: string;
+  fields: FieldDef[];
+  validatePost: string[];
+}
+
+export interface ExpandBlock {
+  target: string;
+  how: 'unpivot' | 'split';
+  columns: string[];
+  into: string;
+  drop: string[];
+  skipNull: boolean;
+  /** Solo per `split`: separatore dei valori. */
+  separator: string;
+}
+
+export interface ReduceBlock {
+  target: string;
+  groupBy: string[];
+  /** Es. `min(saldo_massimo)`, `max(x)`, `first`, `last`. */
+  keep: string;
+  /** Campi mantenuti dopo il raggruppamento; vuoto = tutti. */
+  maintain: string[];
+  /** Campi aggregati aggiuntivi: nome → espressione aggregata. */
+  aggregate: FieldDef[];
+}
+
+export interface AddRowsBlock {
+  target: string;
+  source: string;
+  fields: FieldDef[];
+}
+
+export interface ReconcileBlock {
+  target: string;
+  checks: string[];
+}
+
+export interface Policy {
+  acceptance: 'threshold' | 'strict' | 'lenient';
+  scope: 'rows';
+  minRate: number;
+  /** Se una quadratura fallita blocca l'esito (`block`) o è solo un avviso (`warn`). */
+  reconcile: 'block' | 'warn';
+}
+
+export interface Spec {
+  key: string;
+  version: string;
+  sources: Source[];
+  targets: TargetDef[];
+  mapping: MappingBlock[];
+  expand: ExpandBlock[];
+  reduce: ReduceBlock[];
+  addRows: AddRowsBlock[];
+  reconcile: ReconcileBlock[];
+  policy: Policy;
+}
+
+/** Contesto facoltativo per una validazione più precisa. */
+export interface ParseOptions {
+  /** Libreria dei copybook: nome → testo. */
+  copybooks?: Record<string, string>;
+  /** Colonne note di ciascun input (es. dall'intestazione dei CSV di prova). */
+  columns?: Record<string, string[]>;
+}
+
+export interface ParseResult {
+  spec: Spec | null;
+  diagnostics: Diagnostic[];
+}
+
+/** Dati di prova di un input: testo (CSV o JSON) o byte di un dataset host in base64. */
+export type InputData = string | { content: string; format: 'binary' | 'csv' | 'json'; fileName?: string };

@@ -1,0 +1,131 @@
+.wrap {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+}
+
+.label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.select,
+.name {
+  height: 26px;
+  min-width: 180px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--color-elevated);
+  color: inherit;
+}
+
+.btn,
+.primary {
+  height: 26px;
+  padding: 0 9px;
+  font: inherit;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--color-elevated);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn:disabled,
+.primary:disabled { opacity: 0.5; cursor: default; }
+
+.spacer { flex: 1; }
+
+.error {
+  padding: 0 12px 6px;
+  font-size: 0.75rem;
+  color: var(--red-600);
+}
+
+.summary {
+  position: relative;
+  margin: 0 12px 8px;
+  max-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-elevated);
+}
+
+.summary table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.summary th,
+.summary td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.summary th { color: var(--color-muted); font-weight: 600; }
+.summary tr[data-active] td { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+
+.link {
+  padding: 0;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-text);
+  cursor: pointer;
+}
+
+.status {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  background: var(--slate-100);
+}
+
+.status[data-status='ACCEPTED'] { background: color-mix(in srgb, var(--green-700) 16%, transparent); color: var(--green-700); }
+.status[data-status='REJECTED'] { background: var(--amber-100); color: var(--amber-900); }
+.status[data-status='ERROR'],
+.status[data-status='INVALID'] { background: var(--red-600); color: #fff; }
+
+.err {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--red-600);
+}
+
+.close {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--color-muted);
+  cursor: pointer;
+}

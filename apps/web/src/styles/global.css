@@ -1,0 +1,133 @@
+:root {
+  /* Tema: chiaro o scuro secondo il sistema; data-theme su <html> forza una scelta. */
+  color-scheme: light dark;
+
+  /* Palette: ogni colore ha il suo equivalente scuro (light-dark). */
+  --amber-100: light-dark(#fef3c7, #3d2a07);
+  --amber-700: light-dark(#b45309, #fbbf24);
+  --amber-800: light-dark(#92400e, #fcd34d);
+  --amber-900: light-dark(#78350f, #fde68a);
+  --green-700: light-dark(#15803d, #4ade80);
+  --indigo-100: light-dark(#e0e7ff, #272a5c);
+  --indigo-200: light-dark(#c7d2fe, #3730a3);
+  --indigo-300: light-dark(#a5b4fc, #4f46e5);
+  --indigo-600: light-dark(#4f46e5, #818cf8);
+  --indigo-700: light-dark(#4338ca, #a5b4fc);
+  --indigo-800: light-dark(#3730a3, #c7d2fe);
+  --indigo-950: light-dark(#1e1b4b, #e0e7ff);
+  --orange-50: light-dark(#fff7ed, #2a160a);
+  --orange-100: light-dark(#ffedd5, #4a1f0c);
+  --orange-300: light-dark(#fdba74, #9a3412);
+  --orange-700: light-dark(#c2410c, #fb923c);
+  --orange-800: light-dark(#9a3412, #fed7aa);
+  --red-50: light-dark(#fef2f2, #2a1215);
+  --red-200: light-dark(#fecaca, #7f1d1d);
+  --red-600: light-dark(#dc2626, #f87171);
+  --red-700: light-dark(#b91c1c, #fca5a5);
+  --red-900: light-dark(#7f1d1d, #fecaca);
+  --slate-50: light-dark(#f8fafc, #0b1222);
+  --slate-100: light-dark(#f1f5f9, #1e293b);
+  --slate-200: light-dark(#e2e8f0, #334155);
+  --slate-300: light-dark(#cbd5e1, #475569);
+  --slate-400: light-dark(#94a3b8, #64748b);
+  --slate-500: light-dark(#64748b, #94a3b8);
+  --slate-600: light-dark(#475569, #a8b4c6);
+  --slate-700: light-dark(#334155, #cbd5e1);
+  --slate-800: light-dark(#1e293b, #e2e8f0);
+  --slate-900: light-dark(#0f172a, #f1f5f9);
+  --teal-50: light-dark(#f0fdfa, #0b2321);
+  --teal-100: light-dark(#ccfbf1, #134e4a);
+  --teal-300: light-dark(#5eead4, #0f766e);
+  --teal-700: light-dark(#0f766e, #2dd4bf);
+  --teal-800: light-dark(#115e59, #99f6e4);
+  --violet-50: light-dark(#faf5ff, #1c1530);
+  --violet-100: light-dark(#ede9fe, #2e1f5e);
+  --violet-300: light-dark(#c4b5fd, #5b21b6);
+  --violet-600: light-dark(#7c3aed, #a78bfa);
+  --violet-700: light-dark(#6d28d9, #c4b5fd);
+  --violet-800: light-dark(#5b21b6, #ddd6fe);
+  --sky-50: light-dark(#f0f9ff, #0b1d2b);
+  --sky-100: light-dark(#e0f2fe, #0c3550);
+  --sky-600: light-dark(#0284c7, #38bdf8);
+  --sky-700: light-dark(#0369a1, #7dd3fc);
+
+  /* Colori semantici */
+  --color-primary: light-dark(#4f46e5, #6366f1);
+  --color-primary-dark: light-dark(#4338ca, #4f46e5);
+  /* Testo e bordi in colore primario: più chiaro sul fondo scuro. */
+  --color-primary-text: light-dark(#4f46e5, #a5b4fc);
+  --color-text: var(--slate-900);
+  --color-muted: var(--slate-600);
+  --color-bg: light-dark(#ffffff, #0f172a);
+  --color-surface: var(--slate-50);
+  --color-elevated: light-dark(#ffffff, #111c31);
+  --color-border: var(--slate-200);
+  --color-success: var(--green-700);
+  --color-error: var(--red-700);
+  --radius: 12px;
+  --max-width: 1120px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+/* Controlli di modulo condivisi */
+.input {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  background: var(--color-elevated);
+  border: 1px solid var(--slate-300);
+  border-radius: 8px;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.input:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

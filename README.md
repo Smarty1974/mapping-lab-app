@@ -1,0 +1,352 @@
+# Mapping Lab
+
+**Progetta e verifica regole di mapping YAML sui tuoi CSV, con l’evidenza di ogni passo.**
+
+Mapping Lab è un laboratorio per scrivere regole dichiarative di trasformazione dati
+(sorgenti, join, mapping, validazioni, expand, reduce, righe aggiuntive, quadrature, policy)
+e provarle subito su dati di esempio. Il motore esegue la regola e mostra:
+
+- **la pipeline**, passo per passo, con righe in ingresso/uscita, note e il dataset prodotto;
+- **l’evidenza di ogni riga**: da quali righe sorgente arriva, come è stato calcolato ogni campo
+  (espressione, valori letti, gruppo delle window) e cosa le è successo (scarto, unpivot, scelta nella reduce…);
+- **gli scarti** con il motivo, **le quadrature** con i valori calcolati, **l’esito** della policy.
+
+## Avvio rapido
+
+> **Tutti i comandi si lanciano dalla cartella principale `mapping-lab-app/`**, quella che contiene
+> questo README. Non serve entrare in `apps/` o `packages/`: c'è **una sola** installazione,
+> in `mapping-lab-app/node_modules`, condivisa da tutte le parti del progetto.
+
+Scegli uno dei tre modi.
+
+### A. Con Docker (niente Node sul computer)
+
+```bash
+cd mapping-lab-app
+docker compose up --build -d
+```
+
+Apri **http://localhost:8080**: interfaccia e API sono sulla stessa porta.
+Per fermarlo: `docker compose down`. Dietro un registry o un proxy aziendale vedi [Rete aziendale](#rete-aziendale).
+
+Con **Podman** (Docker non serve):
+
+```bash
+podman build --format docker -t mapping-lab:latest .   # --format docker conserva l'HEALTHCHECK
+podman run -d --name mapping-lab -p 8080:8080 --read-only mapping-lab:latest
+```
+
+oppure `npm run podman:build && npm run podman:up`. Guida completa (compose, servizio systemd con Quadlet,
+`podman kube play`, rete aziendale) in [`docs/podman.md`](docs/podman.md).
+
+### B. Con Node.js, in un passo
+
+Serve Node.js 22 LTS (minimo 20.19; la versione è in `.nvmrc`).
+
+```bash
+cd mapping-lab-app
+node scripts/setup.mjs     # controlla l'ambiente, installa, compila
+npm start                  # http://localhost:8080
+```
+
+`setup.mjs` funziona da qualunque cartella (lavora sempre nella principale), segnala le installazioni
+fatte nel posto sbagliato e con `--clean` le rimuove. Opzioni: `--test` esegue anche i test, `--no-build` salta la compilazione.
+
+### C. Per sviluppare
+
+```bash
+cd mapping-lab-app
+npm install
+npm run dev                # interfaccia su http://localhost:5173 (ricarica a caldo), API su :8080
+```
+
+In sviluppo Vite inoltra `/api` al servizio, quindi la modalità «Microservizio» funziona con l'indirizzo vuoto.
+
+### Se qualcosa non va
+
+```bash
+npm run doctor             # versione di Node, registry, installazione, build, porte, Docker
+npm run clean && node scripts/setup.mjs    # ripartire da zero
+```
+
+## Comandi
+
+Dalla cartella principale:
+
+| Comando | Cosa fa |
+|---|---|
+| `node scripts/setup.mjs` | installazione guidata (controlli, `npm ci`/`npm install`, build) |
+| `npm run doctor` | diagnosi dell'ambiente |
+| `npm run dev` | interfaccia (:5173) e API (:8080) con ricaricamento |
+| `npm run build` | typecheck e build di tutto: `apps/web/dist`, `apps/api/dist/server.cjs` |
+| `npm start` | avvia la build: interfaccia + API su :8080 |
+| `npm run serve` | `build` + `start` |
+| `npm test` | test di linguaggio, motore, generatore e API |
+| `npm run docker:up` / `docker:down` / `docker:logs` | ciclo di vita con Docker Compose |
+| `npm run docker:build` | solo l'immagine `mapping-lab:latest` |
+| `npm run podman:build` / `podman:up` / `podman:down` | lo stesso con Podman |
+| `npm run clean` | rimuove `node_modules`, build e cache in tutte le cartelle |
+
+## Struttura
+
+```
+mapping-lab-app/           ← i comandi si lanciano qui
+  package.json             workspace npm: un solo node_modules per tutto
+  Dockerfile               immagine unica (build → test → runtime)
+  docker-compose.yml
+  scripts/                 setup, doctor, clean (Node puro, Windows/macOS/Linux)
+  deploy/k8s/              Deployment, Service, Route OpenShift, kustomization
+  Jenkinsfile              pipeline per Jenkins (es. con Bitbucket Data Center)
+  apps/
+    web/                   React + Vite: editor YAML con palette, scenari di prova, copybook, risultati, generazione codice
+    api/                   microservizio Node (node:http): API e, in produzione, anche l'interfaccia
+  packages/
+    cobol/                 copybook, EBCDIC, DISPLAY/COMP/COMP-3/COMP-1/COMP-2, PIC, aritmetica decimale esatta
+    spec-model/            tipi della regola, lettura YAML, espressioni, validazione
+    rule-engine/           motore di esecuzione ed evidenza
+    codegen/               generatori di progetti Quarkus e Apache Spark
+    tsconfig/              configurazioni TypeScript condivise
+```
+
+Web e API usano lo stesso `rule-engine`: una regola dà lo stesso risultato nel browser e nel servizio.
+La struttura riprende [Ark Lab](https://github.com/trash-maker/ark-lab-app).
+
+## Distribuzione
+
+L'artefatto è **un solo processo Node**: `apps/api/dist/server.cjs` contiene API, motore e generatore
+in un unico file (nessun `node_modules` a runtime) e serve l'interfaccia compilata dalla stessa porta.
+L'interfaccia si cerca in quest'ordine: `WEB_DIR`, `./public` accanto al server (immagine Docker),
+`apps/web/dist` (build locale). Con `SERVE_WEB=false` il servizio espone solo le API.
+
+### Immagine Docker
+
+Il `Dockerfile` ha tre stadi: dipendenze (in cache finché non cambia un `package.json`), build con i test,
+runtime su `node:22-alpine` con solo `server.cjs` e i file dell'interfaccia. L'immagine finale:
+
+- gira come utente non root (UID 1000, gruppo 0: compatibile con l'UID casuale di OpenShift);
+- funziona con filesystem in sola lettura e senza capability;
+- ha un `HEALTHCHECK` su `/health/ready` fatto con Node (non servono curl o wget);
+- si ferma pulita su `SIGTERM` (Compose usa `init: true`).
+
+```bash
+docker build -t mapping-lab .
+docker run --rm -p 8080:8080 --read-only mapping-lab
+```
+
+Argomenti di build: `BUILD_IMAGE`, `RUNTIME_IMAGE`, `NPM_REGISTRY`, `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY`,
+`APP_VERSION`, `RUN_TESTS` (default `true`).
+
+### Kubernetes / OpenShift
+
+```bash
+kubectl apply -k deploy/k8s      # oppure: oc apply -k deploy/k8s
+```
+
+Imposta l'immagine in `deploy/k8s/kustomization.yaml`; su OpenShift togli il commento a `route-openshift.yaml`.
+Le sonde usano `/health/live` e `/health/ready`.
+
+### Variabili d'ambiente
+
+| Variabile | Default | Significato |
+|---|---|---|
+| `PORT` | `8080` | porta HTTP |
+| `HOST` | `0.0.0.0` | interfaccia di ascolto |
+| `WEB_DIR` | auto | cartella dell'interfaccia compilata |
+| `SERVE_WEB` | `true` | `false` = solo API |
+| `CORS_ORIGIN` | `*` | origini ammesse per chiamate da altri siti |
+| `MAX_BODY_MB` | `20` | dimensione massima delle richieste |
+| `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
+| `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
+
+## Rete aziendale
+
+**npm sul computer.** Il file `.npmrc` del progetto ha le righe pronte da attivare:
+
+```ini
+registry=https://nexus.example.it/repository/npm-group/
+cafile=/percorso/ca-aziendale.pem
+```
+
+**Docker.** Copia `.env.example` in `.env` e compila registry delle immagini, registry npm e proxy:
+`docker compose up --build` li passa alla build. Con `docker build` usa i corrispondenti `--build-arg`.
+
+**Lockfile.** Dopo la prima installazione fai commit di `package-lock.json`: build e immagini useranno
+`npm ci` con le stesse versioni ovunque.
+
+## Problemi comuni
+
+| Sintomo | Soluzione |
+|---|---|
+| `Cannot find module '@mapping-lab/...'` | hai installato in una sottocartella: `node scripts/setup.mjs --clean` dalla principale |
+| `EBADENGINE` / versione di Node | installa Node 22 LTS (`nvm use` legge `.nvmrc`) |
+| `npm install` va in timeout o dà errori di certificato | registry o `cafile` aziendali in `.npmrc`; `npm run doctor` mostra quelli in uso |
+| «La porta 8080 è già occupata» | chiudi l'altra istanza o usa `PORT=8090 npm start` (Windows PowerShell: `$env:PORT=8090; npm start`) |
+| `npm start` mostra «solo API» | manca la build dell'interfaccia: `npm run build` |
+| L'indicatore «Microservizio» è rosso | il servizio non risponde all'indirizzo indicato; vuoto = stessa origine |
+
+## Microservizio
+
+| Metodo | Percorso | Corpo | Risposta |
+|---|---|---|---|
+| GET | `/health`, `/health/live`, `/health/ready` | — | `{ status: "UP" }` |
+| GET | `/api/v1/info` | — | versione, interfaccia servita, generatori |
+| GET | `/api/v1/functions` | — | catalogo delle funzioni |
+| POST | `/api/v1/validate` | `{ spec }` oppure YAML grezzo | `{ valid, diagnostics, spec }` |
+| POST | `/api/v1/run` | `{ spec, inputs: { clienti: "<csv>", speciale: { content: "<base64>", format: "binary" } }, copybooks? }` | `RunResult` completo |
+| POST | `/api/v1/run?evidence=summary` | come sopra | solo esito, passi, quadrature |
+| POST | `/api/v1/generate?target=quarkus\|spark` | `{ spec, inputs? \| scenarios?, copybooks?, options? }` | progetto Maven in `.zip` (`&format=json` per i file) |
+
+`/run` accetta anche `multipart/form-data`, comodo da riga di comando:
+
+```bash
+curl -s localhost:8080/api/v1/run?evidence=summary \
+  -F spec=@regola.yaml -F clienti=@clienti.csv -F prodotti=@prodotti.csv \
+  -F speciale=@SPECIALE.dat -F copybook:MY_COPYBOOK.cpy=@MY_COPYBOOK.cpy -F copybook:OUT_CLIPROD.cpy=@OUT_CLIPROD.cpy
+```
+
+I dataset host si inviano così come scaricati dal mainframe (trasferimento **binario**, senza conversione
+di caratteri); ogni copybook citato dalla regola va in un campo `copybook:<nome>`.
+
+`status` vale `ACCEPTED`, `REJECTED`, `ERROR` (es. input mancante) o `INVALID` (regola con errori, HTTP 422).
+Contratto in [`apps/api/openapi.yaml`](apps/api/openapi.yaml).
+
+## Generazione di codice
+
+Una regola verificata nel laboratorio diventa un progetto Maven con **Genera codice** (o `POST /api/v1/generate`):
+
+| | Quarkus | Apache Spark |
+|---|---|---|
+| Cosa produce | microservizio REST `POST /rules/<key>/run` | job batch `spark-submit` (Java, Column API) |
+| Esecuzione | in memoria, stessa semantica del laboratorio | distribuita: window, `row_number`, `posexplode` |
+| Input | CSV nel JSON, dataset host in base64 | csv, parquet, dataset host (`binaryRecords` / RDW) |
+| Output host | base64 nella risposta | file `.dat` per target |
+| Versioni | Quarkus 3.33 LTS, Java 21 | Spark 4.0.x, Scala 2.13, Java 21 |
+
+Con *Includi i test* la regola viene eseguita su ogni scenario di prova scelto: input e risultato
+(dati, scarti, quadrature, esito, byte del dataset host in uscita) finiscono in
+`src/test/resources/fixtures/<scenario>/` e diventano un test JUnit per scenario.
+Se il codice generato si comporta diversamente dal laboratorio, `mvn test` fallisce.
+
+I copybook diventano costanti Java (`<Regola>Layouts`) e la conversione dei tracciati host è nel
+progetto (`Host.java`, `Pic.java`), senza dipendenze esterne: stessi byte del laboratorio, aritmetica
+in `BigDecimal`.
+
+Ogni progetto contiene lo YAML d'origine (`src/main/resources/rules/`) e un README.
+Le differenze note di Spark (chiavi di join confrontate come testo, `min`/`max` restituiti come decimali,
+ordine di `first`/`last` non garantito dopo uno shuffle) sono segnalate alla generazione.
+
+## La regola YAML
+
+```yaml
+key: anagrafica.prodotto_cliente
+version: 1.0.0
+sources:
+  input:
+    - { name: clienti, type: csv, separator: "|" }
+    - { name: prodotti, type: parquet }
+    - { name: speciale, type: host, copybook: MY_COPYBOOK.cpy }
+    - name: cp
+      type: join
+      left: clienti
+      right: prodotti
+      on: [{ left: id, right: id_cliente, type: left }]
+targets:
+  - schema: clienti_prodotto@1.0
+    rejected: clienti_prodotto_scarti
+mapping: …
+```
+
+L’esempio completo si carica nel laboratorio con **Esempio**
+(e si trova in `packages/spec-model/src/example.ts`).
+
+### Ordine di esecuzione, per ogni target
+
+1. **sources**: lettura degli input, poi le join nell’ordine in cui sono dichiarate
+   (una join può usare un’altra join). Tipi: `inner`, `left`, `right`, `full`.
+2. **mapping**: prima i campi riga per riga, nell’ordine scritto; poi i campi con `window(…)`,
+   che vedono tutte le righe del blocco. Un campo può usare quelli definiti prima.
+3. **validate_post**: le righe che non soddisfano una regola vanno nel dataset `rejected`, con il motivo.
+4. **expand**: `unpivot` (N colonne → N righe) o `split` (una colonna con separatore → N righe).
+5. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
+   (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
+   Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
+6. **add_rows**: accoda righe calcolate da un’altra sorgente.
+7. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+8. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+   `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
+
+### Espressioni
+
+- Riferimenti: `src.<input>.<colonna>`, `tgt.<campo>` o semplicemente `<campo>`, `$rows`.
+- Operatori: `= != < <= > >= + - * / %`, `and`, `or`, `not`.
+- Valori: `map`, `fixed`, `condition`, `lower`, `upper`, `trim`, `concat`, `substr`, `replace`,
+  `coalesce`, `to_number`, `to_string`, `round`, `abs`, `len`.
+- PIC COBOL: `pic(x, "S9(7)V99")` (come una MOVE: decimali troncati, cifre intere in eccesso = errore
+  e riga scartata), `round_pic(x, "S9V9")` (MOVE … ROUNDED), `implied(x, "S9(5)V99")` (testo con virgola
+  implicita e segno sovrapposto, es. `"001234N"` → `-123.45`).
+- Condizioni: `not_null`, `is_null`, `not_empty`, `is_number`, `in`, `matches`, `between`, `fits_pic`.
+- Aggregati (in `window`, `reconcile`, `reduce.aggregate`): `count`, `count_distinct`, `sum`,
+  `min`, `max`, `avg`, `first`, `last`.
+
+I valori CSV sono testo: confronti e somme diventano numerici quando entrambi i lati sono numeri
+(anche con la virgola decimale). Una cella vuota è `null`. `+ - * / %`, `sum` e `avg` lavorano in
+decimale esatto (niente errori di virgola mobile: `0.1 + 0.2 = 0.3`); la divisione tiene 18 decimali.
+
+### Dataset host (COBOL)
+
+Un sorgente `type: host` legge un dataset EBCDIC descritto da un copybook; un target con `output.format: host`
+viene scritto nello stesso modo.
+
+```yaml
+sources:
+  input:
+    - name: movimenti
+      type: host
+      copybook: MOVIMENTI.cpy     # nella libreria «Copybook» del laboratorio, oppure il testo con `copybook: |`
+      encoding: cp1144            # cp037, cp1140, cp280, cp1144 (Italia con €), cp500, cp273
+      record: fixed               # fixed (FB) | variable (VB: ogni record ha l'RDW di 4 byte)
+      float: ibm                  # COMP-1/COMP-2: ibm (z/OS, esadecimale) | ieee
+targets:
+  - schema: uscita@1.0
+    rejected: uscita_scarti
+    output: { format: host, copybook: USCITA.cpy, encoding: cp1144, rounding: truncate }
+```
+
+| Nel copybook | Supporto |
+|---|---|
+| `PIC X`, `PIC 9`, `S9(n)V9(m)` DISPLAY (zoned, segno sovrapposto) | lettura e scrittura |
+| `SIGN LEADING/TRAILING SEPARATE` | lettura e scrittura |
+| `COMP`, `COMP-4`, `COMP-5`, `BINARY` | lettura e scrittura (complemento a due) |
+| `COMP-3` / `PACKED-DECIMAL` | lettura e scrittura (segno C/D/F) |
+| `COMP-1`, `COMP-2` | lettura e scrittura (IBM HFP o IEEE) |
+| `OCCURS` (anche annidati), `REDEFINES`, `FILLER`, livelli 66/88 | sì; le aree REDEFINES si leggono ma non si scrivono |
+| PIC editate (`ZZZ9.99`) | come testo |
+| `PIC P` (scala), `OCCURS DEPENDING ON` | non supportati (segnalati) |
+
+Le colonne prendono il nome del campo con `_` al posto di `-` (`SPE-SALDO` → `src.speciale.SPE_SALDO`);
+le occorrenze di `OCCURS` diventano `RATA_1`, `RATA_2`, … In scrittura i campi del copybook si abbinano
+ai campi del target per nome (maiuscole/minuscole e `-`/`_` indifferenti). Una riga che non entra nel
+tracciato (es. 10 cifre intere in un `S9(7)V99`) non viene scritta: finisce negli scarti con il motivo
+e conta per la policy.
+
+`parquet` indica il formato di produzione: nel laboratorio i dati di prova si forniscono in CSV o JSON.
+
+## Nel laboratorio
+
+- **Palette** (a sinistra dell'editor): blocchi (sorgente CSV o host, join, target, target host, mapping,
+  expand, reduce, add_rows, quadratura, policy), campi già pronti (anche con PIC) e validazioni,
+  funzioni e colonne delle sorgenti (dai copybook e dai CSV di prova). Si trascinano nell'editor o
+  si inseriscono con un click: i blocchi vanno sempre nella sezione giusta, con l'indentazione giusta;
+  campi ed espressioni dove li lasci.
+- **Copybook**: libreria dei tracciati con il layout calcolato (offset, byte, usage) e una prova
+  veloce delle PIC (`pic`, `round_pic`, `implied`, `fits_pic`). I copybook citati ma mancanti sono segnalati.
+- **Scenari**: più insiemi di dati di prova con nome; si duplicano, si esportano/importano in JSON
+  e si eseguono tutti insieme (riepilogo con esito, righe, scarti e quadrature per scenario).
+  Ogni scenario diventa un test nel codice generato.
+- **Dati host**: le righe si scrivono in chiaro in una griglia e il laboratorio le codifica nel
+  tracciato; «Genera casuali» crea N righe valide; si carica e si scarica il `.dat`; la vista
+  «Byte per record» mostra offset, esadecimale e valore di ogni campo. Lo stesso ispettore c'è
+  per il dataset host prodotto (scheda «Uscita host»).
+
+Attenzione a `separator: |` senza apici: per YAML è l’inizio di un blocco di testo, non il carattere pipe.
+Il validatore lo riconosce, lo interpreta come `|` e suggerisce di scrivere `separator: "|"`.
