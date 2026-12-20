@@ -12,6 +12,17 @@ console.log(`Mapping Lab · installazione nella cartella ${ROOT}`);
 step('1. Controlli');
 if (!nodeVersionOk()) {
   fail(`Node.js ${process.versions.node}: serve ${MIN_NODE.join('.')} o successivo (consigliato 22 LTS, vedi .nvmrc).`);
+  const how = {
+    darwin: `  macOS, senza permessi di amministratore (nvm):
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    apri un nuovo terminale, poi in questa cartella:  nvm install && nvm use
+  macOS con Homebrew:  brew install node@22 && brew link --overwrite --force node@22`,
+    win32: `  Windows:  winget install OpenJS.NodeJS.LTS   (oppure nvm-windows: nvm install 22 && nvm use 22)`,
+    linux: `  Linux (nvm):  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash, poi nvm install && nvm use`,
+  }[process.platform] ?? '  https://nodejs.org (versione LTS)';
+  console.log(`\nCome aggiornare:\n${how}
+  Poi verifica con "node -v" e rilancia npm run setup.
+  Senza Node: podman run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest (vedi README).`);
   process.exit(1);
 }
 ok(`Node.js ${process.versions.node}`);

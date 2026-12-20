@@ -1,0 +1,1499 @@
+From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 15:09:41 +0100
+Subject: [PATCH 1/3] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+ release)
+
+- deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
+- ci.yml: riusabile, cache npm senza lockfile, prova del servizio e del container; esegue su rami e PR
+- scripts/github.mjs: npm run github, github:publish, github:release
+- Dockerfile: build su BUILDPLATFORM, etichetta source per collegare il pacchetto al repository
+- compose, kustomize e Quadlet pronti per l'immagine ghcr.io; etichetta demo nella build per Pages
+---
+ .env.example                                  |   2 +
+ .github/workflows/ci.yml                      |  43 +++-
+ .github/workflows/deploy.yml                  | 187 +++++++++++++++
+ Dockerfile                                    |  11 +-
+ README.md                                     |  53 ++++-
+ .../lab/components/toolbar/Toolbar.module.css |  12 +
+ .../pages/lab/components/toolbar/Toolbar.tsx  |   8 +
+ apps/web/src/vite-env.d.ts                    |   5 +
+ commitlint.config.mjs                         |   2 +-
+ deploy/k8s/kustomization.yaml                 |   6 +-
+ deploy/podman/mapping-lab.container           |   3 +
+ docker-compose.yml                            |   3 +
+ docs/podman.md                                |  18 ++
+ package.json                                  |   3 +
+ scripts/github.mjs                            | 222 ++++++++++++++++++
+ turbo.json                                    |   2 +-
+ 16 files changed, 570 insertions(+), 10 deletions(-)
+ create mode 100644 .github/workflows/deploy.yml
+ create mode 100644 scripts/github.mjs
+
+diff --git a/.env.example b/.env.example
+index d8bef2e..43e302c 100644
+--- a/.env.example
++++ b/.env.example
+@@ -15,6 +15,8 @@ HOST_PORT=8080
+ 
+ # Nome e tag dell'immagine (es. per il push sul registry interno)
+ # IMAGE=registry.example.it/mapping-lab/mapping-lab:0.1.0
++# Immagine già pronta da GitHub (senza build locale: docker compose pull && docker compose up -d --no-build):
++# IMAGE=ghcr.io/smarty1974/mapping-lab-app:latest
+ 
+ # Salta i test durante la build (sconsigliato)
+ # RUN_TESTS=false
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b7605ad..29e3816 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,24 +1,53 @@
++# Verifica di ogni push e pull request: tipi, test, build e immagine (senza pubblicarla).
++# La pubblicazione è in deploy.yml.
+ name: ci
+ on:
+   push:
+-    branches: [main]
++    branches-ignore: [main, master]
+   pull_request:
++  workflow_call:
++    inputs:
++      skip_docker:
++        description: Salta la prova dell'immagine (la pubblicazione la costruisce comunque)
++        type: boolean
++        default: false
++
++permissions:
++  contents: read
++
+ jobs:
+   build:
+     runs-on: ubuntu-latest
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+         with:
+           node-version-file: .nvmrc
+-          cache: npm
+-      - run: npm ci || npm install
++      # Cache di npm legata ai package.json: funziona anche senza package-lock.json.
++      - uses: actions/cache@v4
++        with:
++          path: ~/.npm
++          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/package.json', '!**/node_modules/**') }}
++          restore-keys: npm-${{ runner.os }}-
++      - name: Dipendenze
++        run: |
++          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+       - run: npm run typecheck
+       - run: npm test
+       - run: npm run build
++      - name: Smoke test del servizio
++        run: |
++          PORT=8080 node apps/api/dist/server.cjs &
++          for i in $(seq 1 20); do curl -fsS localhost:8080/health/ready && break; sleep 0.5; done
++          curl -fsS localhost:8080/ | grep -q '<div id="root"'
++          curl -fsS localhost:8080/api/v1/info
++
+   docker:
+     runs-on: ubuntu-latest
+     needs: build
++    if: ${{ !inputs.skip_docker }}
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@v4
+       - uses: docker/setup-buildx-action@v3
+@@ -26,5 +55,13 @@ jobs:
+         with:
+           context: .
+           push: false
++          load: true
+           tags: mapping-lab:ci
+           build-args: RUN_TESTS=false
++          cache-from: type=gha
++          cache-to: type=gha,mode=max
++      - name: Il container risponde
++        run: |
++          docker run -d --name ml -p 8080:8080 --read-only --user 12345:0 mapping-lab:ci
++          for i in $(seq 1 30); do curl -fsS localhost:8080/health/ready && exit 0; sleep 1; done
++          docker logs ml; exit 1
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+new file mode 100644
+index 0000000..2be9088
+--- /dev/null
++++ b/.github/workflows/deploy.yml
+@@ -0,0 +1,187 @@
++# Deploy diretto su GitHub, a ogni push sul ramo principale e a ogni tag v*:
++#
++#   1. test        tipi, test, build e prova del servizio (ci.yml)
++#   2. image       immagine multi-architettura (amd64 + arm64) su GitHub Container Registry:
++#                  ghcr.io/<owner>/<repo>:latest · :sha-<commit> · :<versione> per i tag
++#   3. pages       il laboratorio su GitHub Pages (motore nel browser, nessun server)
++#   4. release     solo per i tag v*: release con note, zip del sorgente e della demo
++#
++# Prima volta: Settings → Pages → Source: «GitHub Actions». Il pacchetto su ghcr.io nasce privato:
++# Packages → mapping-lab-app → Package settings → Change visibility, se deve essere pubblico.
++name: deploy
++on:
++  push:
++    branches: [main, master]
++    tags: ['v*']
++  workflow_dispatch:
++    inputs:
++      pages:
++        description: Pubblica anche su GitHub Pages
++        type: boolean
++        default: true
++
++permissions:
++  contents: read
++
++concurrency:
++  group: deploy-${{ github.ref }}
++  cancel-in-progress: false
++
++jobs:
++  test:
++    uses: ./.github/workflows/ci.yml
++    with:
++      skip_docker: true
++
++  image:
++    needs: test
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    permissions:
++      contents: read
++      packages: write
++      id-token: write
++      attestations: write
++    outputs:
++      digest: ${{ steps.push.outputs.digest }}
++      image: ${{ steps.name.outputs.image }}
++    steps:
++      - uses: actions/checkout@v4
++      - name: Nome dell'immagine (ghcr.io vuole minuscole)
++        id: name
++        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
++      - name: Versione
++        id: version
++        run: |
++          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="$(node -p "require('./package.json').version")-${GITHUB_SHA::7}"; fi
++          echo "version=$v" >> "$GITHUB_OUTPUT"
++      - uses: docker/setup-qemu-action@v3
++      - uses: docker/setup-buildx-action@v3
++      - uses: docker/login-action@v3
++        with:
++          registry: ghcr.io
++          username: ${{ github.actor }}
++          password: ${{ secrets.GITHUB_TOKEN }}
++      - uses: docker/metadata-action@v5
++        id: meta
++        with:
++          images: ${{ steps.name.outputs.image }}
++          tags: |
++            type=raw,value=latest,enable={{is_default_branch}}
++            type=sha,prefix=sha-
++            type=semver,pattern={{version}}
++            type=semver,pattern={{major}}.{{minor}}
++      - uses: docker/build-push-action@v6
++        id: push
++        with:
++          context: .
++          platforms: linux/amd64,linux/arm64
++          push: true
++          tags: ${{ steps.meta.outputs.tags }}
++          labels: ${{ steps.meta.outputs.labels }}
++          build-args: |
++            RUN_TESTS=false
++            APP_VERSION=${{ steps.version.outputs.version }}
++            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
++          cache-from: type=gha
++          cache-to: type=gha,mode=max
++      - name: Attestazione di provenienza
++        uses: actions/attest-build-provenance@v2
++        # Non disponibile per i repository privati di account personali: non blocca il deploy.
++        continue-on-error: true
++        with:
++          subject-name: ${{ steps.name.outputs.image }}
++          subject-digest: ${{ steps.push.outputs.digest }}
++          push-to-registry: true
++      - name: Riepilogo
++        run: |
++          {
++            echo "### Immagine pubblicata"
++            echo '```bash'
++            echo "docker run --rm -p 8080:8080 ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}"
++            echo '```'
++            echo "Tag: \`$(echo "${{ steps.meta.outputs.tags }}" | tr '\n' ' ')\`"
++          } >> "$GITHUB_STEP_SUMMARY"
++
++  pages-build:
++    needs: test
++    if: github.event_name != 'workflow_dispatch' || inputs.pages
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version-file: .nvmrc
++      - uses: actions/cache@v4
++        with:
++          path: ~/.npm
++          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json', '**/package.json', '!**/node_modules/**') }}
++          restore-keys: npm-${{ runner.os }}-
++      - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
++      - name: Build del laboratorio per Pages
++        env:
++          # Le pagine di progetto stanno in https://<owner>.github.io/<repo>/
++          BASE_PATH: /${{ github.event.repository.name }}/
++          VITE_PUBLIC_DEMO: 'true'
++        run: npx turbo run build --filter=@mapping-lab/web
++      - name: Pagina 404 per i link diretti (SPA)
++        run: cp apps/web/dist/index.html apps/web/dist/404.html && touch apps/web/dist/.nojekyll
++      - uses: actions/upload-pages-artifact@v3
++        with:
++          path: apps/web/dist
++      - name: Demo per la release
++        if: startsWith(github.ref, 'refs/tags/v')
++        run: cd apps/web/dist && zip -qr "$GITHUB_WORKSPACE/mapping-lab-demo.zip" .
++      - uses: actions/upload-artifact@v4
++        if: startsWith(github.ref, 'refs/tags/v')
++        with:
++          name: demo
++          path: mapping-lab-demo.zip
++
++  pages:
++    needs: pages-build
++    runs-on: ubuntu-latest
++    permissions:
++      pages: write
++      id-token: write
++    environment:
++      name: github-pages
++      url: ${{ steps.deployment.outputs.page_url }}
++    steps:
++      - id: deployment
++        uses: actions/deploy-pages@v4
++
++  release:
++    if: startsWith(github.ref, 'refs/tags/v')
++    needs: [image, pages-build]
++    runs-on: ubuntu-latest
++    permissions:
++      contents: write
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/download-artifact@v4
++        with:
++          name: demo
++      - name: Sorgente senza dipendenze
++        run: git archive --format=zip --prefix=mapping-lab-app/ -o "mapping-lab-app-${GITHUB_REF_NAME}.zip" HEAD
++      - name: Crea la release
++        env:
++          GH_TOKEN: ${{ github.token }}
++          IMAGE: ${{ needs.image.outputs.image }}
++          DIGEST: ${{ needs.image.outputs.digest }}
++        run: |
++          v="${GITHUB_REF_NAME#v}"
++          cat > notes.md <<NOTES
++          ## Avvio
++
++          \`\`\`bash
++          docker run --rm -p 8080:8080 ${IMAGE}:${v}
++          podman run --rm -p 8080:8080 ${IMAGE}:${v}
++          \`\`\`
++
++          Immagine: \`${IMAGE}@${DIGEST}\` (linux/amd64, linux/arm64).
++          Demo nel browser: allegato \`mapping-lab-demo.zip\` (apri \`index.html\` da un server statico).
++          NOTES
++          gh release create "$GITHUB_REF_NAME" --title "Mapping Lab ${v}" --notes-file notes.md --generate-notes \
++            "mapping-lab-app-${GITHUB_REF_NAME}.zip" mapping-lab-demo.zip
+diff --git a/Dockerfile b/Dockerfile
+index e306803..cc4d70d 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -5,6 +5,9 @@
+ #
+ # Con Podman: podman build --format docker -t mapping-lab .   (il formato docker conserva l'HEALTHCHECK)
+ #
++# Immagine già pronta, pubblicata da GitHub Actions (amd64 e arm64):
++#   docker run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest
++#
+ # Nomi delle immagini completi di registry: niente richieste di scelta con Podman.
+ # Dietro un registry o un proxy aziendale:
+ #   docker build \
+@@ -20,7 +23,9 @@ ARG BUILD_IMAGE=docker.io/library/node:22-bookworm-slim
+ ARG RUNTIME_IMAGE=docker.io/library/node:22-alpine
+ 
+ # ── 1. dipendenze: si ricostruisce solo se cambia un package.json o il lockfile ──────────
+-FROM ${BUILD_IMAGE} AS deps
++# Build sulla piattaforma della macchina che costruisce (il risultato è JavaScript, uguale per tutte):
++# le immagini arm64 per i Mac non passano dall'emulazione per npm install e Vite.
++FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS deps
+ WORKDIR /repo
+ ARG NPM_REGISTRY=
+ # package*.json prende anche package-lock.json, se c'è (e non fallisce se manca, anche con Podman).
+@@ -46,9 +51,11 @@ RUN npm run build \
+ # ── 3. immagine finale ───────────────────────────────────────────────────────────────
+ FROM ${RUNTIME_IMAGE} AS runtime
+ ARG APP_VERSION=0.1.0
++ARG SOURCE_URL=https://github.com/Smarty1974/mapping-lab-app
+ LABEL org.opencontainers.image.title="Mapping Lab" \
+       org.opencontainers.image.description="Regole di mapping YAML: laboratorio web, API ed esportazione Quarkus/Spark" \
+-      org.opencontainers.image.version="${APP_VERSION}"
++      org.opencontainers.image.version="${APP_VERSION}" \
++      org.opencontainers.image.source="${SOURCE_URL}"
+ ENV NODE_ENV=production \
+     PORT=8080 \
+     APP_VERSION=${APP_VERSION}
+diff --git a/README.md b/README.md
+index 068e043..3e6cecd 100644
+--- a/README.md
++++ b/README.md
+@@ -17,7 +17,16 @@ e provarle subito su dati di esempio. Il motore esegue la regola e mostra:
+ > questo README. Non serve entrare in `apps/` o `packages/`: c'è **una sola** installazione,
+ > in `mapping-lab-app/node_modules`, condivisa da tutte le parti del progetto.
+ 
+-Scegli uno dei tre modi.
++Scegli uno dei modi qui sotto.
++
++### 0. Senza scaricare il codice
++
++```bash
++docker run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest     # oppure podman run …
++```
++
++L'immagine (amd64 e arm64) è pubblicata da GitHub Actions a ogni push su `master`.
++Solo il laboratorio, senza server: **https://smarty1974.github.io/mapping-lab-app/**.
+ 
+ ### A. Con Docker (niente Node sul computer)
+ 
+@@ -85,6 +94,9 @@ Dalla cartella principale:
+ | `npm run docker:up` / `docker:down` / `docker:logs` | ciclo di vita con Docker Compose |
+ | `npm run docker:build` | solo l'immagine `mapping-lab:latest` |
+ | `npm run podman:build` / `podman:up` / `podman:down` | lo stesso con Podman |
++| `npm run github` | stato del repository GitHub, ultimi deploy, indirizzi di immagine e demo |
++| `npm run github:publish` | verifiche, commit e push: GitHub Actions pubblica immagine e demo |
++| `npm run github:release -- patch` | come sopra + nuova versione e tag `v…`: anche la release su GitHub |
+ | `npm run clean` | rimuove `node_modules`, build e cache in tutte le cartelle |
+ 
+ ## Struttura
+@@ -158,6 +170,45 @@ Le sonde usano `/health/live` e `/health/ready`.
+ | `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
+ | `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
+ 
++## Deploy su GitHub
++
++Il repository si pubblica da solo: a ogni push sul ramo principale (`main` o `master`) e a ogni tag `v*`
++il workflow [`deploy.yml`](.github/workflows/deploy.yml) esegue:
++
++| Passo | Cosa fa | Risultato |
++|---|---|---|
++| test | typecheck, test, build, prova del servizio ([`ci.yml`](.github/workflows/ci.yml)) | blocca tutto se fallisce |
++| image | immagine linux/amd64 + linux/arm64 con attestazione di provenienza | `ghcr.io/smarty1974/mapping-lab-app:latest`, `:sha-<commit>`, `:<versione>` |
++| pages | il laboratorio come sito statico (motore nel browser) | https://smarty1974.github.io/mapping-lab-app/ |
++| release | solo per i tag: note, zip del sorgente e della demo | pagina *Releases* |
++
++Gli altri rami e le pull request passano solo da `ci.yml` (verifiche e prova del container, niente pubblicazione).
++
++Dal computer, un comando fa verifiche, commit e push:
++
++```bash
++npm run github:publish -- -m "feat(web): palette per lo YAML"   # deploy dell'ultima versione
++npm run github:release -- minor                                 # 0.1.0 → 0.2.0, tag v0.2.0 e release
++npm run github                                                  # stato e indirizzi
++```
++
++Opzioni: `--skip-checks` (niente test locali), `--watch` (segue il deploy, serve la [CLI gh](https://cli.github.com)),
++`--dry-run`, `--remote <url>` (collega il repository la prima volta). I messaggi di commit seguono le
++[Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `chore:` …): commitlint li controlla.
++
++Una volta sola, nelle impostazioni del repository:
++
++1. **Settings → Pages → Build and deployment → Source: GitHub Actions** (senza, il passo *pages* fallisce).
++2. **Settings → Actions → General → Workflow permissions**: lasciare il default; i permessi
++   (`packages: write`, `pages: write`, `contents: write` per le release) sono dichiarati nel workflow.
++3. Dopo il primo deploy, il pacchetto su ghcr.io è privato: **Packages → mapping-lab-app → Package settings →
++   Change visibility → Public** per scaricarlo senza login. Privato, serve
++   `docker login ghcr.io -u <utente>` con un token che abbia `read:packages`.
++
++La demo su Pages ha l'etichetta *demo* e gira tutta nel browser; con «Microservizio» si può puntare a
++un'istanza dell'immagine (CORS aperto di default). Il `package-lock.json` rende uguali le installazioni
++locali, in CI e nell'immagine: `npm run github:publish` lo crea se manca e il registry è raggiungibile.
++
+ ## Rete aziendale
+ 
+ **npm sul computer.** Il file `.npmrc` del progetto ha le righe pronte da attivare:
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+index edaf0c4..917e7c4 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+@@ -143,3 +143,15 @@
+ .service[data-state='up'] .serviceDot { background: var(--green-700); }
+ .service[data-state='down'] { color: var(--red-700); }
+ .service[data-state='down'] .serviceDot { background: var(--red-600); }
++
++.demo {
++  padding: 1px 7px;
++  border-radius: 999px;
++  font-size: 0.6875rem;
++  font-weight: 700;
++  text-transform: uppercase;
++  letter-spacing: 0.05em;
++  background: var(--amber-100);
++  color: var(--amber-900);
++  cursor: help;
++}
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+index 5947558..1a45d0c 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+@@ -58,6 +58,9 @@ const SERVICE_TEXT: Record<ServiceState, string> = {
+   down: 'non raggiungibile',
+ };
+ 
++/** Build per GitHub Pages (VITE_PUBLIC_DEMO=true): nessun microservizio sulla stessa origine. */
++const PUBLIC_DEMO = import.meta.env?.VITE_PUBLIC_DEMO === 'true';
++
+ export function Toolbar(p: ToolbarProps) {
+   const service = useServiceStatus(p.engine === 'service', p.apiUrl);
+   const { theme, setTheme } = useTheme();
+@@ -73,6 +76,11 @@ export function Toolbar(p: ToolbarProps) {
+           </svg>
+           Mapping Lab
+         </span>
++        {PUBLIC_DEMO && (
++          <span className={styles.demo} title="Versione pubblicata su GitHub Pages: regole, dati di prova e generazione del codice girano nel browser. Per il microservizio avvia l'immagine (docker run -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app) e scrivi il suo indirizzo in «Microservizio».">
++            demo
++          </span>
++        )}
+         <span className={styles.separator}>/</span>
+         <span className={styles.specName} title="key e version della regola">
+           {p.specKey || 'regola senza key'} <span className={styles.version}>{p.specVersion}</span>
+diff --git a/apps/web/src/vite-env.d.ts b/apps/web/src/vite-env.d.ts
+index 11f02fe..99688ab 100644
+--- a/apps/web/src/vite-env.d.ts
++++ b/apps/web/src/vite-env.d.ts
+@@ -1 +1,6 @@
+ /// <reference types="vite/client" />
++
++interface ImportMetaEnv {
++  /** "true" nella build per GitHub Pages. */
++  readonly VITE_PUBLIC_DEMO?: string;
++}
+diff --git a/commitlint.config.mjs b/commitlint.config.mjs
+index f84ea4f..81d1cbf 100644
+--- a/commitlint.config.mjs
++++ b/commitlint.config.mjs
+@@ -3,6 +3,6 @@ export default {
+   extends: ['@commitlint/config-conventional'],
+   rules: {
+     // Scope ammessi: workspace e aree trasversali del monorepo.
+-    'scope-enum': [2, 'always', ['web', 'model', 'sim-engine', 'tsconfig', 'deps', 'release', 'ci', 'repo']],
++    'scope-enum': [2, 'always', ['web', 'api', 'cobol', 'model', 'engine', 'codegen', 'tsconfig', 'deps', 'docker', 'deploy', 'release', 'ci', 'repo']],
+   },
+ };
+diff --git a/deploy/k8s/kustomization.yaml b/deploy/k8s/kustomization.yaml
+index 8dd18e6..0d118b1 100644
+--- a/deploy/k8s/kustomization.yaml
++++ b/deploy/k8s/kustomization.yaml
+@@ -6,6 +6,8 @@ resources:
+   - service.yaml
+   # - route-openshift.yaml
+ images:
++  # Immagine pubblicata da GitHub Actions (deploy.yml). Se il pacchetto ghcr.io è privato serve
++  # un imagePullSecret; in alternativa il registry aziendale (es. registry.example.it/mapping-lab/mapping-lab).
+   - name: mapping-lab
+-    newName: registry.example.it/mapping-lab/mapping-lab
+-    newTag: "0.1.0"
++    newName: ghcr.io/smarty1974/mapping-lab-app
++    newTag: latest
+diff --git a/deploy/podman/mapping-lab.container b/deploy/podman/mapping-lab.container
+index 6323071..496eded 100644
+--- a/deploy/podman/mapping-lab.container
++++ b/deploy/podman/mapping-lab.container
+@@ -13,6 +13,9 @@ After=network-online.target
+ 
+ [Container]
+ Image=localhost/mapping-lab:latest
++# Oppure l'immagine pubblicata da GitHub, aggiornata da «podman auto-update»:
++# Image=ghcr.io/smarty1974/mapping-lab-app:latest
++# AutoUpdate=registry
+ ContainerName=mapping-lab
+ PublishPort=8080:8080
+ Environment=CORS_ORIGIN=*
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 7b573bc..412780c 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -5,6 +5,9 @@
+ #
+ # Registry o proxy aziendale: copia .env.example in .env e compila i valori.
+ # Con Podman: podman build --format docker -t mapping-lab:latest . e poi podman compose up -d
++#
++# Senza build, con l'immagine pubblicata da GitHub Actions:
++#   IMAGE=ghcr.io/smarty1974/mapping-lab-app:latest docker compose up -d --no-build --pull always
+ services:
+   mapping-lab:
+     build:
+diff --git a/docs/podman.md b/docs/podman.md
+index 0ccb97c..e63c0b3 100644
+--- a/docs/podman.md
++++ b/docs/podman.md
+@@ -23,6 +23,24 @@ Apri http://localhost:8080. Gli stessi due passi con gli script del progetto: `n
+ 
+ Non serve Node.js sul computer: dipendenze, build e test avvengono dentro la build dell’immagine.
+ 
++## Immagine pronta da GitHub
++
++Senza build locale si usa l'immagine che GitHub Actions pubblica a ogni push sul ramo principale, per linux/amd64 e linux/arm64 (Mac con Apple Silicon compresi):
++
++```bash
++podman run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest
++```
++
++| Tag | Quando cambia |
++| --- | --- |
++| `latest` | a ogni push su `master` (o `main`) |
++| `sha-<commit>` | uno per commit, non cambia più |
++| `0.2.0`, `0.2` | a ogni release `v0.2.0` |
++
++Con Compose: `IMAGE=ghcr.io/smarty1974/mapping-lab-app:latest podman compose up -d --no-build`. Con Quadlet: nel file `.container` usa `Image=ghcr.io/smarty1974/mapping-lab-app:latest` e `AutoUpdate=registry`, poi `podman auto-update` scarica le nuove versioni e riavvia il servizio.
++
++Se il pacchetto su ghcr.io è privato serve prima `podman login ghcr.io -u <utente>`, con un token GitHub che abbia `read:packages` come password. Per pubblicare una nuova versione dal computer: `npm run github:publish` (deploy) oppure `npm run github:release -- minor` (versione, tag e release); i dettagli sono nel README, sezione «Deploy su GitHub».
++
+ ## Requisiti e installazione
+ 
+ Serve Podman 4.6 o successivo (consigliato 5.x); compose e Quadlet sono facoltativi. Su macOS e Windows Podman lavora dentro una macchina virtuale che va creata una volta.
+diff --git a/package.json b/package.json
+index 72370a5..acdbaaf 100644
+--- a/package.json
++++ b/package.json
+@@ -26,6 +26,9 @@
+     "podman:build": "podman build --format docker -t mapping-lab:latest .",
+     "podman:up": "podman compose up -d",
+     "podman:down": "podman compose down",
++    "github": "node scripts/github.mjs status",
++    "github:publish": "node scripts/github.mjs publish",
++    "github:release": "node scripts/github.mjs release",
+     "prepare": "husky || echo husky non attivo",
+     "commitlint": "commitlint --edit"
+   },
+diff --git a/scripts/github.mjs b/scripts/github.mjs
+new file mode 100644
+index 0000000..ec4aea4
+--- /dev/null
++++ b/scripts/github.mjs
+@@ -0,0 +1,222 @@
++#!/usr/bin/env node
++// Deploy diretto su GitHub: verifica, commit e push; GitHub Actions pubblica immagine, Pages e release.
++//
++//   npm run github                          → stato: repository, ultimo deploy, indirizzi
++//   npm run github:publish                  → test, commit di tutto, push sul ramo corrente
++//   npm run github:publish -- -m "feat(web): palette"
++//   npm run github:release -- patch         → come sopra + versione 0.1.1 e tag v0.1.1 (release su GitHub)
++//   npm run github:release -- 1.2.0
++//
++// Opzioni: --remote <url>   collega il repository (prima volta)
++//          --skip-checks    niente typecheck e test locali (li rifà comunque GitHub Actions)
++//          --watch          segue il workflow di deploy fino alla fine (serve la CLI gh)
++//          --dry-run        mostra cosa farebbe, senza commit né push
++import { spawnSync } from 'node:child_process';
++import { existsSync, readFileSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { fail, npm, ok, ROOT, step, warn } from './lib.mjs';
++
++const args = process.argv.slice(2);
++const flag = (name) => args.includes(name);
++const option = (name, short) => {
++  const i = args.findIndex((a) => a === name || (short && a === short));
++  return i >= 0 ? args[i + 1] : undefined;
++};
++const command = args[0] && !args[0].startsWith('-') ? args[0] : 'status';
++const dryRun = flag('--dry-run');
++
++function run(cmd, cmdArgs, { capture = true, allowFail = false } = {}) {
++  const r = spawnSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', shell: process.platform === 'win32' && cmd !== 'git' });
++  const res = { code: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
++  if (res.code !== 0 && !allowFail) {
++    fail(`${cmd} ${cmdArgs.join(' ')}\n${res.err || res.out}`);
++    process.exit(1);
++  }
++  return res;
++}
++const git = (a, o) => run('git', a, o);
++const hasGh = () => spawnSync('gh', ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
++
++/** owner/repo da un URL https o ssh di GitHub. */
++function slugOf(url) {
++  const m = /github\.com[:/]([^/]+)\/([^/.]+?)(\.git)?$/.exec(url ?? '');
++  return m ? { owner: m[1], repo: m[2] } : null;
++}
++
++function links(slug) {
++  const lower = `${slug.owner}/${slug.repo}`.toLowerCase();
++  return {
++    repo: `https://github.com/${slug.owner}/${slug.repo}`,
++    actions: `https://github.com/${slug.owner}/${slug.repo}/actions/workflows/deploy.yml`,
++    image: `ghcr.io/${lower}`,
++    packages: `https://github.com/${slug.owner}/${slug.repo}/pkgs/container/${slug.repo.toLowerCase()}`,
++    pages: `https://${slug.owner.toLowerCase()}.github.io/${slug.repo}/`,
++    releases: `https://github.com/${slug.owner}/${slug.repo}/releases`,
++  };
++}
++
++function printLinks(slug) {
++  const l = links(slug);
++  console.log(`
++  Workflow     ${l.actions}
++  Immagine     docker run --rm -p 8080:8080 ${l.image}:latest
++               (podman run --rm -p 8080:8080 ${l.image}:latest)
++  Pacchetto    ${l.packages}
++  Demo         ${l.pages}
++  Release      ${l.releases}`);
++}
++
++// ── repository ──────────────────────────────────────────────────────────────────────
++if (spawnSync('git', ['--version'], { stdio: 'ignore' }).status !== 0) {
++  fail('git non trovato: installalo (https://git-scm.com) e riprova.');
++  process.exit(1);
++}
++if (!existsSync(join(ROOT, '.git'))) {
++  if (command === 'status' || dryRun) {
++    warn('la cartella non è ancora un repository git: usa npm run github:publish -- --remote https://github.com/<utente>/<repo>.git');
++    process.exit(0);
++  }
++  step('Repository');
++  git(['init', '-b', 'main']);
++  ok('repository git creato (ramo main)');
++}
++
++let remote = git(['remote', 'get-url', 'origin'], { allowFail: true }).out;
++const newRemote = option('--remote');
++if (newRemote && newRemote !== remote) {
++  if (!dryRun) git(remote ? ['remote', 'set-url', 'origin', newRemote] : ['remote', 'add', 'origin', newRemote]);
++  remote = newRemote;
++  ok(`origin → ${remote}`);
++}
++const slug = slugOf(remote);
++if (!remote) {
++  fail(`nessun repository remoto. Crealo su GitHub (vuoto, senza README) e collegalo:
++    npm run github:publish -- --remote https://github.com/<utente>/mapping-lab-app.git
++  oppure, con la CLI gh:  gh repo create mapping-lab-app --private --source . --remote origin`);
++  process.exit(1);
++}
++if (!slug) warn(`origin (${remote}) non è su github.com: il push funziona, ma GitHub Actions no.`);
++
++const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }).out || 'main';
++
++// ── stato ───────────────────────────────────────────────────────────────────────────
++if (command === 'status') {
++  step('GitHub');
++  ok(`origin: ${remote} · ramo ${branch}`);
++  const dirty = git(['status', '--porcelain']).out;
++  dirty ? warn(`${dirty.split('\n').length} file modificati non ancora pubblicati`) : ok('nessuna modifica locale');
++  if (slug && hasGh()) {
++    const r = run('gh', ['run', 'list', '--workflow', 'deploy.yml', '--limit', '3', '--json', 'displayTitle,status,conclusion,headBranch,createdAt', '--template', '{{range .}}{{.createdAt}}  {{.status}} {{.conclusion}}  {{.headBranch}}  {{.displayTitle}}{{"\\n"}}{{end}}'], { allowFail: true });
++    if (r.code === 0 && r.out) console.log(`\nUltimi deploy:\n${r.out}`);
++  }
++  if (slug) printLinks(slug);
++  process.exit(0);
++}
++
++if (command !== 'publish' && command !== 'release') {
++  fail(`comando sconosciuto "${command}": usa status, publish o release`);
++  process.exit(1);
++}
++
++// ── versione (solo release) ─────────────────────────────────────────────────────────
++const pkgPath = join(ROOT, 'package.json');
++const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
++let version;
++if (command === 'release') {
++  const what = args[1] && !args[1].startsWith('-') ? args[1] : 'patch';
++  const [ma, mi, pa] = pkg.version.split('-')[0].split('.').map(Number);
++  version =
++    what === 'major' ? `${ma + 1}.0.0` : what === 'minor' ? `${ma}.${mi + 1}.0` : what === 'patch' ? `${ma}.${mi}.${pa + 1}` : what.replace(/^v/, '');
++  if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
++    fail(`versione non valida: ${what} (usa patch, minor, major o x.y.z)`);
++    process.exit(1);
++  }
++  if (git(['tag', '--list', `v${version}`]).out) {
++    fail(`il tag v${version} esiste già`);
++    process.exit(1);
++  }
++  step(`Release v${version} (da ${pkg.version})`);
++}
++
++// ── verifiche locali ────────────────────────────────────────────────────────────────
++if (!flag('--skip-checks')) {
++  step('Verifiche (salta con --skip-checks)');
++  if (!existsSync(join(ROOT, 'node_modules'))) {
++    fail('dipendenze assenti: esegui prima npm run setup');
++    process.exit(1);
++  }
++  for (const s of ['typecheck', 'test']) {
++    if (npm(['run', s]).code !== 0) {
++      fail(`npm run ${s} non passa: correggi prima di pubblicare (GitHub Actions lo bloccherebbe comunque).`);
++      process.exit(1);
++    }
++    ok(`npm run ${s}`);
++  }
++}
++
++// Il lockfile rende uguali le installazioni locali, in CI e nell'immagine.
++if (!existsSync(join(ROOT, 'package-lock.json'))) {
++  // Al massimo un minuto: senza registry raggiungibile si prosegue senza.
++  const r = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', '--fetch-retries=0'], {
++    cwd: ROOT,
++    stdio: 'ignore',
++    timeout: 60_000,
++    shell: process.platform === 'win32',
++  });
++  r.status === 0 ? ok('package-lock.json creato') : warn('package-lock.json non creato (registry non raggiungibile?): GitHub Actions userà npm install');
++}
++
++// ── commit, tag, push ──────────────────────────────────────────────────────────────
++step('Commit');
++if (version && !dryRun) {
++  pkg.version = version;
++  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
++}
++const changes = git(['status', '--porcelain']).out;
++if (!changes) ok('niente da salvare: si pubblica l’ultimo commit');
++else {
++  console.log(changes.split('\n').slice(0, 15).join('\n') + (changes.split('\n').length > 15 ? '\n…' : ''));
++  const message = option('--message', '-m') ?? (version ? `chore(release): v${version}` : `chore: aggiornamento ${new Date().toISOString().slice(0, 10)}`);
++  if (dryRun) ok(`(prova) commit "${message}"`);
++  else {
++    git(['add', '-A']);
++    // Il controllo dei messaggi (commitlint) resta attivo: un messaggio non convenzionale viene rifiutato.
++    run('git', ['commit', '-m', message], { capture: false });
++    ok(`commit "${message}"`);
++  }
++}
++if (version && !dryRun) {
++  git(['tag', '-a', `v${version}`, '-m', `Mapping Lab ${version}`]);
++  ok(`tag v${version}`);
++}
++
++step('Push');
++if (dryRun) ok(`(prova) git push origin ${branch}${version ? ` e tag v${version}` : ''}`);
++else {
++  const p = run('git', ['push', '-u', 'origin', branch, ...(version ? ['--follow-tags'] : [])], { capture: false, allowFail: true });
++  if (p.code !== 0) {
++    fail(`push rifiutato. Cause frequenti:
++    · credenziali: accedi con "gh auth login" oppure usa un token (Settings → Developer settings → Personal access tokens)
++    · il remoto ha commit che non hai: git pull --rebase origin ${branch}, poi riprova
++    · rete aziendale: imposta il proxy (git config --global http.proxy http://proxy:porta)${
++      version ? `\n  Commit e tag v${version} sono già pronti in locale: risolto il problema, git push -u origin ${branch} --follow-tags` : ''
++    }`);
++    process.exit(1);
++  }
++  ok(`pubblicato su ${remote}`);
++}
++
++if (slug) {
++  if (branch !== 'main' && branch !== 'master' && !version) warn(`ramo ${branch}: GitHub Actions esegue i controlli, il deploy parte solo da main/master o da un tag.`);
++  printLinks(slug);
++  if (flag('--watch') && !dryRun) {
++    if (!hasGh()) warn('per --watch serve la CLI gh (https://cli.github.com)');
++    else {
++      step('Deploy in corso');
++      // Il run compare qualche secondo dopo il push.
++      spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},5000)']);
++      const id = run('gh', ['run', 'list', '--workflow', 'deploy.yml', '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId'], { allowFail: true }).out;
++      if (id) process.exit(run('gh', ['run', 'watch', id, '--exit-status'], { capture: false, allowFail: true }).code);
++    }
++  }
++}
+diff --git a/turbo.json b/turbo.json
+index bcb889a..9b96250 100644
+--- a/turbo.json
++++ b/turbo.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://turbo.build/schema.json",
+   "ui": "stream",
+   "tasks": {
+-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["BASE_PATH", "VITE_API_URL"] },
++    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"], "env": ["BASE_PATH", "VITE_API_URL", "VITE_PUBLIC_DEMO"] },
+     "typecheck": { "dependsOn": ["^typecheck"] },
+     "dev": { "cache": false, "persistent": true },
+     "preview": { "dependsOn": ["build"], "cache": false, "persistent": true },
+-- 
+2.43.0
+
+
+From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 15:24:51 +0100
+Subject: [PATCH 2/3] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornare?=
+ =?UTF-8?q?=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ scripts/setup.mjs | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/scripts/setup.mjs b/scripts/setup.mjs
+index d7bf9bf..24a582f 100644
+--- a/scripts/setup.mjs
++++ b/scripts/setup.mjs
+@@ -12,6 +12,17 @@ console.log(`Mapping Lab · installazione nella cartella ${ROOT}`);
+ step('1. Controlli');
+ if (!nodeVersionOk()) {
+   fail(`Node.js ${process.versions.node}: serve ${MIN_NODE.join('.')} o successivo (consigliato 22 LTS, vedi .nvmrc).`);
++  const how = {
++    darwin: `  macOS, senza permessi di amministratore (nvm):
++    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
++    apri un nuovo terminale, poi in questa cartella:  nvm install && nvm use
++  macOS con Homebrew:  brew install node@22 && brew link --overwrite --force node@22`,
++    win32: `  Windows:  winget install OpenJS.NodeJS.LTS   (oppure nvm-windows: nvm install 22 && nvm use 22)`,
++    linux: `  Linux (nvm):  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash, poi nvm install && nvm use`,
++  }[process.platform] ?? '  https://nodejs.org (versione LTS)';
++  console.log(`\nCome aggiornare:\n${how}
++  Poi verifica con "node -v" e rilancia npm run setup.
++  Senza Node: podman run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest (vedi README).`);
+   process.exit(1);
+ }
+ ok(`Node.js ${process.versions.node}`);
+-- 
+2.43.0
+
+
+From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 16:57:29 +0100
+Subject: [PATCH 3/3] feat(deploy): deploy sul proprio server con systemd e
+ Nginx
+
+npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
+---
+ .dockerignore                    |   1 +
+ .gitignore                       |   3 +
+ README.md                        |  36 ++++
+ deploy/server/deploy.env.example |  31 ++++
+ deploy/server/deploy.sh          | 164 ++++++++++++++++
+ deploy/server/remote.sh          | 309 +++++++++++++++++++++++++++++++
+ package.json                     |   1 +
+ 7 files changed, 545 insertions(+)
+ create mode 100644 deploy/server/deploy.env.example
+ create mode 100755 deploy/server/deploy.sh
+ create mode 100644 deploy/server/remote.sh
+
+diff --git a/.dockerignore b/.dockerignore
+index 4efd542..9e38bc4 100644
+--- a/.dockerignore
++++ b/.dockerignore
+@@ -14,3 +14,4 @@
+ deploy
+ Jenkinsfile
+ docker-compose*.yml
++deploy/server/deploy.env
+diff --git a/.gitignore b/.gitignore
+index 4d73996..1707cd2 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -6,3 +6,6 @@ dist
+ 
+ # configurazione locale
+ .env
++
++# deploy sul server: configurazione locale con indirizzi e utenti
++deploy/server/deploy.env
+diff --git a/README.md b/README.md
+index 3e6cecd..106769b 100644
+--- a/README.md
++++ b/README.md
+@@ -97,6 +97,7 @@ Dalla cartella principale:
+ | `npm run github` | stato del repository GitHub, ultimi deploy, indirizzi di immagine e demo |
+ | `npm run github:publish` | verifiche, commit e push: GitHub Actions pubblica immagine e demo |
+ | `npm run github:release -- patch` | come sopra + nuova versione e tag `v…`: anche la release su GitHub |
++| `npm run deploy:server` | build e deploy sul proprio server (es. develop.liviero.site): servizio systemd + Nginx |
+ | `npm run clean` | rimuove `node_modules`, build e cache in tutte le cartelle |
+ 
+ ## Struttura
+@@ -170,6 +171,41 @@ Le sonde usano `/health/live` e `/health/ready`.
+ | `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
+ | `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
+ 
++## Deploy sul proprio server
++
++Un comando porta l'applicazione su un server Linux con Nginx (Debian/Ubuntu), per esempio
++**develop.liviero.site**: build sul computer, upload, servizio systemd, Nginx come proxy, HTTPS facoltativo.
++
++```bash
++cp deploy/server/deploy.env.example deploy/server/deploy.env   # una volta: server, dominio, porta (file escluso da git)
++npm run deploy:server -- --https    # primo deploy, con certificato Let's Encrypt
++npm run deploy:server               # deploy successivi
++```
++
++| Comando | Cosa fa |
++|---|---|
++| `npm run deploy:server` | build, upload di una nuova release, riavvio, health check (se fallisce torna alla precedente) |
++| `… -- --https` | certificato Let's Encrypt e redirect a HTTPS (serve il DNS del dominio puntato al server) |
++| `… -- --skip-build` | usa la build già presente |
++| `… -- --nginx` | riscrive la configurazione Nginx del dominio |
++| `… -- --password` | cambia la password dell'accesso protetto (`AUTH_USER`) |
++| `… -- status` / `logs` / `releases` / `rollback` | stato, log in tempo reale, elenco release, torna alla precedente |
++
++Sul server:
++
++- `/var/www/<dominio>/releases/<data>-<commit>/` contiene `server.cjs`, `public/` e `openapi.yaml`, senza
++  `node_modules`. Il link `current` punta alla release attiva; ne restano `KEEP_RELEASES` per il rollback.
++- Il servizio systemd `mapping-lab` gira con l'utente senza privilegi `mappinglab`, solo su `127.0.0.1:APP_PORT`
++  (default 3101, diversa dalla 3001 di altri servizi). Variabili aggiuntive in `/var/www/<dominio>/app.env`.
++- Nginx: un file `sites-available/<dominio>` creato solo se manca. Se il dominio è già servito da un altro file,
++  lo script non lo tocca e spiega cosa cambiare. `/health` resta senza password.
++- Node.js 20+ sul server: se manca, viene installato Node 22 da NodeSource.
++- Con `AUTH_USER` la pagina chiede utente e password (Nginx basic auth): la password si digita al primo
++  deploy e sul server ne resta solo l'hash.
++
++Consigliato l'accesso SSH con chiave (`ssh-copy-id root@<server>`): lo script apre una sola connessione,
++quindi un'eventuale password SSH viene chiesta una volta sola.
++
+ ## Deploy su GitHub
+ 
+ Il repository si pubblica da solo: a ogni push sul ramo principale (`main` o `master`) e a ogni tag `v*`
+diff --git a/deploy/server/deploy.env.example b/deploy/server/deploy.env.example
+new file mode 100644
+index 0000000..404239b
+--- /dev/null
++++ b/deploy/server/deploy.env.example
+@@ -0,0 +1,31 @@
++# Configurazione del deploy sul server: copia in deploy/server/deploy.env (non va su git) e compila.
++#   cp deploy/server/deploy.env.example deploy/server/deploy.env
++
++# Accesso SSH (meglio con chiave: ssh-copy-id root@<ip>)
++SERVER_IP=203.0.113.10
++SERVER_USER=root
++# SSH_PORT=22
++
++# Dominio pubblico: il suo record DNS (A) deve puntare a SERVER_IP
++DOMAIN=develop.example.it
++
++# Porta locale del servizio sul server, dietro Nginx (diversa da quelle già usate, es. 3001 di smarty-api)
++APP_PORT=3101
++
++# Nome del servizio systemd e cartella delle release
++SERVICE_NAME=mapping-lab
++REMOTE_DIR=/var/www/develop.example.it
++
++# HTTPS con Let's Encrypt (certbot) al primo deploy con --https: email per gli avvisi di scadenza
++LETSENCRYPT_EMAIL=
++
++# Accesso protetto da utente e password (Nginx basic auth). Vuoto = pagina aperta a tutti.
++# La password la chiede lo script al primo deploy (o con --password); sul server resta solo l'hash.
++AUTH_USER=
++
++# Limiti del servizio
++MAX_BODY_MB=20
++MAX_EVIDENCE_ROWS=2000
++
++# Release da tenere sul server per il rollback
++KEEP_RELEASES=5
+diff --git a/deploy/server/deploy.sh b/deploy/server/deploy.sh
+new file mode 100755
+index 0000000..7f419ed
+--- /dev/null
++++ b/deploy/server/deploy.sh
+@@ -0,0 +1,164 @@
++#!/bin/bash
++# Deploy di Mapping Lab su un server Linux con Nginx (es. develop.liviero.site).
++#
++#   npm run deploy:server                  build locale, upload, servizio systemd, Nginx, health check
++#   npm run deploy:server -- --https       come sopra + certificato Let's Encrypt (la prima volta)
++#   npm run deploy:server -- --skip-build  usa la build già presente
++#   npm run deploy:server -- status        stato del servizio, release attiva, health
++#   npm run deploy:server -- logs          log del servizio in tempo reale
++#   npm run deploy:server -- rollback      torna alla release precedente
++#   npm run deploy:server -- releases      elenco delle release sul server
++#
++# Altre opzioni: --nginx (riscrive la configurazione Nginx del dominio), --password (cambia la password
++# dell'accesso protetto), --env <file> (configurazione diversa da deploy/server/deploy.env).
++#
++# Come funziona: l'app è un solo processo Node (server.cjs, senza node_modules) che serve interfaccia e API.
++# Ogni deploy crea una release in REMOTE_DIR/releases/<data>, sposta il link "current" e riavvia il servizio;
++# se l'health check fallisce torna da solo alla release precedente.
++set -euo pipefail
++
++ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
++ENV_FILE="$ROOT/deploy/server/deploy.env"
++ACTION="deploy"
++SKIP_BUILD=0
++WANT_HTTPS=0
++WANT_NGINX=0
++WANT_PASSWORD=0
++
++while [ $# -gt 0 ]; do
++  case "$1" in
++    deploy|status|logs|rollback|releases) ACTION="$1" ;;
++    --skip-build) SKIP_BUILD=1 ;;
++    --https) WANT_HTTPS=1 ;;
++    --nginx) WANT_NGINX=1 ;;
++    --password) WANT_PASSWORD=1 ;;
++    --env) shift; ENV_FILE="$1" ;;
++    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
++    *) echo "❌ Opzione sconosciuta: $1 (vedi --help)"; exit 1 ;;
++  esac
++  shift
++done
++
++# ── configurazione ──────────────────────────────────────────────────────────────────
++if [ ! -f "$ENV_FILE" ]; then
++  echo "❌ Manca $ENV_FILE"
++  echo "   cp deploy/server/deploy.env.example deploy/server/deploy.env   e compila i valori"
++  exit 1
++fi
++# shellcheck disable=SC1090
++. "$ENV_FILE"
++SSH_PORT="${SSH_PORT:-22}"
++SERVER_USER="${SERVER_USER:-root}"
++APP_PORT="${APP_PORT:-3101}"
++SERVICE_NAME="${SERVICE_NAME:-mapping-lab}"
++REMOTE_DIR="${REMOTE_DIR:-/var/www/${DOMAIN:-}}"
++KEEP_RELEASES="${KEEP_RELEASES:-5}"
++MAX_BODY_MB="${MAX_BODY_MB:-20}"
++MAX_EVIDENCE_ROWS="${MAX_EVIDENCE_ROWS:-2000}"
++LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-}"
++AUTH_USER="${AUTH_USER:-}"
++if [ -z "${SERVER_IP:-}" ]; then echo "❌ SERVER_IP non impostato in $ENV_FILE"; exit 1; fi
++if [ -z "${DOMAIN:-}" ]; then echo "❌ DOMAIN non impostato in $ENV_FILE"; exit 1; fi
++case "$REMOTE_DIR" in /var/www/?*|/opt/?*|/srv/?*) ;; *) echo "❌ REMOTE_DIR deve stare sotto /var/www, /opt o /srv (ora: $REMOTE_DIR)"; exit 1 ;; esac
++case "$APP_PORT" in ''|*[!0-9]*) echo "❌ APP_PORT non è un numero"; exit 1 ;; esac
++
++# Una sola connessione SSH riusata da tutti i comandi: la password (se serve) si chiede una volta.
++# Percorso corto (su macOS TMPDIR è troppo lungo per un socket): %C è un hash di utente, host e porta.
++SSH_CTL="/tmp/mapping-lab-ssh-%C"
++SSH_OPTS=(-p "$SSH_PORT" -o ControlMaster=auto -o "ControlPath=$SSH_CTL" -o ControlPersist=120 -o ServerAliveInterval=20)
++TARGET="$SERVER_USER@$SERVER_IP"
++remote() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
++cleanup() { ssh "${SSH_OPTS[@]}" -O exit "$TARGET" >/dev/null 2>&1 || true; }
++trap cleanup EXIT
++
++# Script remoto: variabili passate in modo sicuro (printf %q) + funzioni comuni.
++remote_script() {
++  local action="$1"
++  {
++    for v in DOMAIN APP_PORT SERVICE_NAME REMOTE_DIR KEEP_RELEASES MAX_BODY_MB MAX_EVIDENCE_ROWS LETSENCRYPT_EMAIL AUTH_USER RELEASE WANT_HTTPS WANT_NGINX AUTH_HASH; do
++      eval "val=\${$v:-}"
++      printf '%s=%q\n' "$v" "$val"
++    done
++    printf 'ACTION=%q\n' "$action"
++    # Tutto dentro una funzione: bash legge lo script intero prima di eseguirlo, così nessun comando
++    # remoto (apt-get, certbot…) può "mangiarsi" il resto dello script dallo stdin.
++    echo 'main() {'
++    cat "$ROOT/deploy/server/remote.sh"
++    echo '}'
++    echo 'main < /dev/null'
++  } | remote "bash -s"
++}
++
++echo "Mapping Lab → $DOMAIN ($TARGET, porta interna $APP_PORT)"
++
++case "$ACTION" in
++  status|logs|rollback|releases)
++    RELEASE="" AUTH_HASH=""
++    if [ "$ACTION" = logs ]; then remote "journalctl -u $SERVICE_NAME -f -n 50"; else remote_script "$ACTION"; fi
++    exit $?
++    ;;
++esac
++
++# ── 1. build locale ─────────────────────────────────────────────────────────────────
++cd "$ROOT"
++if [ "$SKIP_BUILD" = 0 ]; then
++  echo "🔨 Build (typecheck, interfaccia, servizio)…"
++  npm run build
++fi
++for f in apps/api/dist/server.cjs apps/web/dist/index.html apps/api/openapi.yaml; do
++  [ -f "$f" ] || { echo "❌ Manca $f: lancia npm run build (o togli --skip-build)"; exit 1; }
++done
++
++VERSION="$(node -p "require('./package.json').version")"
++COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
++RELEASE="$(date +%Y%m%d-%H%M%S)-$COMMIT"
++
++# ── 2. pacchetto ───────────────────────────────────────────────────────────────────
++STAGE="$(mktemp -d)"
++trap 'rm -rf "$STAGE"; cleanup' EXIT
++mkdir -p "$STAGE/release/public"
++cp apps/api/dist/server.cjs apps/api/openapi.yaml "$STAGE/release/"
++cp -R apps/web/dist/. "$STAGE/release/public/"
++printf '{ "version": "%s", "commit": "%s", "release": "%s", "built": "%s" }\n' "$VERSION" "$COMMIT" "$RELEASE" "$(date -u +%FT%TZ)" > "$STAGE/release/release.json"
++# COPYFILE_DISABLE: niente file ._* di macOS nel pacchetto.
++COPYFILE_DISABLE=1 tar -czf "$STAGE/release.tgz" -C "$STAGE/release" .
++echo "📦 Release $RELEASE ($(du -h "$STAGE/release.tgz" | cut -f1))"
++
++# ── 3. password dell'accesso protetto (solo l'hash va sul server) ────────────────────
++AUTH_HASH=""
++if [ -n "$AUTH_USER" ]; then
++  HAS_HTPASSWD="$(remote "test -s /etc/nginx/htpasswd-$DOMAIN && echo yes || echo no")"
++  if [ "$HAS_HTPASSWD" = no ] || [ "$WANT_PASSWORD" = 1 ]; then
++    command -v openssl >/dev/null || { echo "❌ serve openssl per creare la password"; exit 1; }
++    while :; do
++      read -r -s -p "🔐 Password per l'utente '$AUTH_USER' su $DOMAIN: " P1; echo
++      read -r -s -p "   Ripeti la password: " P2; echo
++      if [ -n "$P1" ] && [ "$P1" = "$P2" ]; then break; fi
++      echo "   Le password non coincidono (o sono vuote), riprova."
++    done
++    AUTH_HASH="$AUTH_USER:$(printf '%s' "$P1" | openssl passwd -apr1 -stdin)"
++    unset P1 P2
++  fi
++fi
++
++# ── 4. upload e attivazione ─────────────────────────────────────────────────────────
++echo "📤 Upload…"
++remote "mkdir -p '$REMOTE_DIR/incoming'"
++scp -q -P "$SSH_PORT" -o "ControlPath=$SSH_CTL" "$STAGE/release.tgz" "$TARGET:$REMOTE_DIR/incoming/$RELEASE.tgz"
++
++echo "🚀 Attivazione sul server…"
++remote_script deploy
++
++# ── 5. controllo dall'esterno ──────────────────────────────────────────────────────
++echo "🌍 Controllo dall'esterno…"
++for scheme in https http; do
++  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$scheme://$DOMAIN/health/ready" || true)"
++  if [ "$code" = 200 ]; then echo "✅ $scheme://$DOMAIN/ risponde"; break; fi
++  if [ "$scheme" = http ]; then
++    echo "⚠️  $DOMAIN non risponde da qui (codice: ${code:-nessuno})."
++    echo "   Controlla che il record DNS A di $DOMAIN punti a $SERVER_IP e che le porte 80/443 siano aperte."
++  fi
++done
++echo ""
++echo "✅ Deploy completato: release $RELEASE (versione $VERSION)"
++echo "   Stato: npm run deploy:server -- status · Log: npm run deploy:server -- logs · Indietro: npm run deploy:server -- rollback"
+diff --git a/deploy/server/remote.sh b/deploy/server/remote.sh
+new file mode 100644
+index 0000000..5944740
+--- /dev/null
++++ b/deploy/server/remote.sh
+@@ -0,0 +1,309 @@
++# Parte remota del deploy: eseguita sul server da deploy.sh (bash -s), dopo le variabili di configurazione.
++# Non lanciarla a mano. Idempotente: si può ripetere senza danni.
++set -euo pipefail
++
++if [ "$(id -u)" = 0 ]; then SUDO=""; else SUDO="sudo"; fi
++APP_USER="mappinglab"
++UNIT="/etc/systemd/system/$SERVICE_NAME.service"
++MARK="# gestito da mapping-lab deploy.sh"
++
++say() { echo "   $*"; }
++
++current_release() { readlink "$REMOTE_DIR/current" 2>/dev/null | xargs -r basename || true; }
++
++health() {
++  local i
++  for i in $(seq 1 20); do
++    if curl -fsS --max-time 2 "http://127.0.0.1:$APP_PORT/health/ready" >/dev/null 2>&1; then return 0; fi
++    sleep 0.5
++  done
++  return 1
++}
++
++find_node() {
++  local n=""
++  export NVM_DIR="$HOME/.nvm"
++  # shellcheck disable=SC1091
++  [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 || true
++  for p in /usr/bin/node /usr/local/bin/node "$(command -v node 2>/dev/null || true)"; do
++    if [ -n "$p" ] && [ -x "$p" ] && [ "$("$p" -p 'process.versions.node.split(".")[0]')" -ge 20 ]; then n="$p"; break; fi
++  done
++  echo "$n"
++}
++
++ensure_node() {
++  local n
++  n="$(find_node)"
++  if [ -z "$n" ]; then
++    say "Node.js 20+ non trovato: installo Node.js 22 (NodeSource)…"
++    command -v apt-get >/dev/null || { echo "❌ apt-get non disponibile: installa Node.js 22 a mano"; exit 1; }
++    $SUDO apt-get update -qq
++    $SUDO apt-get install -y -qq ca-certificates curl gnupg >/dev/null
++    $SUDO mkdir -p /etc/apt/keyrings
++    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | $SUDO gpg --dearmor --yes -o /etc/apt/keyrings/nodesource.gpg
++    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" | $SUDO tee /etc/apt/sources.list.d/nodesource.list >/dev/null
++    $SUDO apt-get update -qq
++    $SUDO apt-get install -y -qq nodejs >/dev/null
++    n="$(find_node)"
++    [ -n "$n" ] || { echo "❌ installazione di Node.js non riuscita"; exit 1; }
++  fi
++  NODE_BIN="$n"
++  say "Node.js: $NODE_BIN ($("$NODE_BIN" -v))"
++}
++
++write_unit() {
++  # Servizio con un utente dedicato senza privilegi; se Node è solo nella home di root (nvm), gira come root.
++  local user="$APP_USER" note=""
++  if ! id "$APP_USER" >/dev/null 2>&1; then
++    $SUDO useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$APP_USER"
++  fi
++  if ! $SUDO -u "$APP_USER" test -x "$NODE_BIN" 2>/dev/null && ! su -s /bin/sh "$APP_USER" -c "test -x '$NODE_BIN'" 2>/dev/null; then
++    user="root"
++    note="# Node è in una cartella non leggibile da $APP_USER (es. nvm di root): il servizio gira come root."
++    say "⚠️  $NODE_BIN non è accessibile all'utente $APP_USER: il servizio girerà come root (installa Node in /usr/bin per evitarlo)"
++  fi
++  $SUDO tee "$UNIT.new" >/dev/null <<UNITFILE
++$MARK
++$note
++[Unit]
++Description=Mapping Lab ($DOMAIN)
++After=network.target
++
++[Service]
++Type=simple
++User=$user
++WorkingDirectory=$REMOTE_DIR/current
++ExecStart=$NODE_BIN $REMOTE_DIR/current/server.cjs
++Environment=NODE_ENV=production
++Environment=HOST=127.0.0.1
++Environment=PORT=$APP_PORT
++Environment=CORS_ORIGIN=https://$DOMAIN
++Environment=MAX_BODY_MB=$MAX_BODY_MB
++Environment=MAX_EVIDENCE_ROWS=$MAX_EVIDENCE_ROWS
++EnvironmentFile=-$REMOTE_DIR/app.env
++Restart=on-failure
++RestartSec=3
++NoNewPrivileges=true
++PrivateTmp=true
++ProtectSystem=strict
++ProtectHome=read-only
++ReadOnlyPaths=$REMOTE_DIR
++StandardOutput=journal
++StandardError=journal
++
++[Install]
++WantedBy=multi-user.target
++UNITFILE
++  if ! $SUDO cmp -s "$UNIT.new" "$UNIT" 2>/dev/null; then
++    $SUDO mv "$UNIT.new" "$UNIT"
++    $SUDO systemctl daemon-reload
++    say "servizio $SERVICE_NAME configurato"
++  else
++    $SUDO rm -f "$UNIT.new"
++  fi
++  $SUDO systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
++}
++
++check_port() {
++  # La porta deve essere libera, oppure già usata da questo servizio.
++  local pid
++  pid="$($SUDO ss -ltnpH "sport = :$APP_PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2 || true)"
++  if [ -n "$pid" ]; then
++    local mine
++    mine="$($SUDO systemctl show -p MainPID --value "$SERVICE_NAME" 2>/dev/null || echo 0)"
++    if [ "$pid" != "$mine" ]; then
++      echo "❌ La porta $APP_PORT è già usata da un altro processo ($(ps -o comm= -p "$pid" 2>/dev/null || echo "pid $pid")): scegli un altro APP_PORT in deploy.env"
++      exit 1
++    fi
++  fi
++}
++
++nginx_conf_path() {
++  if [ -d /etc/nginx/sites-available ]; then echo "/etc/nginx/sites-available/$DOMAIN"; else echo "/etc/nginx/conf.d/$DOMAIN.conf"; fi
++}
++
++write_nginx() {
++  command -v nginx >/dev/null || { say "⚠️  Nginx non installato: il servizio risponde solo su 127.0.0.1:$APP_PORT (apt-get install nginx, poi rilancia il deploy)"; return 0; }
++  local conf; conf="$(nginx_conf_path)"
++  local htpasswd="/etc/nginx/htpasswd-$DOMAIN"
++
++  if [ -n "$AUTH_HASH" ]; then
++    echo "$AUTH_HASH" | $SUDO tee "$htpasswd" >/dev/null
++    $SUDO chmod 640 "$htpasswd"
++    $SUDO chown root:"$(id -gn www-data 2>/dev/null || echo root)" "$htpasswd" 2>/dev/null || true
++    say "password dell'accesso protetto aggiornata"
++  fi
++
++  if [ -f "$conf" ] && [ "$WANT_NGINX" != 1 ]; then
++    if ! $SUDO grep -q "$MARK" "$conf"; then
++      say "⚠️  $conf esiste e non è stato creato da questo script: lo lascio com'è (deve fare proxy verso 127.0.0.1:$APP_PORT)"
++    fi
++    # Configurazione già presente: si ricarica solo se è cambiata la password.
++    if [ -n "$AUTH_HASH" ]; then $SUDO nginx -t -q && $SUDO systemctl reload nginx; fi
++    return 0
++  fi
++
++  # Il dominio è già servito da un altro file di Nginx (es. un sito statico esistente)? Non si sovrascrive.
++  local other
++  other="$($SUDO grep -rlE "server_name[^;]*[[:space:]]$DOMAIN([[:space:];]|$)" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null \
++    | while read -r f; do [ "$(readlink -f "$f")" = "$(readlink -f "$conf")" ] || echo "$f"; done | head -1 || true)"
++  if [ -n "$other" ]; then
++    echo "⚠️  $DOMAIN è già configurato in $other: non creo un secondo server Nginx (andrebbe in conflitto)."
++    echo "   Per usare Mapping Lab su $DOMAIN, in quel file sostituisci il blocco location / con:"
++    echo "       location / { proxy_pass http://127.0.0.1:$APP_PORT; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto \$scheme; }"
++    echo "   e imposta client_max_body_size $((MAX_BODY_MB + 5))m; poi: nginx -t && systemctl reload nginx"
++    echo "   Il servizio intanto risponde su 127.0.0.1:$APP_PORT."
++    return 0
++  fi
++
++  if [ -f "$conf" ] && ! $SUDO grep -q "$MARK" "$conf"; then
++    $SUDO cp "$conf" "$conf.bak-$(date +%Y%m%d%H%M%S)"
++    say "copia della configurazione precedente: $conf.bak-…"
++  fi
++
++  local auth=""
++  if [ -n "$AUTH_USER" ]; then
++    auth="        auth_basic \"Mapping Lab\";
++        auth_basic_user_file $htpasswd;"
++  fi
++
++  $SUDO tee "$conf.new" >/dev/null <<NGINX
++$MARK — rigenerata con: npm run deploy:server -- --nginx
++server {
++    listen 80;
++    listen [::]:80;
++    server_name $DOMAIN;
++
++    # Dataset host e richieste di generazione: stesso limite del servizio (MAX_BODY_MB) più margine.
++    client_max_body_size $((MAX_BODY_MB + 5))m;
++
++    location /.well-known/acme-challenge/ { root /var/www/html; }
++
++    # Health check senza password (monitoraggio e controllo del deploy).
++    location /health {
++        proxy_pass http://127.0.0.1:$APP_PORT;
++        access_log off;
++    }
++
++    location / {
++$auth
++        proxy_pass http://127.0.0.1:$APP_PORT;
++        proxy_http_version 1.1;
++        proxy_set_header Host \$host;
++        proxy_set_header X-Real-IP \$remote_addr;
++        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
++        proxy_set_header X-Forwarded-Proto \$scheme;
++        proxy_read_timeout 120s;
++        add_header X-Content-Type-Options nosniff always;
++        add_header Referrer-Policy same-origin always;
++    }
++}
++NGINX
++  local had_old=0
++  if [ -f "$conf" ]; then $SUDO cp "$conf" "$conf.prev"; had_old=1; fi
++  $SUDO mv "$conf.new" "$conf"
++  if [ -d /etc/nginx/sites-enabled ]; then $SUDO ln -sfn "$conf" "/etc/nginx/sites-enabled/$DOMAIN"; fi
++  if ! $SUDO nginx -t -q 2>/tmp/nginx-test.log; then
++    echo "❌ Configurazione Nginx non valida, ripristino la precedente:"; cat /tmp/nginx-test.log
++    if [ "$had_old" = 1 ]; then $SUDO mv "$conf.prev" "$conf"; else $SUDO rm -f "$conf" "/etc/nginx/sites-enabled/$DOMAIN"; fi
++    exit 1
++  fi
++  $SUDO rm -f "$conf.prev"
++  $SUDO systemctl reload nginx
++  say "Nginx: $DOMAIN → 127.0.0.1:$APP_PORT"
++
++  # Dopo una riscrittura il certificato già esistente va reinstallato nella nuova configurazione.
++  if [ -d "/etc/letsencrypt/live/$DOMAIN" ] && command -v certbot >/dev/null; then
++    $SUDO certbot install --nginx --cert-name "$DOMAIN" -d "$DOMAIN" --redirect --non-interactive >/dev/null 2>&1 \
++      && say "HTTPS reinstallato" || say "⚠️  certificato presente ma non reinstallato: certbot --nginx -d $DOMAIN"
++  fi
++}
++
++ensure_https() {
++  [ "$WANT_HTTPS" = 1 ] || return 0
++  if [ -d "/etc/letsencrypt/live/$DOMAIN" ]; then say "HTTPS già attivo per $DOMAIN"; return 0; fi
++  if ! command -v certbot >/dev/null; then
++    say "installo certbot…"
++    $SUDO apt-get install -y -qq certbot python3-certbot-nginx >/dev/null
++  fi
++  local email=(--register-unsafely-without-email)
++  [ -n "$LETSENCRYPT_EMAIL" ] && email=(-m "$LETSENCRYPT_EMAIL")
++  if $SUDO certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos "${email[@]}" --redirect; then
++    say "HTTPS attivo: https://$DOMAIN/"
++  else
++    say "⚠️  certificato non ottenuto: il DNS di $DOMAIN punta a questo server? la porta 80 è aperta?"
++  fi
++}
++
++prune() {
++  local keep="$KEEP_RELEASES" cur
++  cur="$(current_release)"
++  ls -1 "$REMOTE_DIR/releases" 2>/dev/null | sort -r | tail -n +"$((keep + 1))" | while read -r r; do
++    [ "$r" = "$cur" ] || $SUDO rm -rf "$REMOTE_DIR/releases/$r"
++  done
++}
++
++activate() {
++  # Sposta "current" sulla release indicata e riavvia; se non risponde torna a quella prima.
++  local target="$1" previous
++  previous="$(current_release)"
++  $SUDO ln -sfn "$REMOTE_DIR/releases/$target" "$REMOTE_DIR/current.tmp"
++  $SUDO mv -T "$REMOTE_DIR/current.tmp" "$REMOTE_DIR/current"
++  $SUDO systemctl restart "$SERVICE_NAME"
++  if health; then
++    say "✅ servizio attivo con la release $target"
++    return 0
++  fi
++  echo "❌ La release $target non risponde su 127.0.0.1:$APP_PORT. Ultimi log:"
++  $SUDO journalctl -u "$SERVICE_NAME" -n 25 --no-pager || true
++  if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
++    echo "↩️  Ripristino la release $previous…"
++    $SUDO ln -sfn "$REMOTE_DIR/releases/$previous" "$REMOTE_DIR/current.tmp"
++    $SUDO mv -T "$REMOTE_DIR/current.tmp" "$REMOTE_DIR/current"
++    $SUDO systemctl restart "$SERVICE_NAME"
++    health && say "release $previous di nuovo attiva" || say "⚠️  anche la release precedente non risponde"
++  fi
++  # Una release nuova che non parte si elimina (resta nei log); una vecchia scelta con rollback no.
++  if [ "${2:-}" = new ] && [ "$(current_release)" != "$target" ]; then $SUDO rm -rf "$REMOTE_DIR/releases/$target"; fi
++  exit 1
++}
++
++case "$ACTION" in
++  deploy)
++    archive="$REMOTE_DIR/incoming/$RELEASE.tgz"
++    [ -f "$archive" ] || { echo "❌ pacchetto non trovato: $archive"; exit 1; }
++    ensure_node
++    $SUDO mkdir -p "$REMOTE_DIR/releases/$RELEASE"
++    $SUDO tar -xzf "$archive" -C "$REMOTE_DIR/releases/$RELEASE"
++    $SUDO rm -f "$archive"
++    # File leggibili dal servizio, non modificabili.
++    $SUDO chown -R root:root "$REMOTE_DIR/releases/$RELEASE"
++    $SUDO chmod -R a+rX,go-w "$REMOTE_DIR" 2>/dev/null || true
++    check_port
++    write_unit
++    activate "$RELEASE" new
++    write_nginx
++    ensure_https
++    prune
++    ;;
++  status)
++    echo "   release attiva: $(current_release || echo nessuna)"
++    $SUDO systemctl --no-pager --lines=5 status "$SERVICE_NAME" || true
++    if health; then echo "   ✅ /health/ready risponde su 127.0.0.1:$APP_PORT"; else echo "   ❌ /health/ready non risponde"; fi
++    [ -f "$REMOTE_DIR/current/release.json" ] && cat "$REMOTE_DIR/current/release.json"
++    [ -d "/etc/letsencrypt/live/$DOMAIN" ] && echo "   HTTPS: certificato presente" || echo "   HTTPS: non configurato (npm run deploy:server -- --https)"
++    ;;
++  releases)
++    cur="$(current_release)"
++    ls -1 "$REMOTE_DIR/releases" 2>/dev/null | sort -r | while read -r r; do
++      if [ "$r" = "$cur" ]; then echo "   * $r (attiva)"; else echo "     $r"; fi
++    done
++    ;;
++  rollback)
++    cur="$(current_release)"
++    prev="$(ls -1 "$REMOTE_DIR/releases" | sort -r | awk -v c="$cur" 'f { print; exit } $0 == c { f = 1 }')"
++    [ -n "$prev" ] || { echo "❌ nessuna release precedente a $cur"; exit 1; }
++    echo "↩️  $cur → $prev"
++    activate "$prev"
++    ;;
++esac
+diff --git a/package.json b/package.json
+index acdbaaf..1ab283f 100644
+--- a/package.json
++++ b/package.json
+@@ -29,6 +29,7 @@
+     "github": "node scripts/github.mjs status",
+     "github:publish": "node scripts/github.mjs publish",
+     "github:release": "node scripts/github.mjs release",
++    "deploy:server": "bash deploy/server/deploy.sh",
+     "prepare": "husky || echo husky non attivo",
+     "commitlint": "commitlint --edit"
+   },
+-- 
+2.43.0
+

@@ -1,6 +1,6 @@
 {
   "name": "mapping-lab-app",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "private": true,
   "packageManager": "npm@10.9.9",
   "workspaces": [
@@ -29,6 +29,7 @@
     "github": "node scripts/github.mjs status",
     "github:publish": "node scripts/github.mjs publish",
     "github:release": "node scripts/github.mjs release",
+    "deploy:server": "bash deploy/server/deploy.sh",
     "prepare": "husky || echo husky non attivo",
     "commitlint": "commitlint --edit"
   },

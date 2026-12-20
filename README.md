@@ -97,6 +97,7 @@ Dalla cartella principale:
 | `npm run github` | stato del repository GitHub, ultimi deploy, indirizzi di immagine e demo |
 | `npm run github:publish` | verifiche, commit e push: GitHub Actions pubblica immagine e demo |
 | `npm run github:release -- patch` | come sopra + nuova versione e tag `v…`: anche la release su GitHub |
+| `npm run deploy:server` | build e deploy sul proprio server (es. develop.liviero.site): servizio systemd + Nginx |
 | `npm run clean` | rimuove `node_modules`, build e cache in tutte le cartelle |
 
 ## Struttura
@@ -169,6 +170,41 @@ Le sonde usano `/health/live` e `/health/ready`.
 | `MAX_BODY_MB` | `20` | dimensione massima delle richieste |
 | `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
 | `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
+
+## Deploy sul proprio server
+
+Un comando porta l'applicazione su un server Linux con Nginx (Debian/Ubuntu), per esempio
+**develop.liviero.site**: build sul computer, upload, servizio systemd, Nginx come proxy, HTTPS facoltativo.
+
+```bash
+cp deploy/server/deploy.env.example deploy/server/deploy.env   # una volta: server, dominio, porta (file escluso da git)
+npm run deploy:server -- --https    # primo deploy, con certificato Let's Encrypt
+npm run deploy:server               # deploy successivi
+```
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run deploy:server` | build, upload di una nuova release, riavvio, health check (se fallisce torna alla precedente) |
+| `… -- --https` | certificato Let's Encrypt e redirect a HTTPS (serve il DNS del dominio puntato al server) |
+| `… -- --skip-build` | usa la build già presente |
+| `… -- --nginx` | riscrive la configurazione Nginx del dominio |
+| `… -- --password` | cambia la password dell'accesso protetto (`AUTH_USER`) |
+| `… -- status` / `logs` / `releases` / `rollback` | stato, log in tempo reale, elenco release, torna alla precedente |
+
+Sul server:
+
+- `/var/www/<dominio>/releases/<data>-<commit>/` contiene `server.cjs`, `public/` e `openapi.yaml`, senza
+  `node_modules`. Il link `current` punta alla release attiva; ne restano `KEEP_RELEASES` per il rollback.
+- Il servizio systemd `mapping-lab` gira con l'utente senza privilegi `mappinglab`, solo su `127.0.0.1:APP_PORT`
+  (default 3101, diversa dalla 3001 di altri servizi). Variabili aggiuntive in `/var/www/<dominio>/app.env`.
+- Nginx: un file `sites-available/<dominio>` creato solo se manca. Se il dominio è già servito da un altro file,
+  lo script non lo tocca e spiega cosa cambiare. `/health` resta senza password.
+- Node.js 20+ sul server: se manca, viene installato Node 22 da NodeSource.
+- Con `AUTH_USER` la pagina chiede utente e password (Nginx basic auth): la password si digita al primo
+  deploy e sul server ne resta solo l'hash.
+
+Consigliato l'accesso SSH con chiave (`ssh-copy-id root@<server>`): lo script apre una sola connessione,
+quindi un'eventuale password SSH viene chiesta una volta sola.
 
 ## Deploy su GitHub
 
