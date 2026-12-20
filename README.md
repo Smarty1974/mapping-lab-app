@@ -17,7 +17,16 @@ e provarle subito su dati di esempio. Il motore esegue la regola e mostra:
 > questo README. Non serve entrare in `apps/` o `packages/`: c'è **una sola** installazione,
 > in `mapping-lab-app/node_modules`, condivisa da tutte le parti del progetto.
 
-Scegli uno dei tre modi.
+Scegli uno dei modi qui sotto.
+
+### 0. Senza scaricare il codice
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest     # oppure podman run …
+```
+
+L'immagine (amd64 e arm64) è pubblicata da GitHub Actions a ogni push su `master`.
+Solo il laboratorio, senza server: **https://smarty1974.github.io/mapping-lab-app/**.
 
 ### A. Con Docker (niente Node sul computer)
 
@@ -85,6 +94,9 @@ Dalla cartella principale:
 | `npm run docker:up` / `docker:down` / `docker:logs` | ciclo di vita con Docker Compose |
 | `npm run docker:build` | solo l'immagine `mapping-lab:latest` |
 | `npm run podman:build` / `podman:up` / `podman:down` | lo stesso con Podman |
+| `npm run github` | stato del repository GitHub, ultimi deploy, indirizzi di immagine e demo |
+| `npm run github:publish` | verifiche, commit e push: GitHub Actions pubblica immagine e demo |
+| `npm run github:release -- patch` | come sopra + nuova versione e tag `v…`: anche la release su GitHub |
 | `npm run clean` | rimuove `node_modules`, build e cache in tutte le cartelle |
 
 ## Struttura
@@ -157,6 +169,45 @@ Le sonde usano `/health/live` e `/health/ready`.
 | `MAX_BODY_MB` | `20` | dimensione massima delle richieste |
 | `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
 | `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
+
+## Deploy su GitHub
+
+Il repository si pubblica da solo: a ogni push sul ramo principale (`main` o `master`) e a ogni tag `v*`
+il workflow [`deploy.yml`](.github/workflows/deploy.yml) esegue:
+
+| Passo | Cosa fa | Risultato |
+|---|---|---|
+| test | typecheck, test, build, prova del servizio ([`ci.yml`](.github/workflows/ci.yml)) | blocca tutto se fallisce |
+| image | immagine linux/amd64 + linux/arm64 con attestazione di provenienza | `ghcr.io/smarty1974/mapping-lab-app:latest`, `:sha-<commit>`, `:<versione>` |
+| pages | il laboratorio come sito statico (motore nel browser) | https://smarty1974.github.io/mapping-lab-app/ |
+| release | solo per i tag: note, zip del sorgente e della demo | pagina *Releases* |
+
+Gli altri rami e le pull request passano solo da `ci.yml` (verifiche e prova del container, niente pubblicazione).
+
+Dal computer, un comando fa verifiche, commit e push:
+
+```bash
+npm run github:publish -- -m "feat(web): palette per lo YAML"   # deploy dell'ultima versione
+npm run github:release -- minor                                 # 0.1.0 → 0.2.0, tag v0.2.0 e release
+npm run github                                                  # stato e indirizzi
+```
+
+Opzioni: `--skip-checks` (niente test locali), `--watch` (segue il deploy, serve la [CLI gh](https://cli.github.com)),
+`--dry-run`, `--remote <url>` (collega il repository la prima volta). I messaggi di commit seguono le
+[Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `chore:` …): commitlint li controlla.
+
+Una volta sola, nelle impostazioni del repository:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions** (senza, il passo *pages* fallisce).
+2. **Settings → Actions → General → Workflow permissions**: lasciare il default; i permessi
+   (`packages: write`, `pages: write`, `contents: write` per le release) sono dichiarati nel workflow.
+3. Dopo il primo deploy, il pacchetto su ghcr.io è privato: **Packages → mapping-lab-app → Package settings →
+   Change visibility → Public** per scaricarlo senza login. Privato, serve
+   `docker login ghcr.io -u <utente>` con un token che abbia `read:packages`.
+
+La demo su Pages ha l'etichetta *demo* e gira tutta nel browser; con «Microservizio» si può puntare a
+un'istanza dell'immagine (CORS aperto di default). Il `package-lock.json` rende uguali le installazioni
+locali, in CI e nell'immagine: `npm run github:publish` lo crea se manca e il registry è raggiungibile.
 
 ## Rete aziendale
 

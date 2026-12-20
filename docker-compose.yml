@@ -5,6 +5,9 @@
 #
 # Registry o proxy aziendale: copia .env.example in .env e compila i valori.
 # Con Podman: podman build --format docker -t mapping-lab:latest . e poi podman compose up -d
+#
+# Senza build, con l'immagine pubblicata da GitHub Actions:
+#   IMAGE=ghcr.io/smarty1974/mapping-lab-app:latest docker compose up -d --no-build --pull always
 services:
   mapping-lab:
     build:

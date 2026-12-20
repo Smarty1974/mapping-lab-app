@@ -5,6 +5,9 @@
 #
 # Con Podman: podman build --format docker -t mapping-lab .   (il formato docker conserva l'HEALTHCHECK)
 #
+# Immagine già pronta, pubblicata da GitHub Actions (amd64 e arm64):
+#   docker run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest
+#
 # Nomi delle immagini completi di registry: niente richieste di scelta con Podman.
 # Dietro un registry o un proxy aziendale:
 #   docker build \
@@ -20,7 +23,9 @@ ARG BUILD_IMAGE=docker.io/library/node:22-bookworm-slim
 ARG RUNTIME_IMAGE=docker.io/library/node:22-alpine
 
 # ── 1. dipendenze: si ricostruisce solo se cambia un package.json o il lockfile ──────────
-FROM ${BUILD_IMAGE} AS deps
+# Build sulla piattaforma della macchina che costruisce (il risultato è JavaScript, uguale per tutte):
+# le immagini arm64 per i Mac non passano dall'emulazione per npm install e Vite.
+FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS deps
 WORKDIR /repo
 ARG NPM_REGISTRY=
 # package*.json prende anche package-lock.json, se c'è (e non fallisce se manca, anche con Podman).
@@ -46,9 +51,11 @@ RUN npm run build \
 # ── 3. immagine finale ───────────────────────────────────────────────────────────────
 FROM ${RUNTIME_IMAGE} AS runtime
 ARG APP_VERSION=0.1.0
+ARG SOURCE_URL=https://github.com/Smarty1974/mapping-lab-app
 LABEL org.opencontainers.image.title="Mapping Lab" \
       org.opencontainers.image.description="Regole di mapping YAML: laboratorio web, API ed esportazione Quarkus/Spark" \
-      org.opencontainers.image.version="${APP_VERSION}"
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.source="${SOURCE_URL}"
 ENV NODE_ENV=production \
     PORT=8080 \
     APP_VERSION=${APP_VERSION}

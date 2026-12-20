@@ -26,6 +26,9 @@
     "podman:build": "podman build --format docker -t mapping-lab:latest .",
     "podman:up": "podman compose up -d",
     "podman:down": "podman compose down",
+    "github": "node scripts/github.mjs status",
+    "github:publish": "node scripts/github.mjs publish",
+    "github:release": "node scripts/github.mjs release",
     "prepare": "husky || echo husky non attivo",
     "commitlint": "commitlint --edit"
   },

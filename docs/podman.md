@@ -23,6 +23,24 @@ Apri http://localhost:8080. Gli stessi due passi con gli script del progetto: `n
 
 Non serve Node.js sul computer: dipendenze, build e test avvengono dentro la build dell’immagine.
 
+## Immagine pronta da GitHub
+
+Senza build locale si usa l'immagine che GitHub Actions pubblica a ogni push sul ramo principale, per linux/amd64 e linux/arm64 (Mac con Apple Silicon compresi):
+
+```bash
+podman run --rm -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app:latest
+```
+
+| Tag | Quando cambia |
+| --- | --- |
+| `latest` | a ogni push su `master` (o `main`) |
+| `sha-<commit>` | uno per commit, non cambia più |
+| `0.2.0`, `0.2` | a ogni release `v0.2.0` |
+
+Con Compose: `IMAGE=ghcr.io/smarty1974/mapping-lab-app:latest podman compose up -d --no-build`. Con Quadlet: nel file `.container` usa `Image=ghcr.io/smarty1974/mapping-lab-app:latest` e `AutoUpdate=registry`, poi `podman auto-update` scarica le nuove versioni e riavvia il servizio.
+
+Se il pacchetto su ghcr.io è privato serve prima `podman login ghcr.io -u <utente>`, con un token GitHub che abbia `read:packages` come password. Per pubblicare una nuova versione dal computer: `npm run github:publish` (deploy) oppure `npm run github:release -- minor` (versione, tag e release); i dettagli sono nel README, sezione «Deploy su GitHub».
+
 ## Requisiti e installazione
 
 Serve Podman 4.6 o successivo (consigliato 5.x); compose e Quadlet sono facoltativi. Su macOS e Windows Podman lavora dentro una macchina virtuale che va creata una volta.

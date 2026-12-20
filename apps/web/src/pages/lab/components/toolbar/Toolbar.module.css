@@ -143,3 +143,15 @@
 .service[data-state='up'] .serviceDot { background: var(--green-700); }
 .service[data-state='down'] { color: var(--red-700); }
 .service[data-state='down'] .serviceDot { background: var(--red-600); }
+
+.demo {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--amber-100);
+  color: var(--amber-900);
+  cursor: help;
+}

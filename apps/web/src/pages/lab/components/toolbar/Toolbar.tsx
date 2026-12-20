@@ -58,6 +58,9 @@ const SERVICE_TEXT: Record<ServiceState, string> = {
   down: 'non raggiungibile',
 };
 
+/** Build per GitHub Pages (VITE_PUBLIC_DEMO=true): nessun microservizio sulla stessa origine. */
+const PUBLIC_DEMO = import.meta.env?.VITE_PUBLIC_DEMO === 'true';
+
 export function Toolbar(p: ToolbarProps) {
   const service = useServiceStatus(p.engine === 'service', p.apiUrl);
   const { theme, setTheme } = useTheme();
@@ -73,6 +76,11 @@ export function Toolbar(p: ToolbarProps) {
           </svg>
           Mapping Lab
         </span>
+        {PUBLIC_DEMO && (
+          <span className={styles.demo} title="Versione pubblicata su GitHub Pages: regole, dati di prova e generazione del codice girano nel browser. Per il microservizio avvia l'immagine (docker run -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app) e scrivi il suo indirizzo in «Microservizio».">
+            demo
+          </span>
+        )}
         <span className={styles.separator}>/</span>
         <span className={styles.specName} title="key e version della regola">
           {p.specKey || 'regola senza key'} <span className={styles.version}>{p.specVersion}</span>

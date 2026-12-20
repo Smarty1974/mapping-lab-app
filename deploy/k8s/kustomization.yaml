@@ -6,6 +6,8 @@ resources:
   - service.yaml
   # - route-openshift.yaml
 images:
+  # Immagine pubblicata da GitHub Actions (deploy.yml). Se il pacchetto ghcr.io è privato serve
+  # un imagePullSecret; in alternativa il registry aziendale (es. registry.example.it/mapping-lab/mapping-lab).
   - name: mapping-lab
-    newName: registry.example.it/mapping-lab/mapping-lab
-    newTag: "0.1.0"
+    newName: ghcr.io/smarty1974/mapping-lab-app
+    newTag: latest
