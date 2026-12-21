@@ -22,3 +22,5 @@ export {
 } from './codec';
 export { randomRows, randomValue, rng } from './generate';
 export { CODE_PAGES, CODE_PAGE_LABELS } from './codepages';
+export { readXlsx, XlsxError, type Sheet, type CellValue } from './xlsx';
+export { tracciatoFromSheet, tracciatiFromSheets, type ExcelTracciato, type ExcelImportOptions } from './excel';

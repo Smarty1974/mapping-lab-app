@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { runSpec, parseCsv, detectSeparator, type InputPayload, type RunResult } from '@mapping-lab/rule-engine';
 import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec, type FileSource, type InputData } from '@mapping-lab/spec-model';
+import { syncDatasets, type RemovedBuffer } from './datasets';
 
 export type EngineMode = 'browser' | 'service';
 
@@ -136,10 +137,70 @@ export function useLab() {
   const inputs = active.inputs;
 
   // Prima lettura senza colonne (servono le sorgenti), poi con le colonne dei CSV di prova.
-  const sourcesOnly = useMemo(() => parseSpec(yaml).spec?.sources.filter((s): s is FileSource => s.kind === 'file') ?? [], [yaml]);
+  const firstParse = useMemo(() => parseSpec(yaml).spec, [yaml]);
+  const sourcesOnly = useMemo(() => firstParse?.sources.filter((s): s is FileSource => s.kind === 'file') ?? [], [firstParse]);
   const columns = useMemo(() => csvColumns(sourcesOnly, inputs), [sourcesOnly, inputs]);
   const parsed = useMemo(() => parseSpec(yaml, { copybooks, columns }), [yaml, copybooks, columns]);
   const fileSources = useMemo(() => parsed.spec?.sources.filter((s): s is FileSource => s.kind === 'file') ?? sourcesOnly, [parsed.spec, sourcesOnly]);
+
+  // ── dataset legati alle sorgenti: si tolgono con la sorgente, seguono le rinomine, tornano con lei ──
+  const scenariosRef = useRef(scenarios);
+  scenariosRef.current = scenarios;
+  const removedBuffer = useRef<RemovedBuffer>(new Map());
+  const synced = useRef<{ names: string[]; yaml: string } | null>(null);
+  const [datasetNotice, setDatasetNotice] = useState<{ text: string; undoYaml?: string } | null>(null);
+
+  useEffect(() => {
+    if (!firstParse) return; // YAML non valido mentre si scrive: non si tocca niente
+    const names = sourcesOnly.map((s) => s.name);
+    const key = names.join('\u0000');
+    const last = synced.current;
+    if (!last) {
+      // All'avvio: dati salvati per sorgenti che la regola non ha più (versioni precedenti dell'app) → via.
+      const stored = [...new Set(scenariosRef.current.flatMap((sc) => Object.keys(sc.inputs)))];
+      const r = syncDatasets(stored, names, scenariosRef.current, removedBuffer.current);
+      if (r.changed) setScenarios(r.scenarios);
+      synced.current = { names, yaml };
+      return;
+    }
+    if (last.names.join('\u0000') === key) {
+      synced.current = { names, yaml };
+      return;
+    }
+    // Attesa breve: le modifiche intermedie mentre si scrive un nome non contano.
+    const t = setTimeout(() => {
+      const r = syncDatasets(last.names, names, scenariosRef.current, removedBuffer.current);
+      synced.current = { names, yaml };
+      if (r.changed) setScenarios(r.scenarios);
+      const list = (n: string[]) => n.map((x) => `«${x}»`).join(', ');
+      if (r.removed.length)
+        setDatasetNotice({
+          text: `${r.removed.length === 1 ? 'Sorgente' : 'Sorgenti'} ${list(r.removed)} ${r.removed.length === 1 ? 'eliminata' : 'eliminate'}: tolti anche i dati di prova`,
+          undoYaml: last.yaml,
+        });
+      else if (r.restored.length) setDatasetNotice({ text: `Dati di prova di ${list(r.restored)} ripristinati` });
+      else if (r.renamed.length && r.changed) setDatasetNotice({ text: `Dati di prova spostati da «${r.renamed[0]![0]}» a «${r.renamed[0]![1]}»` });
+    }, 900);
+    return () => clearTimeout(t);
+  }, [firstParse, sourcesOnly, yaml]);
+
+  useEffect(() => {
+    if (!datasetNotice) return;
+    const t = setTimeout(() => setDatasetNotice(null), datasetNotice.undoYaml ? 10000 : 4000);
+    return () => clearTimeout(t);
+  }, [datasetNotice]);
+
+  /** «Annulla»: rimette il YAML di prima; i dati tornano con la sorgente. */
+  const undoSourceRemoval = useCallback(() => {
+    if (datasetNotice?.undoYaml !== undefined) setYaml(datasetNotice.undoYaml);
+    setDatasetNotice(null);
+  }, [datasetNotice]);
+
+  /** Dopo un cambio completo (esempio, nuova regola) non c'è niente da allineare. */
+  const resetSync = (text: string) => {
+    synced.current = { names: parseSpec(text).spec?.sources.filter((s) => s.kind === 'file').map((s) => s.name) ?? [], yaml: text };
+    removedBuffer.current.clear();
+  };
 
   const firstRender = useRef(true);
   useEffect(() => {
@@ -278,6 +339,7 @@ export function useLab() {
 
   const loadExample = useCallback(() => {
     const d = defaults();
+    resetSync(d.yaml);
     setYaml(d.yaml);
     setCopybooks(d.copybooks);
     setScenarios(d.scenarios);
@@ -288,6 +350,7 @@ export function useLab() {
 
   const reset = useCallback(() => {
     const sc: Scenario = { id: newId(), name: 'Scenario 1', inputs: { origine: 'id\n1\n2\n' } };
+    resetSync(EMPTY_SPEC);
     setYaml(EMPTY_SPEC);
     setScenarios([sc]);
     setActiveId(sc.id);
@@ -327,6 +390,9 @@ export function useLab() {
     runAllScenarios,
     loadExample,
     reset,
+    datasetNotice,
+    undoSourceRemoval,
+    dismissDatasetNotice: () => setDatasetNotice(null),
   };
 }
 

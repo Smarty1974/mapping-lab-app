@@ -274,7 +274,8 @@ case "$ACTION" in
     [ -f "$archive" ] || { echo "❌ pacchetto non trovato: $archive"; exit 1; }
     ensure_node
     $SUDO mkdir -p "$REMOTE_DIR/releases/$RELEASE"
-    $SUDO tar -xzf "$archive" -C "$REMOTE_DIR/releases/$RELEASE"
+    $SUDO tar --warning=no-unknown-keyword -xzf "$archive" -C "$REMOTE_DIR/releases/$RELEASE" 2>/dev/null \
+      || $SUDO tar -xzf "$archive" -C "$REMOTE_DIR/releases/$RELEASE"
     $SUDO rm -f "$archive"
     # File leggibili dal servizio, non modificabili.
     $SUDO chown -R root:root "$REMOTE_DIR/releases/$RELEASE"

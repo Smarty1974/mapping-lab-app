@@ -427,6 +427,11 @@ e conta per la policy.
   campi ed espressioni dove li lasci.
 - **Copybook**: libreria dei tracciati con il layout calcolato (offset, byte, usage) e una prova
   veloce delle PIC (`pic`, `round_pic`, `implied`, `fits_pic`). I copybook citati ma mancanti sono segnalati.
+  **Importa da Excel** legge un `.xlsx` con un tracciato per foglio (nome, tipo `CHAR`/`DECIMAL`/`COMP-3`…,
+  lunghezza come `5` o `15 (10,5)`, descrizione; oppure una riga di intestazione Campo/Tipo/Lunghezza/Decimali/PIC)
+  e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
+- **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
+  scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
 - **Scenari**: più insiemi di dati di prova con nome; si duplicano, si esportano/importano in JSON
   e si eseguono tutti insieme (riepilogo con esito, righe, scarti e quadrature per scenario).
   Ogni scenario diventa un test nel codice generato.

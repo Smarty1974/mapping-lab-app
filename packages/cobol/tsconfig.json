@@ -1,4 +1,8 @@
 {
   "extends": "@mapping-lab/tsconfig/base.json",
+  "compilerOptions": {
+    // Lettura degli .xlsx con TextDecoder, Blob e DecompressionStream: presenti nei browser e in Node 18+.
+    "lib": ["ES2022", "DOM"]
+  },
   "include": ["src"]
 }

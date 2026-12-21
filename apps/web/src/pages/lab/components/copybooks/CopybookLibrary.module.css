@@ -217,3 +217,83 @@
 
 .tester dt { color: var(--color-muted); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .tester dd { margin: 0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+
+/* Importazione da Excel: occupa le due colonne a destra dell'elenco. */
+.excel {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.excelHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.excelHead .check { margin-left: auto; }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.excelBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.excelBody .table tr { cursor: pointer; }
+.excelBody .table tr[data-active] td { background: color-mix(in srgb, var(--color-primary) 9%, transparent); }
+
+.excelPreview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 4px;
+}
+
+.excelPreview pre {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  white-space: pre;
+}
+
+.excelActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.excelActions .hint { flex: 1; }
+
+.cellInput {
+  width: 100%;
+  min-width: 200px;
+  padding: 2px 6px;
+  font: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-elevated);
+  color: inherit;
+}
+
+.replace {
+  margin-left: 4px;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.6875rem;
+  color: var(--amber-900);
+}
+
+.ok { color: var(--green-700); }
+.ko { color: var(--red-600); }

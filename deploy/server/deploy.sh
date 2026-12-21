@@ -121,7 +121,10 @@ cp apps/api/dist/server.cjs apps/api/openapi.yaml "$STAGE/release/"
 cp -R apps/web/dist/. "$STAGE/release/public/"
 printf '{ "version": "%s", "commit": "%s", "release": "%s", "built": "%s" }\n' "$VERSION" "$COMMIT" "$RELEASE" "$(date -u +%FT%TZ)" > "$STAGE/release/release.json"
 # COPYFILE_DISABLE: niente file ._* di macOS nel pacchetto.
-COPYFILE_DISABLE=1 tar -czf "$STAGE/release.tgz" -C "$STAGE/release" .
+# Su macOS (bsdtar) anche senza attributi estesi (quarantena ecc.), che il tar di Linux non conosce.
+TAR_OPTS=()
+if tar --version 2>/dev/null | grep -q bsdtar; then TAR_OPTS=(--no-xattrs --no-mac-metadata); fi
+COPYFILE_DISABLE=1 tar "${TAR_OPTS[@]+"${TAR_OPTS[@]}"}" -czf "$STAGE/release.tgz" -C "$STAGE/release" .
 echo "📦 Release $RELEASE ($(du -h "$STAGE/release.tgz" | cut -f1))"
 
 # ── 3. password dell'accesso protetto (solo l'hash va sul server) ────────────────────

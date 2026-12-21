@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopybookParseError, describePic, fitsPic, implied, parseCopybook, parsePic, toPic, type Layout } from '@mapping-lab/cobol';
+import { ExcelImport } from './ExcelImport';
 import styles from './CopybookLibrary.module.css';
 
 export interface CopybookLibraryProps {
@@ -30,6 +31,8 @@ export function CopybookLibrary({ copybooks, referenced, onSave, onDelete, onClo
   const [name, setName] = useState(selected ?? '');
   const [text, setText] = useState(selected ? copybooks[selected]! : '');
   const fileRef = useRef<HTMLInputElement>(null);
+  const excelRef = useRef<HTMLInputElement>(null);
+  const [excel, setExcel] = useState<File | null>(null);
   const dirty = selected === null ? !!text.trim() : text !== copybooks[selected] || name !== selected;
 
   useEffect(() => {
@@ -62,8 +65,15 @@ export function CopybookLibrary({ copybooks, referenced, onSave, onDelete, onClo
   };
 
   const upload = async (files: FileList) => {
-    for (const f of Array.from(files)) onSave(f.name, await f.text());
-    const first = files[0];
+    const list = Array.from(files);
+    // Un Excel con i tracciati passa dall'anteprima di importazione.
+    const xlsx = list.find((f) => /\.xlsx$/i.test(f.name));
+    if (xlsx) {
+      setExcel(xlsx);
+      return;
+    }
+    for (const f of list) onSave(f.name, await f.text());
+    const first = list[0];
     if (first) {
       setSelected(first.name);
       setName(first.name);
@@ -100,77 +110,111 @@ export function CopybookLibrary({ copybooks, referenced, onSave, onDelete, onClo
               <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()}>
                 Carica .cpy…
               </button>
+              <button type="button" className={styles.btn} onClick={() => excelRef.current?.click()} title="Tracciati record descritti in Excel: un copybook per ogni foglio">
+                Importa da Excel…
+              </button>
               <input
                 ref={fileRef}
                 type="file"
                 multiple
-                accept=".cpy,.cob,.cbl,.txt"
+                accept=".cpy,.cob,.cbl,.txt,.xlsx"
                 hidden
                 onChange={(e) => {
                   if (e.target.files?.length) void upload(e.target.files);
                   e.target.value = '';
                 }}
               />
+              <input
+                ref={excelRef}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setExcel(f);
+                  e.target.value = '';
+                }}
+              />
             </div>
           </nav>
+          {excel ? (
+            <ExcelImport
+              file={excel}
+              existing={names}
+              onCancel={() => setExcel(null)}
+              onImport={(list) => {
+                for (const c of list) onSave(c.name, c.text);
+                setExcel(null);
+                const first = list[0];
+                if (first) {
+                  setSelected(first.name);
+                  setName(first.name);
+                  setText(first.text);
+                }
+              }}
+            />
+          ) : (
+            <>
           <section className={styles.editorCol}>
-            <div className={styles.nameRow}>
-              <input className={styles.nameInput} value={name} onChange={(e) => setName(e.target.value)} placeholder="NOME.cpy" aria-label="Nome del copybook" spellCheck={false} />
-              <button type="button" className={styles.primary} disabled={!name.trim() || !dirty} onClick={save}>
-                Salva
-              </button>
-              {selected && (
-                <button type="button" className={styles.btn} onClick={() => confirm(`Eliminare ${selected}?`) && (onDelete(selected), setSelected(null), setName(''), setText(''))}>
-                  Elimina
+              <div className={styles.nameRow}>
+                <input className={styles.nameInput} value={name} onChange={(e) => setName(e.target.value)} placeholder="NOME.cpy" aria-label="Nome del copybook" spellCheck={false} />
+                <button type="button" className={styles.primary} disabled={!name.trim() || !dirty} onClick={save}>
+                  Salva
                 </button>
-              )}
-            </div>
-            <textarea className={styles.code} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} wrap="off" aria-label="Testo del copybook" placeholder="Incolla il copybook (formato fisso, colonne 7-72, o libero)" />
-            <PicTester />
-          </section>
-          <section className={styles.layoutCol}>
-            {parsed.error && <p className={styles.error}>{parsed.error}</p>}
-            {parsed.layout && (
-              <>
-                <p className={styles.summary}>
-                  <strong>{parsed.layout.name}</strong> · {parsed.layout.recordLength} byte · {parsed.layout.fields.length} campi
-                </p>
-                {parsed.layout.warnings.map((w) => (
-                  <p key={w} className={styles.warn}>{w}</p>
-                ))}
-                <div className={styles.tableWrap}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>colonna nella regola</th>
-                        <th>PIC</th>
-                        <th>usage</th>
-                        <th className={styles.num}>da</th>
-                        <th className={styles.num}>byte</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {parsed.layout.fields.map((f) => (
-                        <tr key={`${f.offset}-${f.name}-${f.indices.join('.')}`} data-muted={f.filler || f.redefines || undefined} title={`${f.path.concat(f.name).join(' › ')} (riga ${f.line})${f.redefines ? ' · REDEFINES: solo in lettura' : ''}`}>
-                          <td>
-                            <span style={{ paddingLeft: `${f.path.length * 8}px` }}>{f.filler ? 'FILLER' : f.column}</span>
-                          </td>
-                          <td>{f.pic?.text ?? '—'}</td>
-                          <td>
-                            {USAGE[f.usage]}
-                            {f.signSeparate ? ` · segno ${f.signLeading ? 'in testa' : 'in coda'}` : ''}
-                          </td>
-                          <td className={styles.num}>{f.offset + 1}</td>
-                          <td className={styles.num}>{f.size}</td>
+                {selected && (
+                  <button type="button" className={styles.btn} onClick={() => confirm(`Eliminare ${selected}?`) && (onDelete(selected), setSelected(null), setName(''), setText(''))}>
+                    Elimina
+                  </button>
+                )}
+              </div>
+              <textarea className={styles.code} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} wrap="off" aria-label="Testo del copybook" placeholder="Incolla il copybook (formato fisso, colonne 7-72, o libero)" />
+              <PicTester />
+            </section>
+            <section className={styles.layoutCol}>
+              {parsed.error && <p className={styles.error}>{parsed.error}</p>}
+              {parsed.layout && (
+                <>
+                  <p className={styles.summary}>
+                    <strong>{parsed.layout.name}</strong> · {parsed.layout.recordLength} byte · {parsed.layout.fields.length} campi
+                  </p>
+                  {parsed.layout.warnings.map((w) => (
+                    <p key={w} className={styles.warn}>{w}</p>
+                  ))}
+                  <div className={styles.tableWrap}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>colonna nella regola</th>
+                          <th>PIC</th>
+                          <th>usage</th>
+                          <th className={styles.num}>da</th>
+                          <th className={styles.num}>byte</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-            {!text.trim() && <p className={styles.hint}>Scegli o crea un copybook.</p>}
-          </section>
+                      </thead>
+                      <tbody>
+                        {parsed.layout.fields.map((f) => (
+                          <tr key={`${f.offset}-${f.name}-${f.indices.join('.')}`} data-muted={f.filler || f.redefines || undefined} title={`${f.path.concat(f.name).join(' › ')} (riga ${f.line})${f.redefines ? ' · REDEFINES: solo in lettura' : ''}`}>
+                            <td>
+                              <span style={{ paddingLeft: `${f.path.length * 8}px` }}>{f.filler ? 'FILLER' : f.column}</span>
+                            </td>
+                            <td>{f.pic?.text ?? '—'}</td>
+                            <td>
+                              {USAGE[f.usage]}
+                              {f.signSeparate ? ` · segno ${f.signLeading ? 'in testa' : 'in coda'}` : ''}
+                            </td>
+                            <td className={styles.num}>{f.offset + 1}</td>
+                            <td className={styles.num}>{f.size}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+              {!text.trim() && <p className={styles.hint}>Scegli o crea un copybook.</p>}
+            </section>
+            </>
+          )}
         </div>
       </div>
     </div>

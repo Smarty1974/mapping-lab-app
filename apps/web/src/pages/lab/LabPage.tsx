@@ -157,10 +157,24 @@ export function LabPage() {
             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
           </div>
-          {notice && (
+          {lab.datasetNotice ? (
             <p className={styles.notice} role="status">
-              {notice}
+              {lab.datasetNotice.text}
+              {lab.datasetNotice.undoYaml !== undefined && (
+                <button type="button" className={styles.noticeAction} onClick={lab.undoSourceRemoval}>
+                  Annulla
+                </button>
+              )}
+              <button type="button" className={styles.noticeClose} onClick={lab.dismissDatasetNotice} aria-label="Chiudi">
+                ×
+              </button>
             </p>
+          ) : (
+            notice && (
+              <p className={styles.notice} role="status">
+                {notice}
+              </p>
+            )
           )}
           {diagnostics.length > 0 && (
             <ul className={styles.diagnostics} aria-label="Segnalazioni">
