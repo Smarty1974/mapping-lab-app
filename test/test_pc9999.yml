@@ -1,0 +1,36 @@
+key: test_pc9999
+version: 0.1.0
+
+sources:
+  input:
+    - name: deroghe
+      type: host
+      copybook: TRACCIATO_DEROGHE.cpy      # dalla libreria «Copybook»
+      encoding: latin1         # cp037, cp1140, cp280, cp1144, cp500, cp273
+      record: lines             # fixed (FB) | variable (VB, con RDW)
+      float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
+    - name: legami
+      type: host
+      copybook: TRACCIATO_LEGAMI_A_CV.cpy        # dalla libreria «Copybook»
+      encoding: latin1          # cp037, cp1140, cp280, cp1144, cp500, cp273
+      record: lines             # fixed (FB) | variable (VB, con RDW)
+      float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
+    - name: cp
+      type: join
+      left: deroghe
+      right: legami
+      on:
+        - left: COD_ABI COD_FIL_RAPP COD_CAT_RAPP
+          right: COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP
+          type: left
+
+targets:
+  - schema: destinazione@1.0
+    rejected: destinazione_scarti
+
+mapping:
+  - target: destinazione
+    source: deroghe
+    fields:
+      abi: map(src.deroghe.COD_ABI)
+      fil_rapp: map(src.deroghe.COD_FIL_RAPP)
