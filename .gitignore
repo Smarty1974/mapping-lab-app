@@ -6,3 +6,4 @@ dist
 
 # configurazione locale
 .env
+deploy/server/deploy.env
