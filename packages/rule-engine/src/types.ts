@@ -123,7 +123,7 @@ export interface TargetOutput {
   /** Testo del copybook di uscita (per l'ispettore dei record). */
   copybookText?: string;
   encoding?: string;
-  record?: 'fixed' | 'variable';
+  record?: 'fixed' | 'variable' | 'lines';
   float?: 'ibm' | 'ieee';
   recordLength?: number;
   records: number;

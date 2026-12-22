@@ -30,9 +30,18 @@ export const BLOCKS: PaletteItem[] = [
     snippet: `- name: dataset_host
   type: host
   copybook: NOME.cpy        # dalla libreria «Copybook»
-  encoding: cp1144          # cp037, cp1140, cp280, cp1144, cp500, cp273
-  record: fixed             # fixed (FB) | variable (VB, con RDW)
+  encoding: cp1144          # EBCDIC (dataset in binario): cp037, cp1140, cp280, cp1144, cp500, cp273
+  record: fixed             # fixed (FB) | variable (VB, con RDW) | lines (una riga di testo per record)
   float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
+`,
+  },
+  {
+    kind: 'block', id: 'src-host-text', section: 'sources', label: 'Host da file di testo', doc: 'Tracciato a posizioni fisse in un file di testo (trasferito in ASCII o creato su PC): una riga per record.',
+    snippet: `- name: dataset_testo
+  type: host
+  copybook: NOME.cpy        # dalla libreria «Copybook»
+  encoding: latin1          # latin1 (ASCII) | cp1252 (Windows, con €) | utf-8
+  record: lines             # una riga per record; le righe corte si completano con spazi
 `,
   },
   {

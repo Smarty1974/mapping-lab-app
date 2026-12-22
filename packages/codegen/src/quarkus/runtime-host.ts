@@ -141,7 +141,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Dataset host: record EBCDIC descritti da un copybook (zoned, COMP, COMP-3, COMP-1, COMP-2). */
+/** Dataset host: record EBCDIC (o file di testo ASCII) descritti da un copybook (zoned, COMP, COMP-3, COMP-1, COMP-2). */
 public final class Host {
     private Host() {
     }
@@ -155,20 +155,32 @@ public final class Host {
     public record Layout(String name, int recordLength, List<Field> fields) {
     }
 
-    /** Code page (256 caratteri), record variabili con RDW, COMP-1/2 in IEEE invece che IBM, arrotondamento in scrittura. */
+    /**
+     * Code page (256 caratteri: EBCDIC per i dataset in binario, ASCII per i file di testo), formato dei record
+     * ("fixed", "variable" con RDW, "lines" = una riga di testo per record), COMP-1/2 in IEEE invece che IBM,
+     * arrotondamento in scrittura.
+     */
     public static final class Options {
         final char[] table;
         final Map<Character, Integer> encode = new HashMap<>();
         public final String encoding;
         public final boolean variable;
+        public final boolean lines;
+        public final boolean utf8;
+        public final boolean ebcdic;
+        public final byte space;
         public final boolean ieee;
         public final boolean round;
 
-        public Options(String encoding, char[] table, boolean variable, boolean ieee, boolean round) {
+        public Options(String encoding, char[] table, String record, boolean ieee, boolean round) {
             this.encoding = encoding;
             this.table = table;
             for (int b = 255; b >= 0; b--) encode.put(table[b], b);
-            this.variable = variable;
+            this.variable = "variable".equals(record);
+            this.lines = "lines".equals(record);
+            this.utf8 = "utf-8".equals(encoding);
+            this.ebcdic = table[0x40] == ' ';
+            this.space = (byte) (ebcdic ? 0x40 : 0x20);
             this.ieee = ieee;
             this.round = round;
         }
@@ -203,8 +215,9 @@ public final class Host {
 
     private static Object readZoned(byte[] rec, Field f, Options o) {
         boolean empty = true;
-        for (int i = f.offset; i < f.offset + f.size; i++) if ((rec[i] & 0xFF) != 0x40 && rec[i] != 0) empty = false;
+        for (int i = f.offset; i < f.offset + f.size; i++) if (rec[i] != o.space && rec[i] != 0) empty = false;
         if (empty) return null;
+        if (!o.ebcdic) return readZonedText(rec, f, o);
         int from = f.offset;
         int len = f.size;
         boolean neg = false;
@@ -227,6 +240,39 @@ public final class Host {
                 else if (zone != 0xC && zone != 0xF && zone != 0xA && zone != 0xE) throw new F.EvalException("zona di segno non valida");
             } else if (zone != 0xF) throw new F.EvalException("zona non numerica");
             digits.append(d);
+        }
+        BigInteger v = new BigInteger(digits.toString());
+        return scaled(neg ? v.negate() : v, f.pic.scale());
+    }
+
+    private static final String OVERPUNCH_POS = "{ABCDEFGHI";
+    private static final String OVERPUNCH_NEG = "}JKLMNOPQR";
+
+    /** Zoned in un file di testo: cifre, segno sovrapposto "{" "A"–"I" (+) e "}" "J"–"R" (−), oppure "p"–"y" (−). */
+    private static Object readZonedText(byte[] rec, Field f, Options o) {
+        StringBuilder t = new StringBuilder();
+        for (int i = f.offset; i < f.offset + f.size; i++) t.append(o.table[rec[i] & 0xFF]);
+        String text = t.toString();
+        boolean neg = false;
+        if (f.pic.signed() && f.signSeparate) {
+            char ch = f.signLeading ? text.charAt(0) : text.charAt(text.length() - 1);
+            if (ch != '+' && ch != '-') throw new F.EvalException("segno separato non valido");
+            neg = ch == '-';
+            text = f.signLeading ? text.substring(1) : text.substring(0, text.length() - 1);
+        }
+        StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            boolean signHere = f.pic.signed() && !f.signSeparate && (f.signLeading ? i == 0 : i == text.length() - 1);
+            if (ch >= '0' && ch <= '9') digits.append(ch);
+            else if (signHere && OVERPUNCH_POS.indexOf(ch) >= 0) digits.append(OVERPUNCH_POS.indexOf(ch));
+            else if (signHere && OVERPUNCH_NEG.indexOf(ch) >= 0) {
+                digits.append(OVERPUNCH_NEG.indexOf(ch));
+                neg = true;
+            } else if (signHere && ch >= 'p' && ch <= 'y') {
+                digits.append(ch - 'p');
+                neg = true;
+            } else throw new F.EvalException(ch == ' ' ? "spazi in un campo numerico" : "carattere \"" + ch + "\" non numerico");
         }
         BigInteger v = new BigInteger(digits.toString());
         return scaled(neg ? v.negate() : v, f.pic.scale());
@@ -277,7 +323,9 @@ public final class Host {
     /** Divide in record (fissi o con RDW) e decodifica ogni campo; un campo illeggibile vale null e va negli avvisi. */
     public static List<Map<String, Object>> decodeAll(byte[] data, Layout l, Options o, List<String> warnings) {
         List<byte[]> records = new ArrayList<>();
-        if (o.variable) {
+        if (o.lines) {
+            records = splitLines(data, l, o, warnings);
+        } else if (o.variable) {
             int p = 0;
             while (p + 4 <= data.length) {
                 int len = ((data[p] & 0xFF) << 8) | (data[p + 1] & 0xFF);
@@ -318,6 +366,53 @@ public final class Host {
         return rows;
     }
 
+    /** Una riga per record: LF (con o senza CR) o, in EBCDIC, NL 0x15 / LF 0x25; righe corte completate con spazi. */
+    private static List<byte[]> splitLines(byte[] data, Layout l, Options o, List<String> warnings) {
+        List<byte[]> lines = new ArrayList<>();
+        if (o.utf8) {
+            String text = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+            if (text.startsWith("\uFEFF")) text = text.substring(1);
+            for (String line : text.split("\r?\n", -1)) {
+                byte[] b = new byte[line.length()];
+                for (int i = 0; i < line.length(); i++) {
+                    Integer c = o.encode.get(line.charAt(i));
+                    b[i] = (byte) (int) (c == null ? '?' : c);
+                }
+                lines.add(b);
+            }
+        } else {
+            int start = 0;
+            for (int i = 0; i <= data.length; i++) {
+                boolean sep = i < data.length && (o.ebcdic ? (data[i] == 0x15 || data[i] == 0x25) : data[i] == 0x0A);
+                if (i == data.length || sep) {
+                    int end = i;
+                    if (!o.ebcdic && end > start && data[end - 1] == 0x0D) end--;
+                    lines.add(java.util.Arrays.copyOfRange(data, start, end));
+                    start = i + 1;
+                }
+            }
+        }
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).length == 0) lines.remove(lines.size() - 1);
+        List<byte[]> records = new ArrayList<>();
+        int shorter = 0;
+        int longer = 0;
+        for (byte[] line : lines) {
+            if (line.length == l.recordLength()) {
+                records.add(line);
+                continue;
+            }
+            byte[] rec = new byte[l.recordLength()];
+            java.util.Arrays.fill(rec, o.space);
+            System.arraycopy(line, 0, rec, 0, Math.min(line.length, rec.length));
+            if (line.length < rec.length) shorter++;
+            else longer++;
+            records.add(rec);
+        }
+        if (shorter > 0) warnings.add(shorter + " righe più corte di " + l.recordLength() + " caratteri: completate con spazi");
+        if (longer > 0) warnings.add(longer + " righe più lunghe di " + l.recordLength() + " caratteri: tagliate");
+        return records;
+    }
+
     // ───────────── scrittura ─────────────
 
     /** Scrive un valore; F.EvalException se non è rappresentabile. */
@@ -336,7 +431,7 @@ public final class Host {
         if (f.pic == null || !f.pic.numeric()) {
             String s = value == null ? "" : F.toStr(value);
             for (int i = 0; i < f.size; i++) {
-                if (i >= s.length()) rec[f.offset + i] = 0x40;
+                if (i >= s.length()) rec[f.offset + i] = o.space;
                 else {
                     Integer b = o.encode.get(s.charAt(i));
                     if (b == null) throw new F.EvalException(f.name() + ": carattere \"" + s.charAt(i) + "\" non presente in " + o.encoding);
@@ -390,6 +485,10 @@ public final class Host {
                 for (int i = 0; i < len; i++) {
                     int dgt = digits.charAt(i) - '0';
                     boolean signHere = f.pic.signed() && !f.signSeparate && (f.signLeading ? i == 0 : i == len - 1);
+                    if (!o.ebcdic) {
+                        rec[o2 + i] = (byte) (signHere ? (neg ? OVERPUNCH_NEG : OVERPUNCH_POS).charAt(dgt) : '0' + dgt);
+                        continue;
+                    }
                     int zone = signHere ? (neg ? 0xD : 0xC) : 0xF;
                     rec[o2 + i] = (byte) ((zone << 4) | dgt);
                 }
@@ -445,7 +544,7 @@ public final class Host {
             Map<String, Object> byKey = new HashMap<>();
             row.forEach((k, v) -> byKey.put(key(k), v));
             byte[] rec = new byte[l.recordLength()];
-            java.util.Arrays.fill(rec, (byte) 0x40);
+            java.util.Arrays.fill(rec, o.space);
             List<String> messages = new ArrayList<>();
             for (Field f : l.fields()) {
                 if (f.redefines()) continue;
@@ -467,7 +566,14 @@ public final class Host {
                 out.write(0);
                 out.write(0);
             }
-            out.writeBytes(rec);
+            if (o.lines && o.utf8) {
+                StringBuilder sb = new StringBuilder();
+                for (byte b : rec) sb.append(o.table[b & 0xFF]);
+                out.writeBytes(sb.append('\n').toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } else {
+                out.writeBytes(rec);
+                if (o.lines) out.write(o.ebcdic ? 0x15 : 0x0A);
+            }
             written++;
         }
         return new Encoded(out.toByteArray(), written, errors);

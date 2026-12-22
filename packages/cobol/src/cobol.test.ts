@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeDataset, decodeField, encodeDataset, encodeField, fromBase64, inspectRecord, toBase64, toHex } from './codec';
+import { decodeDataset, decodeField, encodeDataset, encodeField, fromBase64, inspectRecord, normalizeEncoding, toBase64, toHex } from './codec';
 import { parseCopybook } from './copybook';
 import { fitsPic, implied, parsePic, toPic } from './pic';
 import { randomRows } from './generate';
@@ -165,5 +165,60 @@ describe('PIC nelle regole', () => {
     expect(implied('001234N', 'S9(5)V99')).toBe('-123.45');
     expect(implied('0012345-', 'S9(5)V99')).toBe('-123.45');
     expect(parsePic('s9(5)v99')).toMatchObject({ signed: true, intDigits: 5, scale: 2 });
+  });
+});
+
+describe('file di testo (ASCII, una riga per record)', () => {
+  const cpy = `
+       01  REC.
+           05  ID        PIC X(4).
+           05  DATA      PIC X(10).
+           05  SEGNO     PIC X.
+           05  IMPORTO   PIC 9(5)V99.
+           05  SALDO     PIC S9(3)V9.
+           05  NOTE      PIC X(6).`;
+  const layout = parseCopybook(cpy);
+  const enc = new TextEncoder();
+
+  it('legge righe CRLF, completa quelle corte, segno sovrapposto { A–I } J–R', () => {
+    // SALDO S9(3)V9: "012D" = +12.4 (D = 4 positivo), "012M" = -12.4 (M = 4 negativo)
+    const text = 'A00102.12.2026+0012345012Dnota\r\nA00231.12.9999-0000010012M\r\n\r\n';
+    const d = decodeDataset(enc.encode(text), layout, { encoding: 'latin1', record: 'lines' });
+    expect(d.records).toBe(2);
+    expect(d.errors).toEqual([]);
+    expect(d.rows[0]).toMatchObject({ ID: 'A001', DATA: '02.12.2026', SEGNO: '+', IMPORTO: '123.45', SALDO: '12.4', NOTE: 'nota' });
+    expect(d.rows[1]).toMatchObject({ ID: 'A002', SEGNO: '-', IMPORTO: '0.10', SALDO: '-12.4', NOTE: null });
+    expect(d.warnings.some((w) => w.includes('più corte'))).toBe(true);
+  });
+
+  it('un file di testo letto come EBCDIC spiega cosa cambiare', () => {
+    const text = 'A00102.12.2026+0012345012Dnota  \r\n'.repeat(3);
+    const d = decodeDataset(enc.encode(text), layout, { encoding: 'cp1140', record: 'fixed' });
+    expect(d.warnings.some((w) => w.includes('record: lines') && w.includes('latin1'))).toBe(true);
+  });
+
+  it('scrive righe di testo e le rilegge uguali (latin1 e utf-8)', () => {
+    const rows = [
+      { ID: 'B1', DATA: '01.01.1951', SEGNO: '+', IMPORTO: '12.3', SALDO: '-0.5', NOTE: 'città' },
+      { ID: 'B2', DATA: '31.12.9999', SEGNO: '-', IMPORTO: '0', SALDO: '99.9', NOTE: '€ 5' },
+    ];
+    for (const encoding of ['cp1252', 'utf-8']) {
+      const out = encodeDataset(rows, layout, { encoding, record: 'lines' });
+      expect(out.errors).toEqual([]);
+      const back = decodeDataset(out.bytes, layout, { encoding, record: 'lines' });
+      expect(back.rows.map((r) => [r.ID, r.IMPORTO, r.SALDO, r.NOTE])).toEqual([
+        ['B1', '12.30', '-0.5', 'città'],
+        ['B2', '0.00', '99.9', '€ 5'],
+      ]);
+    }
+    const text = new TextDecoder().decode(encodeDataset(rows, layout, { encoding: 'utf-8', record: 'lines' }).bytes);
+    expect(text.split('\n')[0]).toBe('B1  01.01.1951+0001230000Ncittà ');
+  });
+
+  it('nomi di code page', () => {
+    expect(normalizeEncoding('IBM-1140')).toBe('cp1140');
+    expect(normalizeEncoding('ASCII')).toBe('latin1');
+    expect(normalizeEncoding('UTF8')).toBe('utf-8');
+    expect(normalizeEncoding('ebcdic-xyz')).toBe(undefined);
   });
 });

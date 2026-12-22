@@ -310,7 +310,8 @@ public final class S {
         for (Host.Field f : layout.fields()) if (!f.filler()) fields.add(DataTypes.createStructField(f.column(), DataTypes.StringType, true));
         StructType schema = DataTypes.createStructType(fields);
         JavaRDD<Row> rows;
-        if (opts.variable) {
+        if (opts.variable || opts.lines) {
+            // Record variabili o righe di testo: ogni file si legge intero e si divide in record.
             rows = jsc.binaryFiles(path).values().flatMap(stream -> {
                 List<Row> out = new ArrayList<>();
                 for (Map<String, Object> r : Host.decodeAll(stream.toArray(), layout, opts, new ArrayList<>())) out.add(RowFactory.create(r.values().stream().map(S::cell).toArray()));
@@ -707,7 +708,7 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
       t.reconcile.forEach((k, j) => c.line(`assertEquals(${k.passed}, ${tv}.checks.get(${j}).passed, ${jstr(k.check)} + " " + ${tv}.checks.get(${j}).terms);`));
       const hout = hl.outputs.get(t.name);
       if (hout && t.output.base64 !== undefined)
-        c.line(`JobTestSupport.assertSameRecords(${jstr(`${slug}/expected/${t.name}.out.dat`)}, ${tv}.hostOutput.bytes(), ${hout.layout.recordLength}, ${hout.host.record === 'variable'});`);
+        c.line(`JobTestSupport.assertSameRecords(${jstr(`${slug}/expected/${t.name}.out.dat`)}, ${tv}.hostOutput.bytes(), ${hout.layout.recordLength}, ${jstr(hout.host.record)});`);
     }
     c.close();
   });
@@ -745,14 +746,19 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
   c.line('assertEquals(expected, got, expectedPath + ": righe");');
   c.close().line();
   c.line('/** Stessi record host del laboratorio, in qualunque ordine (Spark non garantisce l\'ordine delle righe). */');
-  c.open('static void assertSameRecords(String expectedPath, byte[] actual, int recordLength, boolean variable) {');
-  c.line('assertEquals(records(bytes(expectedPath), recordLength, variable), records(actual, recordLength, variable), expectedPath + ": record host");');
+  c.open('static void assertSameRecords(String expectedPath, byte[] actual, int recordLength, String record) {');
+  c.line('assertEquals(records(bytes(expectedPath), recordLength, record), records(actual, recordLength, record), expectedPath + ": record host");');
   c.close().line();
-  c.open('static List<String> records(byte[] data, int recordLength, boolean variable) {');
+  c.open('static List<String> records(byte[] data, int recordLength, String record) {');
   c.line('List<String> out = new ArrayList<>();');
   c.line('int p = 0;');
   c.open('while (p < data.length) {');
-  c.line('int len = variable ? ((data[p] & 0xFF) << 8 | (data[p + 1] & 0xFF)) : recordLength;');
+  c.line('int len = "variable".equals(record) ? ((data[p] & 0xFF) << 8 | (data[p + 1] & 0xFF)) : recordLength;');
+  c.open('if ("lines".equals(record)) {');
+  c.line('int e = p;');
+  c.line('while (e < data.length && data[e] != 0x0A && data[e] != 0x15) e++;');
+  c.line('len = e - p + 1;');
+  c.close();
   c.line('out.add(HexFormat.of().formatHex(data, p, Math.min(data.length, p + len)));');
   c.line('p += len;');
   c.close();

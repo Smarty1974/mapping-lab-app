@@ -2,30 +2,76 @@ import { CODE_PAGES } from './codepages';
 import type { Field, Layout } from './copybook';
 import { formatDecimal, intDigits, parseDecimal, rescale, type Scaled } from './decimal';
 import { picDigits } from './pic';
+import { web } from './web';
 
 export type Value = string | number | boolean | null;
 
 export interface HostOptions {
-  /** Code page EBCDIC (cp037, cp1140, cp280, cp1144, cp500, cp273). */
+  /**
+   * Code page: EBCDIC (cp037, cp1140, cp280, cp1144, cp500, cp273) per i dataset scaricati in binario dal
+   * mainframe; latin1 (ASCII), cp1252 o utf-8 per i file di testo (trasferiti in modalità testo o creati su PC).
+   */
   encoding?: string;
-  /** Record a lunghezza fissa (RECFM=F/FB) o variabile con RDW (RECFM=V/VB). */
-  record?: 'fixed' | 'variable';
+  /**
+   * Record a lunghezza fissa (RECFM=F/FB), variabile con RDW (RECFM=V/VB), oppure una riga di testo per
+   * record (lines: i caratteri di a capo separano i record, le righe corte si completano con spazi).
+   */
+  record?: 'fixed' | 'variable' | 'lines';
   /** COMP-1/COMP-2: virgola mobile esadecimale IBM (z/OS) o IEEE 754. */
   float?: 'ibm' | 'ieee';
   /** In scrittura: decimali in eccesso troncati (MOVE) o arrotondati (ROUNDED). */
   rounding?: 'truncate' | 'round';
 }
 
-const EMPTY_BYTE = 0x40; // spazio EBCDIC
+const ALIASES: Record<string, string> = {
+  ascii: 'latin1',
+  'us-ascii': 'latin1',
+  'iso-8859-1': 'latin1',
+  'iso8859-1': 'latin1',
+  'latin-1': 'latin1',
+  'windows-1252': 'cp1252',
+  'win-1252': 'cp1252',
+  ansi: 'cp1252',
+  'utf-8': 'utf-8',
+  utf8: 'utf-8',
+};
+
+/**
+ * Nome normalizzato di una code page: "IBM-037" → cp037, "ascii" → latin1, "UTF8" → utf-8.
+ * Restituisce undefined se non è supportata.
+ */
+export function normalizeEncoding(name: string): string | undefined {
+  const n = name.trim().toLowerCase();
+  if (ALIASES[n]) return ALIASES[n];
+  const cp = n.replace(/^(ibm|cp|ccsid)[-_ ]?0*/, 'cp');
+  if (CODE_PAGES[cp]) return cp;
+  return CODE_PAGES[n] ? n : undefined;
+}
+
+export const SUPPORTED_ENCODINGS = [...Object.keys(CODE_PAGES), 'utf-8'];
+
+/** Le code page EBCDIC hanno lo spazio a 0x40; quelle ASCII a 0x20. */
+export function isEbcdic(name = 'cp037'): boolean {
+  return codePage(name).ebcdic;
+}
+
+/** UTF-8: il testo del file è UTF-8, i campi si leggono carattere per carattere (come Windows-1252). */
+const isUtf8 = (opts: HostOptions) => normalizeEncoding(opts.encoding ?? 'cp037') === 'utf-8';
 
 export class CodePage {
   readonly decodeTable: string;
   readonly encodeMap = new Map<string, number>();
+  readonly ebcdic: boolean;
+  /** Byte dello spazio: riempie i campi alfanumerici e i record. */
+  readonly space: number;
   constructor(readonly name: string) {
-    const t = CODE_PAGES[name.toLowerCase()];
-    if (!t) throw new Error(`code page ${name} non supportata (disponibili: ${Object.keys(CODE_PAGES).join(', ')})`);
+    const norm = normalizeEncoding(name);
+    const t = norm === 'utf-8' ? CODE_PAGES.cp1252 : norm ? CODE_PAGES[norm] : undefined;
+    if (!t) throw new Error(`code page ${name} non supportata (disponibili: ${SUPPORTED_ENCODINGS.join(', ')})`);
     this.decodeTable = t;
     for (let b = 255; b >= 0; b--) this.encodeMap.set(t[b]!, b);
+    this.ebcdic = t[0x40] === ' ';
+    this.space = this.ebcdic ? 0x40 : 0x20;
   }
   decode(bytes: Uint8Array, from: number, len: number): string {
     let s = '';
@@ -86,7 +132,8 @@ function readZoned(rec: Uint8Array, f: Field, cp: CodePage): Value {
   let from = f.offset;
   let len = f.size;
   // Campo tutto spazi o tutto low-values: nessun valore.
-  if (rec.subarray(from, from + len).every((b) => b === EMPTY_BYTE || b === 0)) return null;
+  if (rec.subarray(from, from + len).every((b) => b === cp.space || b === 0)) return null;
+  if (!cp.ebcdic) return readZonedText(rec, f, cp);
   let neg = false;
   if (pic.signed && f.signSeparate) {
     const signByte = f.signLeading ? rec[from]! : rec[from + len - 1]!;
@@ -111,6 +158,41 @@ function readZoned(rec: Uint8Array, f: Field, cp: CodePage): Value {
   }
   return formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
 }
+
+/**
+ * Zoned in un file di testo: cifre "0"–"9"; il segno sovrapposto all'ultima (o prima) cifra è quello che
+ * resta dopo la conversione EBCDIC→ASCII del mainframe: "{" "A"–"I" positivi, "}" "J"–"R" negativi.
+ * Accettati anche "p"–"y" (negativi nello zoned ASCII di Micro Focus).
+ */
+function readZonedText(rec: Uint8Array, f: Field, cp: CodePage): Value {
+  const pic = f.pic!;
+  let text = cp.decode(rec, f.offset, f.size);
+  let neg = false;
+  if (pic.signed && f.signSeparate) {
+    const ch = f.signLeading ? text[0]! : text[text.length - 1]!;
+    if (ch !== '+' && ch !== '-') throw new Error('segno separato non valido');
+    neg = ch === '-';
+    text = f.signLeading ? text.slice(1) : text.slice(0, -1);
+  }
+  let digits = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    const signHere = pic.signed && !f.signSeparate && (f.signLeading ? i === 0 : i === text.length - 1);
+    if (ch >= '0' && ch <= '9') digits += ch;
+    else if (signHere && OVERPUNCH_POS.includes(ch)) digits += OVERPUNCH_POS.indexOf(ch);
+    else if (signHere && OVERPUNCH_NEG.includes(ch)) {
+      digits += OVERPUNCH_NEG.indexOf(ch);
+      neg = true;
+    } else if (signHere && ch >= 'p' && ch <= 'y') {
+      digits += ch.charCodeAt(0) - 0x70;
+      neg = true;
+    } else throw new Error(ch === ' ' ? 'spazi in un campo numerico' : `carattere "${ch}" non numerico`);
+  }
+  return formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
+}
+
+const OVERPUNCH_POS = '{ABCDEFGHI';
+const OVERPUNCH_NEG = '}JKLMNOPQR';
 
 function readPacked(rec: Uint8Array, f: Field): Value {
   const pic = f.pic!;
@@ -187,7 +269,7 @@ export function encodeField(rec: Uint8Array, f: Field, value: Value, opts: HostO
     const s = value === null ? '' : String(value);
     for (let i = 0; i < size; i++) {
       const ch = s[i];
-      if (ch === undefined) rec[o + i] = EMPTY_BYTE;
+      if (ch === undefined) rec[o + i] = cp.space;
       else {
         const b = cp.byte(ch);
         if (b === undefined) throw new EncodeError(`${f.name}: carattere "${ch}" non presente in ${cp.name}`);
@@ -226,6 +308,11 @@ function writeZoned(rec: Uint8Array, f: Field, digits: string, neg: boolean, cp:
   for (let i = 0; i < len; i++) {
     const d = Number(digits[i]);
     const signHere = pic.signed && !f.signSeparate && (f.signLeading ? i === 0 : i === len - 1);
+    if (!cp.ebcdic) {
+      // Testo: cifra, oppure segno sovrapposto come dopo la conversione dal mainframe ({A–I positivi, }J–R negativi).
+      rec[o + i] = (signHere ? (neg ? OVERPUNCH_NEG : OVERPUNCH_POS)[d]! : String(d)).charCodeAt(0);
+      continue;
+    }
     const zone = signHere ? (neg ? 0xd : 0xc) : 0xf;
     rec[o + i] = (zone << 4) | d;
   }
@@ -296,6 +383,7 @@ export interface DecodedDataset {
 export function splitRecords(bytes: Uint8Array, layout: Layout, opts: HostOptions = {}): { records: Uint8Array[]; warnings: string[] } {
   const warnings: string[] = [];
   const records: Uint8Array[] = [];
+  if (opts.record === 'lines') return splitLines(bytes, layout, opts);
   if (opts.record === 'variable') {
     let p = 0;
     while (p + 4 <= bytes.length) {
@@ -314,15 +402,93 @@ export function splitRecords(bytes: Uint8Array, layout: Layout, opts: HostOption
     const n = Math.floor(bytes.length / L);
     for (let i = 0; i < n; i++) records.push(bytes.subarray(i * L, (i + 1) * L));
     const rest = bytes.length % L;
-    if (rest) {
+    const text = looksLikeText(bytes);
+    const ebcdic = isEbcdic(opts.encoding);
+    if (text && ebcdic) {
+      warnings.push(
+        `il file è testo ${text.crlf ? 'Windows (righe con CR LF)' : 'ASCII (una riga per record)'}, non un dataset EBCDIC: ` +
+          'nella sorgente usa encoding: latin1 (oppure utf-8 / cp1252) e record: lines — oppure scarica il dataset dal mainframe in binario',
+      );
+    } else if (text) {
+      warnings.push('il file ha un a capo dopo ogni record: nella sorgente usa record: lines');
+    } else if (rest) {
       const withNl = bytes.length % (L + 1) === 0 && [0x15, 0x25, 0x0a].includes(bytes[L]!);
       warnings.push(
         withNl
-          ? `il file sembra avere un a capo dopo ogni record (${L + 1} byte): è stato trasferito in modalità testo? Va trasferito in binario`
+          ? `il file sembra avere un a capo dopo ogni record (${L + 1} byte): è stato trasferito in modalità testo? Va trasferito in binario, oppure usa record: lines`
           : `${rest} byte finali non formano un record completo da ${L} byte: ignorati`,
       );
     }
   }
+  return { records, warnings };
+}
+
+/** Il file è testo con un a capo (LF o CR LF) per riga? Serve a spiegare perché un dataset "EBCDIC" non si legge. */
+function looksLikeText(bytes: Uint8Array): { crlf: boolean } | null {
+  const sample = bytes.subarray(0, 4096);
+  let lf = 0;
+  let cr = 0;
+  let printable = 0;
+  for (const b of sample) {
+    if (b === 0x0a) lf++;
+    else if (b === 0x0d) cr++;
+    else if (b >= 0x20 && b < 0x7f) printable++;
+  }
+  if (!lf || printable < (sample.length - lf - cr) * 0.95) return null;
+  return { crlf: cr >= lf * 0.9 };
+}
+
+/** Record su righe di testo: a capo LF (con o senza CR) o, in EBCDIC, NL 0x15 / LF 0x25. */
+function splitLines(bytes: Uint8Array, layout: Layout, opts: HostOptions): { records: Uint8Array[]; warnings: string[] } {
+  const cp = codePage(opts.encoding);
+  const L = layout.recordLength;
+  let lines: Uint8Array[] = [];
+  let unknown = 0;
+  if (isUtf8(opts)) {
+    // UTF-8: le posizioni del tracciato sono caratteri; ogni carattere diventa un byte Windows-1252.
+    const text = new web.TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+    lines = text.split(/\r?\n/).map((line: string) =>
+      Uint8Array.from(line, (ch: string) => {
+        const b = cp.byte(ch);
+        if (b === undefined) unknown++;
+        return b ?? 0x3f;
+      }),
+    );
+  } else {
+    const seps = cp.ebcdic ? [0x15, 0x25] : [0x0a];
+    let start = 0;
+    for (let i = 0; i <= bytes.length; i++) {
+      if (i === bytes.length || seps.includes(bytes[i]!)) {
+        let end = i;
+        if (!cp.ebcdic && end > start && bytes[end - 1] === 0x0d) end--;
+        lines.push(bytes.subarray(start, end));
+        start = i + 1;
+      }
+    }
+  }
+  while (lines.length && lines[lines.length - 1]!.length === 0) lines.pop();
+  let short = 0;
+  let long = 0;
+  let shortest = L;
+  const records = lines.map((line) => {
+    if (line.length === L) return line;
+    shortest = Math.min(shortest, line.length);
+    const rec = new Uint8Array(L).fill(cp.space);
+    rec.set(line.subarray(0, L));
+    if (line.length < L) short++;
+    else long++;
+    return rec;
+  });
+  const warnings: string[] = [];
+  if (short)
+    warnings.push(
+      `${short} righe più corte di ${L} caratteri (la più corta: ${shortest}): completate con spazi` +
+        (L - shortest <= 50 ? ' — normale se chi ha scritto il file toglie gli spazi in fondo alla riga' : ''),
+    );
+  if (unknown) warnings.push(`${unknown} caratteri non rappresentabili sostituiti con "?"`);
+  if (long) warnings.push(`${long} righe più lunghe di ${L} caratteri: tagliate (il tracciato è giusto?)`);
+  if (layout.fields.some((f) => f.usage !== 'display'))
+    warnings.push('il tracciato ha campi COMP, COMP-3 o COMP-1/2: in un file a righe di testo i loro byte possono contenere un a capo e spezzare i record');
   return { records, warnings };
 }
 
@@ -372,8 +538,10 @@ export function encodeDataset(rows: Record<string, Value>[], layout: Layout, opt
   const out: Uint8Array[] = [];
   const errors: EncodedDataset['errors'] = [];
   const warnings = new Map<string, number>();
+  const cp = codePage(opts.encoding);
+  const space = cp.space;
   rows.forEach((row, r) => {
-    const rec = new Uint8Array(layout.recordLength).fill(EMPTY_BYTE);
+    const rec = new Uint8Array(layout.recordLength).fill(space);
     const messages: string[] = [];
     for (const f of writable) {
       const col = f.filler ? undefined : colByKey.get(key(f.column));
@@ -388,6 +556,22 @@ export function encodeDataset(rows: Record<string, Value>[], layout: Layout, opt
     if (messages.length) errors.push({ row: r, messages });
     else out.push(rec);
   });
+  if (opts.record === 'lines') {
+    // Una riga per record, con a capo alla fine di ognuna (LF; NL 0x15 per le code page EBCDIC).
+    let bytes: Uint8Array;
+    if (isUtf8(opts)) bytes = new web.TextEncoder().encode(out.map((rec) => cp.decode(rec, 0, rec.length) + '\n').join(''));
+    else {
+      const nl = cp.ebcdic ? 0x15 : 0x0a;
+      bytes = new Uint8Array(out.reduce((a, r) => a + r.length + 1, 0));
+      let q = 0;
+      for (const rec of out) {
+        bytes.set(rec, q);
+        q += rec.length;
+        bytes[q++] = nl;
+      }
+    }
+    return { bytes, records: out.length, errors, warnings: [...warnings].map(([w, n]) => (n > 1 ? `${w} (${n} righe)` : w)), unmapped, missing };
+  }
   const parts = opts.record === 'variable'
     ? out.map((rec) => {
         const v = new Uint8Array(rec.length + 4);

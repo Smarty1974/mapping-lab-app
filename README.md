@@ -390,14 +390,26 @@ sources:
     - name: movimenti
       type: host
       copybook: MOVIMENTI.cpy     # nella libreria «Copybook» del laboratorio, oppure il testo con `copybook: |`
-      encoding: cp1144            # cp037, cp1140, cp280, cp1144 (Italia con €), cp500, cp273
-      record: fixed               # fixed (FB) | variable (VB: ogni record ha l'RDW di 4 byte)
+      encoding: cp1144            # vedi la tabella sotto
+      record: fixed               # fixed (FB) | variable (VB: ogni record ha l'RDW di 4 byte) | lines (una riga per record)
       float: ibm                  # COMP-1/COMP-2: ibm (z/OS, esadecimale) | ieee
 targets:
   - schema: uscita@1.0
     rejected: uscita_scarti
     output: { format: host, copybook: USCITA.cpy, encoding: cp1144, rounding: truncate }
 ```
+
+`encoding` dipende da **come è arrivato il file**, non da com'era sul mainframe:
+
+| Il file | encoding | record |
+|---|---|---|
+| scaricato dal mainframe in **binario** (FTP `binary`, IND$FILE senza `ASCII CRLF`): byte EBCDIC, nessun a capo | la code page del dataset: `cp037`/`cp1140` (USA, con €), `cp280`/`cp1144` (Italia, con €), `cp500`, `cp273` | `fixed` (FB) o `variable` (VB) |
+| trasferito in **modalità testo** (FTP `ascii`) o estratto su PC: si apre con un editor, una riga per record | `latin1` (ASCII), `cp1252` (Windows, con €) o `utf-8` | `lines` |
+
+In un file di testo i numeri DISPLAY sono cifre leggibili; il segno sovrapposto (`S9`) è la lettera che resta
+dopo la conversione (`{` `A`–`I` positivi, `}` `J`–`R` negativi). I campi COMP, COMP-3 e COMP-1/2 non
+sopravvivono a un trasferimento in modalità testo: per quei tracciati il file va scaricato in binario.
+Se un file di testo viene letto come EBCDIC, il laboratorio lo riconosce e dice cosa cambiare.
 
 | Nel copybook | Supporto |
 |---|---|

@@ -563,7 +563,7 @@ public final class Ops {
                 data = null;
             }
         }
-        if (data == null || (!opts.variable && data.length % layout.recordLength() != 0)) return load(name, content, null, res, columns);
+        if (data == null || (!opts.variable && !opts.lines && data.length % layout.recordLength() != 0)) return load(name, content, null, res, columns);
         List<String> warnings = new ArrayList<>();
         List<Map<String, Object>> rows = Host.decodeAll(data, layout, opts, warnings);
         for (String w : warnings) res.notes.add(name + ": " + w);

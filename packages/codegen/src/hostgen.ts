@@ -31,11 +31,14 @@ export function hostLayouts(spec: Spec, copybooks: Record<string, string> = {}):
   return { inputs, outputs };
 }
 
+/** UTF-8 (file di testo): i caratteri dei campi si leggono come Windows-1252. */
+const tableOf = (encoding: string) => (encoding === 'utf-8' ? 'cp1252' : encoding);
+
 const USAGE: Record<Field['usage'], string> = { display: 'DISPLAY', binary: 'BINARY', packed: 'PACKED', float4: 'FLOAT4', float8: 'FLOAT8' };
 
 /** Classe Java con i tracciati e le opzioni (code page incluse come tabelle di caratteri). */
 export function layoutsJava(pkg: string, className: string, refs: HostLayoutRef[]): string {
-  const pages = [...new Set(refs.map((r) => r.host.encoding))];
+  const pages = [...new Set(refs.map((r) => tableOf(r.host.encoding)))];
   const lines: string[] = [];
   lines.push(`package ${pkg};`, '');
   lines.push(`import ${pkg.replace(/\.(rule|spark)$/, '')}.runtime.Host;`);
@@ -58,14 +61,14 @@ export function layoutsJava(pkg: string, className: string, refs: HostLayoutRef[
     });
     lines.push('    ));');
     lines.push(
-      `    public static final Host.Options ${r.constant}_OPTS = new Host.Options(${jstr(r.host.encoding)}, ${r.host.encoding.toUpperCase()}, ${r.host.record === 'variable'}, ${r.host.float === 'ieee'}, ${r.host.rounding === 'round'});`,
+      `    public static final Host.Options ${r.constant}_OPTS = new Host.Options(${jstr(r.host.encoding)}, ${tableOf(r.host.encoding).toUpperCase()}, ${jstr(r.host.record)}, ${r.host.float === 'ieee'}, ${r.host.rounding === 'round'});`,
       '',
     );
   }
   for (const p of pages) {
     const table = CODE_PAGES[p]!;
     const codes = Array.from(table, (ch) => `0x${ch.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase()}`);
-    lines.push(`    /** Code page ${p}: carattere Unicode per ogni byte EBCDIC. */`);
+    lines.push(`    /** Code page ${p}: carattere Unicode per ogni byte. */`);
     lines.push(`    private static final char[] ${p.toUpperCase()} = {`);
     for (let i = 0; i < 256; i += 16) lines.push(`        ${codes.slice(i, i + 16).join(', ')}${i < 240 ? ',' : ''}`);
     lines.push('    };', '');

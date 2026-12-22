@@ -76,4 +76,14 @@ describe('espressioni', () => {
   it('errori con posizione', () => {
     expect(() => parseExpr('map(src.x')).toThrow('atteso ")"');
   });
+  it('host da file di testo: encoding ASCII e record lines; utf-8 solo con lines', () => {
+    const base = (enc: string, rec: string) => `key: t\nversion: 1\nsources:\n  input:\n    - name: d\n      type: host\n      copybook: |\n        01 R.\n          05 A PIC X(3).\n      encoding: ${enc}\n      record: ${rec}\ntargets:\n  - schema: o@1\n    rejected: o_scarti\nmapping:\n  - target: o\n    source: d\n    fields:\n      a: map(src.d.A)\n`;
+    const ok = parseSpec(base('ASCII', 'lines'));
+    const src = ok.spec!.sources[0]!;
+    expect(src.kind === 'file' && src.host).toMatchObject({ encoding: 'latin1', record: 'lines' });
+    expect(ok.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(parseSpec(base('IBM-1140', 'FB')).spec!.sources[0]).toMatchObject({ host: { encoding: 'cp1140', record: 'fixed' } });
+    expect(parseSpec(base('utf-8', 'fixed')).diagnostics.some((d) => d.severity === 'error' && d.message.includes('record: lines'))).toBe(true);
+    expect(parseSpec(base('ebcdic', 'fixed')).diagnostics.some((d) => d.severity === 'error' && d.message.includes('latin1'))).toBe(true);
+  });
 });

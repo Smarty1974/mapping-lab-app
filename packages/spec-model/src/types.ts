@@ -30,7 +30,7 @@ export interface FileSource {
 
 export interface HostFormat {
   encoding: string;
-  record: 'fixed' | 'variable';
+  record: 'fixed' | 'variable' | 'lines';
   float: 'ibm' | 'ieee';
   /** In scrittura: decimali in eccesso troncati (MOVE) o arrotondati (ROUNDED). */
   rounding: 'truncate' | 'round';

@@ -45,15 +45,19 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
   const [count, setCount] = useState(10);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Il dataset cambia da fuori (scenario diverso, file caricato): si riparte dai suoi valori.
+  // Il dataset cambia da fuori (scenario diverso, file caricato) o cambia come leggerlo (encoding, record,
+  // copybook): si riparte dai valori decodificati.
   const lastWritten = useRef(base64);
+  const readKey = `${JSON.stringify(options)}|${layout.name}|${layout.recordLength}|${layout.fields.length}`;
+  const lastKey = useRef(readKey);
   useEffect(() => {
-    if (base64 !== lastWritten.current) {
+    if (base64 !== lastWritten.current || readKey !== lastKey.current) {
       setDraft(toDraft(decoded.rows));
       setErrors([]);
       lastWritten.current = base64;
+      lastKey.current = readKey;
     }
-  }, [base64, decoded.rows]);
+  }, [base64, readKey, decoded.rows]);
 
   /** Codifica le righe; se qualcuna non è rappresentabile nel tracciato, non scrive e segnala. */
   const commit = (rows: Draft) => {
@@ -86,7 +90,7 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
           ))}
         </div>
         <span className={styles.info}>
-          {layout.name} · {layout.recordLength} byte · {options.encoding ?? 'cp037'} · {options.record === 'variable' ? 'VB (RDW)' : 'FB'} · {decoded.records} record
+          {layout.name} · {layout.recordLength} byte · {options.encoding ?? 'cp037'} · {options.record === 'variable' ? 'VB (RDW)' : options.record === 'lines' ? 'righe di testo' : 'FB'} · {decoded.records} record
         </span>
         <span className={styles.spacer} />
         <label className={styles.gen}>
@@ -95,11 +99,11 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
             Genera casuali
           </button>
         </label>
-        <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()} title="Dataset scaricato dal mainframe in binario (senza conversione di caratteri)">
-          Carica .dat…
+        <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()} title="Dataset scaricato dal mainframe in binario (EBCDIC), oppure file di testo con una riga per record (encoding latin1/cp1252/utf-8 e record: lines nella sorgente)">
+          Carica file…
         </button>
-        <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${sourceName}.dat`)}>
-          Scarica .dat
+        <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${sourceName}.${options.record === 'lines' ? 'txt' : 'dat'}`)}>
+          Scarica {options.record === 'lines' ? '.txt' : '.dat'}
         </button>
         <input
           ref={fileRef}
@@ -114,7 +118,7 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
       </div>
       {(decoded.warnings.length > 0 || decoded.errors.length > 0) && (
         <div className={styles.notes}>
-          {decoded.warnings.slice(0, 2).map((w) => (
+          {decoded.warnings.slice(0, 3).map((w) => (
             <p key={w} className={styles.warn}>{w}</p>
           ))}
           {decoded.errors.slice(0, 3).map((e, i) => (

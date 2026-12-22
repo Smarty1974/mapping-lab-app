@@ -386,12 +386,12 @@ function OutputView({ target }: { target: TargetResult }) {
         <p className={styles.caption}>
           <strong>{target.name}</strong> ·{' '}
           {o.format === 'host'
-            ? `dataset host ${o.copybook ?? ''} · ${o.encoding} · ${o.record === 'variable' ? 'VB' : 'FB'} · ${o.recordLength} byte per record · ${o.records} record`
+            ? `dataset host ${o.copybook ?? ''} · ${o.encoding} · ${o.record === 'variable' ? 'VB' : o.record === 'lines' ? 'righe di testo' : 'FB'} · ${o.recordLength} byte per record · ${o.records} record`
             : `${o.format.toUpperCase()} · ${o.records} righe`}
         </p>
         {o.format === 'host' ? (
-          <button type="button" className={styles.smallBtn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${target.name}.dat`)}>
-            Scarica .dat
+          <button type="button" className={styles.smallBtn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${target.name}.${o.record === 'lines' ? 'txt' : 'dat'}`)}>
+            Scarica {o.record === 'lines' ? '.txt' : '.dat'}
           </button>
         ) : (
           <button type="button" className={styles.smallBtn} onClick={downloadText}>

@@ -1,5 +1,5 @@
 import { isScalar, LineCounter, parseDocument, type Document } from 'yaml';
-import { CODE_PAGES } from '@mapping-lab/cobol';
+import { normalizeEncoding } from '@mapping-lab/cobol';
 import type {
   AddRowsBlock,
   HostFormat,
@@ -203,17 +203,25 @@ function readTargets(raw: unknown, sink: DiagnosticSink): TargetDef[] {
 /** Opzioni del formato host: code page, record fissi/variabili, virgola mobile, arrotondamento. */
 function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
   const h: HostFormat = { encoding: 'cp037', record: 'fixed', float: 'ibm', rounding: 'truncate' };
-  const enc = str(item.encoding)?.toLowerCase().replace(/^ibm-?0*/, 'cp').replace(/^cp0+/, 'cp');
-  if (enc) {
-    if (!CODE_PAGES[enc]) sink.error([...p, 'encoding'], `code page "${String(item.encoding)}" non supportata (disponibili: ${Object.keys(CODE_PAGES).join(', ')})`);
+  const encRaw = str(item.encoding);
+  if (encRaw) {
+    const enc = normalizeEncoding(encRaw);
+    if (!enc)
+      sink.error(
+        [...p, 'encoding'],
+        `code page "${encRaw}" non supportata (EBCDIC per i dataset in binario: cp037, cp1140, cp280, cp1144, cp500, cp273; file di testo: latin1, cp1252, utf-8)`,
+      );
     else h.encoding = enc;
   }
   const rec = str(item.record)?.toLowerCase();
   if (rec) {
     if (['fixed', 'f', 'fb'].includes(rec)) h.record = 'fixed';
     else if (['variable', 'v', 'vb'].includes(rec)) h.record = 'variable';
-    else sink.error([...p, 'record'], `record "${rec}" non valido (fixed / variable, oppure F, FB, V, VB)`);
+    else if (['lines', 'line', 'text', 'testo', 'righe'].includes(rec)) h.record = 'lines';
+    else sink.error([...p, 'record'], `record "${rec}" non valido (fixed, variable o lines; oppure F, FB, V, VB)`);
   }
+  if (h.encoding === 'utf-8' && h.record !== 'lines')
+    sink.error([...p, 'encoding'], 'utf-8 vale solo per i file di testo: usa anche record: lines (oppure encoding: latin1 o cp1252 per record a lunghezza fissa)');
   const fl = str(item.float)?.toLowerCase();
   if (fl) {
     if (fl === 'ibm' || fl === 'hfp') h.float = 'ibm';

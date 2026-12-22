@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { fromBase64, splitRecords, toBase64, type HostOptions } from '@mapping-lab/cobol';
+import { fromBase64, isEbcdic, splitRecords, toBase64, type HostOptions } from '@mapping-lab/cobol';
 import { detectSeparator, parseCsv } from '@mapping-lab/rule-engine';
 import { layoutOf, type FileSource, type InputData } from '@mapping-lab/spec-model';
 import { HostDataEditor } from '../host-data/HostDataEditor';
@@ -12,7 +12,7 @@ export interface InputsPanelProps {
   onChange(name: string, content: InputData): void;
 }
 
-export const hostOptionsOf = (h?: { encoding: string; record: 'fixed' | 'variable'; float: 'ibm' | 'ieee'; rounding: 'truncate' | 'round' }): HostOptions =>
+export const hostOptionsOf = (h?: { encoding: string; record: 'fixed' | 'variable' | 'lines'; float: 'ibm' | 'ieee'; rounding: 'truncate' | 'round' }): HostOptions =>
   h ? { encoding: h.encoding, record: h.record, float: h.float, rounding: h.rounding } : {};
 
 const isBinary = (v: InputData | undefined): v is { content: string; format: 'binary' } => typeof v === 'object' && v.format === 'binary';
@@ -56,7 +56,8 @@ export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPane
   const hostMode = current?.type === 'host' && (isBinary(value) || value === undefined || value === '');
   const readFile = async (file: File) => {
     if (!current) return;
-    if (current.type === 'host' && !/\.(csv|txt|json)$/i.test(file.name)) onChange(current.name, { content: toBase64(new Uint8Array(await file.arrayBuffer())), format: 'binary' });
+    // Per i sorgenti host ogni file (anche .txt) è il dataset così com'è; solo .csv e .json sono righe in chiaro.
+    if (current.type === 'host' && !/\.(csv|json)$/i.test(file.name)) onChange(current.name, { content: toBase64(new Uint8Array(await file.arrayBuffer())), format: 'binary' });
     else onChange(current.name, await file.text());
   };
   const onDrop = (e: DragEvent) => {
@@ -94,7 +95,7 @@ export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPane
             <div className={styles.modeBar}>
               <span>Dati di prova come</span>
               <button type="button" className={hostMode ? styles.modeActive : styles.mode} onClick={() => !hostMode && onChange(current.name, { content: '', format: 'binary' })}>
-                dataset host (EBCDIC)
+                {isEbcdic(current.host?.encoding) ? 'dataset host (EBCDIC)' : 'file a posizioni fisse'}
               </button>
               <button type="button" className={!hostMode ? styles.modeActive : styles.mode} onClick={() => hostMode && onChange(current.name, '')} title="Righe in chiaro, con i nomi delle colonne del copybook">
                 CSV in chiaro

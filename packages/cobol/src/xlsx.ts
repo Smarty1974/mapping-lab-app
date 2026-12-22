@@ -4,6 +4,8 @@
  * Bastano i valori: formule (si usa il risultato salvato), stili e formattazioni si ignorano.
  */
 
+import { web } from './web';
+
 export type CellValue = string | number | boolean | null;
 
 export interface Sheet {
@@ -13,14 +15,6 @@ export interface Sheet {
 }
 
 export class XlsxError extends Error {}
-
-/** API web usate (presenti nei browser e in Node 18+), tipizzate qui per non richiedere la lib DOM a chi importa il pacchetto. */
-const web = globalThis as unknown as {
-  TextDecoder: new () => { decode(b: Uint8Array): string };
-  DecompressionStream?: new (format: 'deflate-raw') => object;
-  Blob: new (parts: Uint8Array[]) => { stream(): { pipeThrough(t: object): unknown } };
-  Response: new (body: unknown) => { arrayBuffer(): Promise<ArrayBuffer> };
-};
 
 // ── zip ─────────────────────────────────────────────────────────────────────────────
 

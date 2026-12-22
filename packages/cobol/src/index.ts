@@ -4,6 +4,9 @@ export { parseDecimal, formatDecimal, rescale, addDec, mulDec, divDec, modDec, s
 export {
   decodeField,
   encodeField,
+  normalizeEncoding,
+  isEbcdic,
+  SUPPORTED_ENCODINGS,
   decodeDataset,
   encodeDataset,
   splitRecords,
