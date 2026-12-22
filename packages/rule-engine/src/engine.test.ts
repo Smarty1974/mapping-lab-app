@@ -1,4 +1,4 @@
-import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
+import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
 import { decodeDataset, fromBase64, parseCopybook } from '@mapping-lab/cobol';
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from './csv';
@@ -302,5 +302,90 @@ mapping:
     expect(t('solo_a').rejected).toEqual([]);
     expect(t('entrambi').data.rows.map((x) => x.values.id)).toEqual(['1']);
     expect(t('entrambi').rejected.map((x) => x.values.id)).toEqual(['2']);
+  });
+
+  it('campi calcolati sulle sorgenti: usabili nella on di una join e in più blocchi', () => {
+    const spec = `key: t
+version: 1
+sources:
+  input:
+    - name: rapporti
+      type: csv
+      separator: ";"
+      fields:
+        CD_company: condition(src.rapporti.COD_ABI = "01025", "01", condition(src.rapporti.COD_ABI = "03069", "02", "99"))
+        CHIAVE: concat(src.rapporti.CD_company, "-", src.rapporti.NUM)
+    - name: societa
+      type: csv
+      separator: ";"
+    - name: rs
+      type: join
+      left: rapporti
+      right: societa
+      how: left
+      on:
+        - left: CD_company
+          right: CD_company
+      fields:
+        DESCR: coalesce(src.societa.DESCR, "sconosciuta")
+targets:
+  - schema: uscita@1
+  - schema: conteggi@1
+mapping:
+  - target: uscita
+    source: rs
+    fields:
+      chiave: map(src.rapporti.CHIAVE)
+      societa: map(src.rs.DESCR)
+  - target: conteggi
+    source: rapporti
+    where: src.rapporti.CD_company = "01"
+    fields:
+      num: map(src.rapporti.NUM)
+`;
+    const r = runSpec(spec, {
+      rapporti: 'COD_ABI;NUM\n01025;1\n03069;2\n09999;3\n',
+      societa: 'CD_company;DESCR\n01;Capogruppo\n02;Controllata\n',
+    });
+    expect(r.status).toBe('ACCEPTED');
+    const t = (n: string) => r.targets.find((x) => x.name === n)!;
+    expect(t('uscita').data.rows.map((x) => [x.values.chiave, x.values.societa])).toEqual([
+      ['01-1', 'Capogruppo'],
+      ['02-2', 'Controllata'],
+      ['99-3', 'sconosciuta'],
+    ]);
+    expect(t('conteggi').data.rows.map((x) => x.values.num)).toEqual(['1']);
+  });
+
+  it('campi calcolati: errori di validazione (colonna sconosciuta, aggregato)', () => {
+    const base = (f: string) => `key: t
+version: 1
+sources:
+  input:
+    - name: a
+      type: csv
+    - name: b
+      type: csv
+    - name: ab
+      type: join
+      left: a
+      right: b
+      on:
+        - left: id
+          right: id
+      fields:
+        ${f}
+targets:
+  - schema: x@1
+mapping:
+  - target: x
+    source: ab
+    fields:
+      v: map(src.ab.k)
+`;
+    const msgs = (f: string) => parseSpec(base(f)).diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).join(' | ');
+    expect(msgs('k: map(src.a.id)')).toBe('');
+    expect(msgs('k: sum(src.a.id)')).toContain('aggregato');
+    expect(msgs('k: map(src.ab.altro)')).toContain('colonna "altro"');
   });
 });

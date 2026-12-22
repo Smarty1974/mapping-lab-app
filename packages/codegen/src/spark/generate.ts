@@ -1,6 +1,6 @@
 import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
-import { columnPlan, DEFAULTS, fixtureSeparator, isJoin, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
 import { fixtureFiles } from '../quarkus/generate';
 import { hostLayouts, layoutsJava } from '../hostgen';
 import { quarkusRuntime } from '../quarkus/runtime';
@@ -456,6 +456,11 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
       const cond = s.on.map((o) => `${k(v(s.left), L, o.left)}.equalTo(${k(v(s.right), R, o.right)})`).join('.and(') + ')'.repeat(s.on.length - 1);
       c.line(`Dataset<Row> ${v(s.name)} = ${v(s.left)}.join(${v(s.right)}, ${cond}, ${jstr(s.how === 'full' ? 'full' : s.how)});`);
     }
+    if (s.fields?.length) {
+      const ctx: SparkCtx = { src: (ns, f) => `col(${jstr(`${ns}__${f}`)})`, tgt: () => 'lit(null)', window: () => '', warn: (w) => warnings.push(`Spark (${s.name}): ${w}`) };
+      for (const f of s.fields)
+        c.line(`${v(s.name)} = ${v(s.name)}.withColumn(${jstr(`${s.name}__${f.name}`)}, ${toSpark(parseExpr(f.expr), ctx).c}); // campo calcolato: ${f.expr.replace(/\s+/g, ' ')}`);
+    }
   }
   for (const t of spec.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(${spec.sources.map((s) => v(s.name)).join(', ')}));`);
   c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
@@ -475,7 +480,6 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
         const { rowFields, winFields, all } = splitFields(m.fields);
         const ctx: SparkCtx = {
           src: (ns, f) => {
-            if (isJoin(spec, ns)) warnings.push(`Spark: src.${ns}.${f} su una join non è supportato: usa src.<input>.${f}`);
             return `col(${jstr(`${ns}__${f}`)})`;
           },
           tgt: (f) => `col(${jstr(f)})`,
@@ -634,7 +638,7 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
 }
 
 /** Aggregato di quadratura su sorgente, target o scarti. */
-function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: string) => string, warnings: string[]): string {
+function datasetAgg(_spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: string) => string, warnings: string[]): string {
   const arg = call.args[0]!;
   const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';
   let ds = 'd';
@@ -653,7 +657,6 @@ function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: st
   find(arg);
   const ctx: SparkCtx = {
     src: (ns, f) => {
-      if (isJoin(spec, ns)) warnings.push(`Spark: in reconcile src.${ns}.${f} su una join non è supportato`);
       return `col(${jstr(`${ns}__${f}`)})`;
     },
     tgt: (f) => `col(${jstr(f)})`,

@@ -10,6 +10,7 @@ import type {
   FieldDef,
   FileSource,
   InputType,
+  JoinSource,
   JoinType,
   MappingBlock,
   ParseResult,
@@ -152,7 +153,9 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       conds.forEach((c, j) => {
         if (!c.left || !c.right) sink.error([...p, 'on', j], 'ogni condizione richiede "left" e "right"');
       });
-      out.push({ kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds });
+      const join: JoinSource = { kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds };
+      if (item.fields !== undefined) join.fields = readFields(item.fields, [...p, 'fields'], sink);
+      out.push(join);
       if (!str(item.left) || !str(item.right)) sink.error(p, `join "${name}": servono "left" e "right"`);
       return;
     }
@@ -177,6 +180,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
       src.host = readHost(item, p, sink);
     }
+    if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
     out.push(src);
   });
   return out;

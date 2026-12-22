@@ -399,6 +399,37 @@ I valori CSV sono testo: confronti e somme diventano numerici quando entrambi i 
 (anche con la virgola decimale). Una cella vuota è `null`. `+ - * / %`, `sum` e `avg` lavorano in
 decimale esatto (niente errori di virgola mobile: `0.1 + 0.2 = 0.3`); la divisione tiene 18 decimali.
 
+### Campi calcolati sulle sorgenti
+
+`fields` sotto una sorgente aggiunge colonne calcolate riga per riga, subito dopo la lettura. Si usano come
+le altre colonne: nella `on` di una join, in `where` e nei campi di tutti i blocchi, senza ripetere l'espressione.
+Ogni campo vede quelli dichiarati prima di lui.
+
+```yaml
+sources:
+  input:
+    - name: rapporti
+      type: csv
+      separator: ";"
+      fields:
+        CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+        CHIAVE: concat(src.rapporti.CD_company, "-", src.rapporti.NUM)
+    - name: societa
+      type: csv
+    - name: rs
+      type: join
+      left: rapporti
+      right: societa
+      how: left
+      on:
+        - left: CD_company                  # campo calcolato usato come chiave
+          right: CD_company
+      fields:                               # anche su una join: si leggono come src.rs.<campo>
+        DESCR: coalesce(src.societa.DESCR, "sconosciuta")
+```
+
+Sulla sorgente le espressioni sono riga per riga: niente `window()` né aggregati.
+
 ### Filtro sulle righe e quadratura tra due flussi
 
 `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono

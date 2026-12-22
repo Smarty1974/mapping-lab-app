@@ -161,7 +161,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
 
   /** Contesto riga sorgente `r` + riga target `t`. */
   const rowCtx = (windows?: Map<Expr, string>): JavaCtx => ({
-    src: (ns, f) => (isJoin(spec, ns) ? `r.any(${jstr(f)})` : `r.get(${jstr(ns)}, ${jstr(f)})`),
+    src: (ns, f) => `r.get(${jstr(ns)}, ${jstr(f)})`,
     tgt: (f) => `t.get(${jstr(f)})`,
     windows,
   });
@@ -169,7 +169,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
   c.line(`package ${pkg}.rule;`).line();
   c.line(`import ${pkg}.runtime.F;`).line(`import ${pkg}.runtime.Ops;`).line(`import ${pkg}.runtime.RunResult;`).line(`import ${pkg}.runtime.SrcRow;`);
   c.line('import jakarta.enterprise.context.ApplicationScoped;');
-  c.line('import java.util.ArrayList;').line('import java.util.Arrays;').line('import java.util.HashMap;').line('import java.util.LinkedHashMap;');
+  c.line('import java.util.ArrayList;').line('import java.util.Arrays;').line('import java.util.HashMap;').line('import java.util.HashSet;').line('import java.util.LinkedHashMap;');
   c.line('import java.util.List;').line('import java.util.Map;').line('import java.util.Set;').line('import java.util.function.Supplier;').line();
   c.line('/**').line(` * Regola ${spec.key} ${spec.version}, generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' */');
   c.line('@ApplicationScoped');
@@ -199,6 +199,14 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
       c.line(`        List.of(${s.on.map((o) => key(L, o.left)).join(', ')}),`);
       c.line(`        List.of(${s.on.map((o) => key(R, o.right)).join(', ')}),`);
       c.line(`        ${jstr(s.how)}, ${list(L)}, ${list(R)});`);
+    }
+    if (s.fields?.length) {
+      c.line(`// campi calcolati di ${s.name}`);
+      c.line(`columns.computeIfAbsent(${jstr(s.name)}, k -> new HashSet<>()).addAll(${list(s.fields.map((f) => f.name))});`);
+      c.open(`for (SrcRow r : ${v}) {`);
+      c.line(`Map<String, Object> d = r.ns.computeIfAbsent(${jstr(s.name)}, k -> new LinkedHashMap<>());`);
+      for (const f of s.fields) c.line(`d.put(${jstr(f.name)}, safe(res, ${jstr(`${s.name}.${f.name}`)}, () -> ${toJava(parseSafe(f.expr), rowCtx())})); // ${f.expr.replace(/\s+/g, ' ')}`);
+      c.close();
     }
   }
   for (const t of spec.targets) c.line(`target${pascal(t.name)}(res, ${srcArgs});`);
@@ -385,7 +393,7 @@ function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, srcVar: M
       warnings.push(`reconcile: sorgente ${ns} sconosciuta`);
       return 'null';
     }
-    const vals = isRows ? 'List.of()' : `Ops.colSrc(${v}, r -> ${toJava(arg, { src: (n, f) => (isJoin(spec, n) || n !== ns ? `r.any(${jstr(f)})` : `r.get(${jstr(n)}, ${jstr(f)})`), tgt: () => 'null' })})`;
+    const vals = isRows ? 'List.of()' : `Ops.colSrc(${v}, r -> ${toJava(arg, { src: (n, f) => (n === ns && (!isJoin(spec, n) || spec.sources.some((x) => x.name === n && x.fields?.some((d) => d.name === f))) ? `r.get(${jstr(n)}, ${jstr(f)})` : `r.any(${jstr(f)})`), tgt: () => 'null' })})`;
     return `F.agg(${jstr(call.name)}, ${vals}, ${v}.size(), ${isRows})`;
   }
   const ds = head?.[0] === 'rej' ? 'rej' : 'rows';

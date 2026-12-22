@@ -70,6 +70,15 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
+    kind: 'block', id: 'src-fields', section: 'sources', label: 'Sorgente con campi calcolati', doc: 'Colonne calcolate riga per riga subito dopo la lettura (o dopo la join): usabili nella on di una join e in tutti i blocchi, come src.<sorgente>.<campo>.',
+    snippet: `- name: rapporti
+  type: csv
+  separator: ";"
+  fields:                                 # campi calcolati: nuove colonne di questa sorgente
+    CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+`,
+  },
+  {
     kind: 'block', id: 'target', section: 'targets', label: 'Target CSV', doc: 'Dataset di destinazione e dei suoi scarti.',
     snippet: `- schema: nuovo_target@1.0
   rejected: nuovo_target_scarti

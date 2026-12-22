@@ -26,6 +26,8 @@ export interface FileSource {
   copybook?: string;
   /** Solo host: code page EBCDIC, formato dei record, virgola mobile di COMP-1/COMP-2. */
   host?: HostFormat;
+  /** Campi calcolati riga per riga dopo la lettura: diventano colonne di questa sorgente (src.<nome>.<campo>). */
+  fields?: FieldDef[];
 }
 
 export interface HostFormat {
@@ -56,6 +58,8 @@ export interface JoinSource {
   right: string;
   how: JoinType;
   on: JoinCondition[];
+  /** Campi calcolati sulle righe unite: si leggono come src.<nome della join>.<campo>. */
+  fields?: FieldDef[];
 }
 
 export type Source = FileSource | JoinSource;

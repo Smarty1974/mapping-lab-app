@@ -208,6 +208,10 @@ class Run {
       this.columns[s.name] = new Set(table.columns);
       const rows: SourceRow[] = table.rows.map((r, i) => ({ ns: { [s.name]: r }, origin: [{ dataset: s.name, row: i + 1 }] }));
       this.sources.set(s.name, { namespaces: [s.name], rows });
+      if (s.fields?.length) {
+        this.derive(s.name, s.fields, [s.name], rows, st);
+        for (const f of s.fields) if (!table.columns.includes(f.name)) table.columns.push(f.name);
+      }
       st.rowsIn = rows.length;
       st.rowsOut = rows.length;
       st.notes.unshift(`${plural(rows.length, 'riga', 'righe')}, colonne: ${table.columns.join(', ') || '—'}`);
@@ -218,6 +222,31 @@ class Run {
         table.rows.map((v, i) => ({ id: `${s.name}#${i + 1}`, values: v })),
       );
     });
+  }
+
+  /** Campi calcolati di una sorgente: valutati riga per riga, in ordine, nel namespace `ns`. */
+  private derive(ns: string, fields: FieldDef[], namespaces: string[], rows: SourceRow[], st: StepEvidence) {
+    const cols = (this.columns[ns] ??= new Set());
+    for (const f of fields) {
+      const expr = parseExpr(f.expr);
+      let errors = 0;
+      let first = '';
+      const columns = { ...this.columns };
+      for (const r of rows) {
+        const own = r.ns[ns];
+        let v: Value = null;
+        try {
+          v = evaluate(expr, { src: Object.fromEntries(namespaces.map((n) => [n, r.ns[n] ?? null])), tgt: {}, columns });
+        } catch (e) {
+          if (!errors) first = e instanceof Error ? e.message : String(e);
+          errors++;
+        }
+        if (own) own[f.name] = v;
+      }
+      cols.add(f.name);
+      st.notes.push(`campo calcolato ${ns}.${f.name} = ${f.expr}`);
+      if (errors) this.mark(st, 'warning', `${ns}.${f.name}: ${plural(errors, 'riga', 'righe')} con errore (valore null), es. ${first}`);
+    }
   }
 
   /** Risolve il campo di una condizione di join: `campo` o `namespace.campo`. */
@@ -280,6 +309,12 @@ class Run {
           if (!matchedRight.has(i)) out.push({ ns: { ...empty(L.namespaces), ...r.ns }, origin: r.origin });
         });
       const namespaces = [...L.namespaces, ...R.namespaces];
+      if (j.fields?.length) {
+        namespaces.push(j.name);
+        this.columns[j.name] = new Set();
+        for (const r of out) r.ns = { ...r.ns, [j.name]: {} };
+        this.derive(j.name, j.fields, namespaces, out, st);
+      }
       this.sources.set(j.name, { namespaces, rows: out });
       st.rowsIn = L.rows.length + R.rows.length;
       st.rowsOut = out.length;

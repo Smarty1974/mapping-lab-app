@@ -26,7 +26,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
   if (!s || seen.has(name)) return [];
   seen.add(name);
   if (s.kind === 'file') return [s.name];
-  return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen)];
+  return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
 }
 
 export function checkExpression(text: string, path: PathSeg[], ctx: ExprContext, sink: DiagnosticSink, known?: KnownColumns): ExprCheck {
@@ -165,6 +165,23 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
       }
     }
     names.add(s.name);
+    if (s.fields?.length) {
+      // Campi calcolati: ognuno vede le colonne della sorgente e i campi calcolati prima di lui.
+      const namespaces = namespacesOf(s.name, spec.sources);
+      const own = s.name;
+      const prev = known.get(own);
+      const entry = s.kind === 'join' || !prev ? { cols: new Set<string>(), from: 'tra i campi calcolati', strict: s.kind === 'join' } : { ...prev, cols: new Set(prev.cols) };
+      if (s.kind === 'join' || prev) known.set(own, entry);
+      const seen = new Set<string>();
+      for (const f of s.fields) {
+        const fp: PathSeg[] = [...p, 'fields', f.name];
+        if (seen.has(f.name)) sink.error(fp, `campo calcolato "${f.name}" dichiarato due volte`);
+        if (s.kind === 'file' && prev?.cols.has(f.name)) sink.warn(fp, `"${f.name}" esiste già ${prev.from}: il campo calcolato lo sostituisce`);
+        checkExpression(f.expr, fp, { kind: 'field', namespaces, fields: new Set(), allowWindow: false }, sink);
+        seen.add(f.name);
+        entry.cols.add(f.name);
+      }
+    }
   });
 
   const targetNames = new Set<string>();

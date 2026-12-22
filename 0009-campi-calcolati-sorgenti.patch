@@ -1,0 +1,428 @@
+From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 21:34:47 +0100
+Subject: [PATCH] feat: campi calcolati sulle sorgenti (fields), usabili nella
+ on delle join e in tutti i blocchi
+
+---
+ README.md                                     | 31 +++++++
+ .../pages/lab/components/palette/snippets.ts  |  9 ++
+ packages/codegen/src/quarkus/generate.ts      | 14 ++-
+ packages/codegen/src/spark/generate.ts        | 11 ++-
+ packages/rule-engine/src/engine.test.ts       | 87 ++++++++++++++++++-
+ packages/rule-engine/src/engine.ts            | 35 ++++++++
+ packages/spec-model/src/parse.ts              |  6 +-
+ packages/spec-model/src/types.ts              |  4 +
+ packages/spec-model/src/validate.ts           | 19 +++-
+ 9 files changed, 206 insertions(+), 10 deletions(-)
+
+diff --git a/README.md b/README.md
+index 76d2807..4048930 100644
+--- a/README.md
++++ b/README.md
+@@ -399,6 +399,37 @@ I valori CSV sono testo: confronti e somme diventano numerici quando entrambi i
+ (anche con la virgola decimale). Una cella vuota è `null`. `+ - * / %`, `sum` e `avg` lavorano in
+ decimale esatto (niente errori di virgola mobile: `0.1 + 0.2 = 0.3`); la divisione tiene 18 decimali.
+ 
++### Campi calcolati sulle sorgenti
++
++`fields` sotto una sorgente aggiunge colonne calcolate riga per riga, subito dopo la lettura. Si usano come
++le altre colonne: nella `on` di una join, in `where` e nei campi di tutti i blocchi, senza ripetere l'espressione.
++Ogni campo vede quelli dichiarati prima di lui.
++
++```yaml
++sources:
++  input:
++    - name: rapporti
++      type: csv
++      separator: ";"
++      fields:
++        CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
++        CHIAVE: concat(src.rapporti.CD_company, "-", src.rapporti.NUM)
++    - name: societa
++      type: csv
++    - name: rs
++      type: join
++      left: rapporti
++      right: societa
++      how: left
++      on:
++        - left: CD_company                  # campo calcolato usato come chiave
++          right: CD_company
++      fields:                               # anche su una join: si leggono come src.rs.<campo>
++        DESCR: coalesce(src.societa.DESCR, "sconosciuta")
++```
++
++Sulla sorgente le espressioni sono riga per riga: niente `window()` né aggregati.
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index a265ba8..55bf7b2 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -67,6 +67,15 @@ export const BLOCKS: PaletteItem[] = [
+     - left: id
+       right: id
+       type: left
++`,
++  },
++  {
++    kind: 'block', id: 'src-fields', section: 'sources', label: 'Sorgente con campi calcolati', doc: 'Colonne calcolate riga per riga subito dopo la lettura (o dopo la join): usabili nella on di una join e in tutti i blocchi, come src.<sorgente>.<campo>.',
++    snippet: `- name: rapporti
++  type: csv
++  separator: ";"
++  fields:                                 # campi calcolati: nuove colonne di questa sorgente
++    CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+ `,
+   },
+   {
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index fec5941..b5a5d06 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -161,7 +161,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+ 
+   /** Contesto riga sorgente `r` + riga target `t`. */
+   const rowCtx = (windows?: Map<Expr, string>): JavaCtx => ({
+-    src: (ns, f) => (isJoin(spec, ns) ? `r.any(${jstr(f)})` : `r.get(${jstr(ns)}, ${jstr(f)})`),
++    src: (ns, f) => `r.get(${jstr(ns)}, ${jstr(f)})`,
+     tgt: (f) => `t.get(${jstr(f)})`,
+     windows,
+   });
+@@ -169,7 +169,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+   c.line(`package ${pkg}.rule;`).line();
+   c.line(`import ${pkg}.runtime.F;`).line(`import ${pkg}.runtime.Ops;`).line(`import ${pkg}.runtime.RunResult;`).line(`import ${pkg}.runtime.SrcRow;`);
+   c.line('import jakarta.enterprise.context.ApplicationScoped;');
+-  c.line('import java.util.ArrayList;').line('import java.util.Arrays;').line('import java.util.HashMap;').line('import java.util.LinkedHashMap;');
++  c.line('import java.util.ArrayList;').line('import java.util.Arrays;').line('import java.util.HashMap;').line('import java.util.HashSet;').line('import java.util.LinkedHashMap;');
+   c.line('import java.util.List;').line('import java.util.Map;').line('import java.util.Set;').line('import java.util.function.Supplier;').line();
+   c.line('/**').line(` * Regola ${spec.key} ${spec.version}, generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' */');
+   c.line('@ApplicationScoped');
+@@ -200,6 +200,14 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+       c.line(`        List.of(${s.on.map((o) => key(R, o.right)).join(', ')}),`);
+       c.line(`        ${jstr(s.how)}, ${list(L)}, ${list(R)});`);
+     }
++    if (s.fields?.length) {
++      c.line(`// campi calcolati di ${s.name}`);
++      c.line(`columns.computeIfAbsent(${jstr(s.name)}, k -> new HashSet<>()).addAll(${list(s.fields.map((f) => f.name))});`);
++      c.open(`for (SrcRow r : ${v}) {`);
++      c.line(`Map<String, Object> d = r.ns.computeIfAbsent(${jstr(s.name)}, k -> new LinkedHashMap<>());`);
++      for (const f of s.fields) c.line(`d.put(${jstr(f.name)}, safe(res, ${jstr(`${s.name}.${f.name}`)}, () -> ${toJava(parseSafe(f.expr), rowCtx())})); // ${f.expr.replace(/\s+/g, ' ')}`);
++      c.close();
++    }
+   }
+   for (const t of spec.targets) c.line(`target${pascal(t.name)}(res, ${srcArgs});`);
+   c.line('res.finish();').line('return res;');
+@@ -385,7 +393,7 @@ function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, srcVar: M
+       warnings.push(`reconcile: sorgente ${ns} sconosciuta`);
+       return 'null';
+     }
+-    const vals = isRows ? 'List.of()' : `Ops.colSrc(${v}, r -> ${toJava(arg, { src: (n, f) => (isJoin(spec, n) || n !== ns ? `r.any(${jstr(f)})` : `r.get(${jstr(n)}, ${jstr(f)})`), tgt: () => 'null' })})`;
++    const vals = isRows ? 'List.of()' : `Ops.colSrc(${v}, r -> ${toJava(arg, { src: (n, f) => (n === ns && (!isJoin(spec, n) || spec.sources.some((x) => x.name === n && x.fields?.some((d) => d.name === f))) ? `r.get(${jstr(n)}, ${jstr(f)})` : `r.any(${jstr(f)})`), tgt: () => 'null' })})`;
+     return `F.agg(${jstr(call.name)}, ${vals}, ${v}.size(), ${isRows})`;
+   }
+   const ds = head?.[0] === 'rej' ? 'rej' : 'rows';
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 4b8a7d3..aa880e0 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -1,6 +1,6 @@
+ import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+-import { columnPlan, DEFAULTS, fixtureSeparator, isJoin, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
++import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+ import { fixtureFiles } from '../quarkus/generate';
+ import { hostLayouts, layoutsJava } from '../hostgen';
+ import { quarkusRuntime } from '../quarkus/runtime';
+@@ -456,6 +456,11 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+       const cond = s.on.map((o) => `${k(v(s.left), L, o.left)}.equalTo(${k(v(s.right), R, o.right)})`).join('.and(') + ')'.repeat(s.on.length - 1);
+       c.line(`Dataset<Row> ${v(s.name)} = ${v(s.left)}.join(${v(s.right)}, ${cond}, ${jstr(s.how === 'full' ? 'full' : s.how)});`);
+     }
++    if (s.fields?.length) {
++      const ctx: SparkCtx = { src: (ns, f) => `col(${jstr(`${ns}__${f}`)})`, tgt: () => 'lit(null)', window: () => '', warn: (w) => warnings.push(`Spark (${s.name}): ${w}`) };
++      for (const f of s.fields)
++        c.line(`${v(s.name)} = ${v(s.name)}.withColumn(${jstr(`${s.name}__${f.name}`)}, ${toSpark(parseExpr(f.expr), ctx).c}); // campo calcolato: ${f.expr.replace(/\s+/g, ' ')}`);
++    }
+   }
+   for (const t of spec.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(${spec.sources.map((s) => v(s.name)).join(', ')}));`);
+   c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
+@@ -475,7 +480,6 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+         const { rowFields, winFields, all } = splitFields(m.fields);
+         const ctx: SparkCtx = {
+           src: (ns, f) => {
+-            if (isJoin(spec, ns)) warnings.push(`Spark: src.${ns}.${f} su una join non è supportato: usa src.<input>.${f}`);
+             return `col(${jstr(`${ns}__${f}`)})`;
+           },
+           tgt: (f) => `col(${jstr(f)})`,
+@@ -634,7 +638,7 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+ }
+ 
+ /** Aggregato di quadratura su sorgente, target o scarti. */
+-function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: string) => string, warnings: string[]): string {
++function datasetAgg(_spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: string) => string, warnings: string[]): string {
+   const arg = call.args[0]!;
+   const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';
+   let ds = 'd';
+@@ -653,7 +657,6 @@ function datasetAgg(spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: st
+   find(arg);
+   const ctx: SparkCtx = {
+     src: (ns, f) => {
+-      if (isJoin(spec, ns)) warnings.push(`Spark: in reconcile src.${ns}.${f} su una join non è supportato`);
+       return `col(${jstr(`${ns}__${f}`)})`;
+     },
+     tgt: (f) => `col(${jstr(f)})`,
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index a57a8a4..d6e91e3 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -1,4 +1,4 @@
+-import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
++import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
+ import { decodeDataset, fromBase64, parseCopybook } from '@mapping-lab/cobol';
+ import { describe, expect, it } from 'vitest';
+ import { parseCsv } from './csv';
+@@ -303,4 +303,89 @@ mapping:
+     expect(t('entrambi').data.rows.map((x) => x.values.id)).toEqual(['1']);
+     expect(t('entrambi').rejected.map((x) => x.values.id)).toEqual(['2']);
+   });
++
++  it('campi calcolati sulle sorgenti: usabili nella on di una join e in più blocchi', () => {
++    const spec = `key: t
++version: 1
++sources:
++  input:
++    - name: rapporti
++      type: csv
++      separator: ";"
++      fields:
++        CD_company: condition(src.rapporti.COD_ABI = "01025", "01", condition(src.rapporti.COD_ABI = "03069", "02", "99"))
++        CHIAVE: concat(src.rapporti.CD_company, "-", src.rapporti.NUM)
++    - name: societa
++      type: csv
++      separator: ";"
++    - name: rs
++      type: join
++      left: rapporti
++      right: societa
++      how: left
++      on:
++        - left: CD_company
++          right: CD_company
++      fields:
++        DESCR: coalesce(src.societa.DESCR, "sconosciuta")
++targets:
++  - schema: uscita@1
++  - schema: conteggi@1
++mapping:
++  - target: uscita
++    source: rs
++    fields:
++      chiave: map(src.rapporti.CHIAVE)
++      societa: map(src.rs.DESCR)
++  - target: conteggi
++    source: rapporti
++    where: src.rapporti.CD_company = "01"
++    fields:
++      num: map(src.rapporti.NUM)
++`;
++    const r = runSpec(spec, {
++      rapporti: 'COD_ABI;NUM\n01025;1\n03069;2\n09999;3\n',
++      societa: 'CD_company;DESCR\n01;Capogruppo\n02;Controllata\n',
++    });
++    expect(r.status).toBe('ACCEPTED');
++    const t = (n: string) => r.targets.find((x) => x.name === n)!;
++    expect(t('uscita').data.rows.map((x) => [x.values.chiave, x.values.societa])).toEqual([
++      ['01-1', 'Capogruppo'],
++      ['02-2', 'Controllata'],
++      ['99-3', 'sconosciuta'],
++    ]);
++    expect(t('conteggi').data.rows.map((x) => x.values.num)).toEqual(['1']);
++  });
++
++  it('campi calcolati: errori di validazione (colonna sconosciuta, aggregato)', () => {
++    const base = (f: string) => `key: t
++version: 1
++sources:
++  input:
++    - name: a
++      type: csv
++    - name: b
++      type: csv
++    - name: ab
++      type: join
++      left: a
++      right: b
++      on:
++        - left: id
++          right: id
++      fields:
++        ${f}
++targets:
++  - schema: x@1
++mapping:
++  - target: x
++    source: ab
++    fields:
++      v: map(src.ab.k)
++`;
++    const msgs = (f: string) => parseSpec(base(f)).diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).join(' | ');
++    expect(msgs('k: map(src.a.id)')).toBe('');
++    expect(msgs('k: sum(src.a.id)')).toContain('aggregato');
++    expect(msgs('k: map(src.ab.altro)')).toContain('colonna "altro"');
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 8d97d79..a916093 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -208,6 +208,10 @@ class Run {
+       this.columns[s.name] = new Set(table.columns);
+       const rows: SourceRow[] = table.rows.map((r, i) => ({ ns: { [s.name]: r }, origin: [{ dataset: s.name, row: i + 1 }] }));
+       this.sources.set(s.name, { namespaces: [s.name], rows });
++      if (s.fields?.length) {
++        this.derive(s.name, s.fields, [s.name], rows, st);
++        for (const f of s.fields) if (!table.columns.includes(f.name)) table.columns.push(f.name);
++      }
+       st.rowsIn = rows.length;
+       st.rowsOut = rows.length;
+       st.notes.unshift(`${plural(rows.length, 'riga', 'righe')}, colonne: ${table.columns.join(', ') || '—'}`);
+@@ -220,6 +224,31 @@ class Run {
+     });
+   }
+ 
++  /** Campi calcolati di una sorgente: valutati riga per riga, in ordine, nel namespace `ns`. */
++  private derive(ns: string, fields: FieldDef[], namespaces: string[], rows: SourceRow[], st: StepEvidence) {
++    const cols = (this.columns[ns] ??= new Set());
++    for (const f of fields) {
++      const expr = parseExpr(f.expr);
++      let errors = 0;
++      let first = '';
++      const columns = { ...this.columns };
++      for (const r of rows) {
++        const own = r.ns[ns];
++        let v: Value = null;
++        try {
++          v = evaluate(expr, { src: Object.fromEntries(namespaces.map((n) => [n, r.ns[n] ?? null])), tgt: {}, columns });
++        } catch (e) {
++          if (!errors) first = e instanceof Error ? e.message : String(e);
++          errors++;
++        }
++        if (own) own[f.name] = v;
++      }
++      cols.add(f.name);
++      st.notes.push(`campo calcolato ${ns}.${f.name} = ${f.expr}`);
++      if (errors) this.mark(st, 'warning', `${ns}.${f.name}: ${plural(errors, 'riga', 'righe')} con errore (valore null), es. ${first}`);
++    }
++  }
++
+   /** Risolve il campo di una condizione di join: `campo` o `namespace.campo`. */
+   private joinField(side: SourceData, field: string, sideName: string): (r: SourceRow) => Value {
+     const dot = field.indexOf('.');
+@@ -280,6 +309,12 @@ class Run {
+           if (!matchedRight.has(i)) out.push({ ns: { ...empty(L.namespaces), ...r.ns }, origin: r.origin });
+         });
+       const namespaces = [...L.namespaces, ...R.namespaces];
++      if (j.fields?.length) {
++        namespaces.push(j.name);
++        this.columns[j.name] = new Set();
++        for (const r of out) r.ns = { ...r.ns, [j.name]: {} };
++        this.derive(j.name, j.fields, namespaces, out, st);
++      }
+       this.sources.set(j.name, { namespaces, rows: out });
+       st.rowsIn = L.rows.length + R.rows.length;
+       st.rowsOut = out.length;
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 626e77f..a5a73e3 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -10,6 +10,7 @@ import type {
+   FieldDef,
+   FileSource,
+   InputType,
++  JoinSource,
+   JoinType,
+   MappingBlock,
+   ParseResult,
+@@ -152,7 +153,9 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       conds.forEach((c, j) => {
+         if (!c.left || !c.right) sink.error([...p, 'on', j], 'ogni condizione richiede "left" e "right"');
+       });
+-      out.push({ kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds });
++      const join: JoinSource = { kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds };
++      if (item.fields !== undefined) join.fields = readFields(item.fields, [...p, 'fields'], sink);
++      out.push(join);
+       if (!str(item.left) || !str(item.right)) sink.error(p, `join "${name}": servono "left" e "right"`);
+       return;
+     }
+@@ -177,6 +180,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
+       src.host = readHost(item, p, sink);
+     }
++    if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
+     out.push(src);
+   });
+   return out;
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index f3c7133..eb8ba57 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -26,6 +26,8 @@ export interface FileSource {
+   copybook?: string;
+   /** Solo host: code page EBCDIC, formato dei record, virgola mobile di COMP-1/COMP-2. */
+   host?: HostFormat;
++  /** Campi calcolati riga per riga dopo la lettura: diventano colonne di questa sorgente (src.<nome>.<campo>). */
++  fields?: FieldDef[];
+ }
+ 
+ export interface HostFormat {
+@@ -56,6 +58,8 @@ export interface JoinSource {
+   right: string;
+   how: JoinType;
+   on: JoinCondition[];
++  /** Campi calcolati sulle righe unite: si leggono come src.<nome della join>.<campo>. */
++  fields?: FieldDef[];
+ }
+ 
+ export type Source = FileSource | JoinSource;
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index b0f5882..e0f8b92 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -26,7 +26,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
+   if (!s || seen.has(name)) return [];
+   seen.add(name);
+   if (s.kind === 'file') return [s.name];
+-  return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen)];
++  return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
+ }
+ 
+ export function checkExpression(text: string, path: PathSeg[], ctx: ExprContext, sink: DiagnosticSink, known?: KnownColumns): ExprCheck {
+@@ -165,6 +165,23 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+       }
+     }
+     names.add(s.name);
++    if (s.fields?.length) {
++      // Campi calcolati: ognuno vede le colonne della sorgente e i campi calcolati prima di lui.
++      const namespaces = namespacesOf(s.name, spec.sources);
++      const own = s.name;
++      const prev = known.get(own);
++      const entry = s.kind === 'join' || !prev ? { cols: new Set<string>(), from: 'tra i campi calcolati', strict: s.kind === 'join' } : { ...prev, cols: new Set(prev.cols) };
++      if (s.kind === 'join' || prev) known.set(own, entry);
++      const seen = new Set<string>();
++      for (const f of s.fields) {
++        const fp: PathSeg[] = [...p, 'fields', f.name];
++        if (seen.has(f.name)) sink.error(fp, `campo calcolato "${f.name}" dichiarato due volte`);
++        if (s.kind === 'file' && prev?.cols.has(f.name)) sink.warn(fp, `"${f.name}" esiste già ${prev.from}: il campo calcolato lo sostituisce`);
++        checkExpression(f.expr, fp, { kind: 'field', namespaces, fields: new Set(), allowWindow: false }, sink);
++        seen.add(f.name);
++        entry.cols.add(f.name);
++      }
++    }
+   });
+ 
+   const targetNames = new Set<string>();
+-- 
+2.43.0
+
