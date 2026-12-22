@@ -61,6 +61,10 @@ const SERVICE_TEXT: Record<ServiceState, string> = {
 /** Build per GitHub Pages (VITE_PUBLIC_DEMO=true): nessun microservizio sulla stessa origine. */
 const PUBLIC_DEMO = import.meta.env?.VITE_PUBLIC_DEMO === 'true';
 
+/** Versione dell'applicazione e build (inserite da Vite; assenti in build diverse). */
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
+const APP_BUILD = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : '';
+
 export function Toolbar(p: ToolbarProps) {
   const service = useServiceStatus(p.engine === 'service', p.apiUrl);
   const { theme, setTheme } = useTheme();
@@ -75,6 +79,11 @@ export function Toolbar(p: ToolbarProps) {
             <path d="M14 11h2v5h2M14 21h2v-5" stroke="#fff" strokeWidth="1.6" fill="none" />
           </svg>
           Mapping Lab
+          {APP_VERSION && (
+            <span className={styles.appVersion} title={`Versione dell'applicazione${APP_BUILD ? ` · build ${APP_BUILD}` : ''}`}>
+              v{APP_VERSION}
+            </span>
+          )}
         </span>
         {PUBLIC_DEMO && (
           <span className={styles.demo} title="Versione pubblicata su GitHub Pages: regole, dati di prova e generazione del codice girano nel browser. Per il microservizio avvia l'immagine (docker run -p 8080:8080 ghcr.io/smarty1974/mapping-lab-app) e scrivi il suo indirizzo in «Microservizio».">
@@ -82,8 +91,8 @@ export function Toolbar(p: ToolbarProps) {
           </span>
         )}
         <span className={styles.separator}>/</span>
-        <span className={styles.specName} title="key e version della regola">
-          {p.specKey || 'regola senza key'} <span className={styles.version}>{p.specVersion}</span>
+        <span className={styles.specName} title="Regola aperta: key e version scritte nel YAML (non è la versione dell'applicazione)">
+          {p.specKey || 'regola senza key'} <span className={styles.version}>regola {p.specVersion}</span>
         </span>
       </div>
       <div className={styles.group}>

@@ -147,3 +147,33 @@
   background: var(--color-primary);
   color: #fff;
 }
+
+/* Origine dei dati di prova e azioni sul file: carica, ricarica, svuota. */
+.fileBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.75rem;
+}
+
+.fileInfo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.fileError {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  color: var(--red-600);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

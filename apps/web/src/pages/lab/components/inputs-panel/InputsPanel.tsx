@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import { fromBase64, isEbcdic, splitRecords, toBase64, type HostOptions } from '@mapping-lab/cobol';
 import { detectSeparator, parseCsv } from '@mapping-lab/rule-engine';
 import { layoutOf, type FileSource, type InputData } from '@mapping-lab/spec-model';
 import { HostDataEditor } from '../host-data/HostDataEditor';
+import { forget, loadedFrom, pickFile, reloadFile, remember, type PickedFile } from './pickFile';
 import styles from './InputsPanel.module.css';
 
 export interface InputsPanelProps {
+  /** Scenario attivo: i file caricati si ricordano per scenario e sorgente. */
+  scenarioId: string;
   sources: FileSource[];
   inputs: Record<string, InputData>;
   copybooks: Record<string, string>;
@@ -42,10 +45,11 @@ function summary(src: FileSource, value: InputData | undefined, copybooks: Recor
 }
 
 /** Dati di prova: un CSV per ogni input della regola (le join si calcolano da sole). */
-export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPanelProps) {
+export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange }: InputsPanelProps) {
   const [active, setActive] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [, setTick] = useState(0);
   const current = sources.find((s) => s.name === active) ?? sources[0];
   const info = useMemo(() => (current ? summary(current, inputs[current.name], copybooks) : null), [current, inputs, copybooks]);
   const layout = useMemo(() => (current?.type === 'host' && current.copybook ? layoutOf(current.copybook, copybooks) : null), [current, copybooks]);
@@ -54,18 +58,67 @@ export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPane
 
   const value = current ? inputs[current.name] : undefined;
   const hostMode = current?.type === 'host' && (isBinary(value) || value === undefined || value === '');
-  const readFile = async (file: File) => {
-    if (!current) return;
-    // Per i sorgenti host ogni file (anche .txt) è il dataset così com'è; solo .csv e .json sono righe in chiaro.
-    if (current.type === 'host' && !/\.(csv|json)$/i.test(file.name)) onChange(current.name, { content: toBase64(new Uint8Array(await file.arrayBuffer())), format: 'binary' });
-    else onChange(current.name, await file.text());
+  const fileKey = current ? `${scenarioId}:${current.name}` : '';
+  const from = fileKey ? loadedFrom(fileKey) : undefined;
+  const hasData = typeof value === 'string' ? value.length > 0 : !!value?.content;
+
+  /** Mette il file nei dati di prova: per i sorgenti host ogni file (anche .txt) è il dataset così com'è; .csv e .json sono righe in chiaro. */
+  const apply = (f: PickedFile | null) => {
+    if (!current || !f) return;
+    setFileError(null);
+    if (current.type === 'host' && !/\.(csv|json)$/i.test(f.name)) onChange(current.name, { content: toBase64(f.bytes), format: 'binary' });
+    else onChange(current.name, new TextDecoder().decode(f.bytes).replace(/^\uFEFF/, ''));
+    setTick((t) => t + 1);
+  };
+  const accept = current?.type === 'host' ? ['.dat', '.txt', '.bin', '.csv', '.json'] : ['.csv', '.txt', '.json'];
+  const choose = () => void pickFile(fileKey, accept).then(apply).catch((e: unknown) => setFileError(String(e instanceof Error ? e.message : e)));
+  // Se il browser non può rileggere il file (cambiato sul disco, senza File System Access) si riapre il selettore.
+  const reload = () =>
+    void reloadFile(fileKey)
+      .then(apply)
+      .catch((e: unknown) => {
+        setFileError(String(e instanceof Error ? e.message : e));
+        choose();
+      });
+  const clear = () => {
+    if (!current || (hasData && !confirm(`Svuotare i dati di prova di "${current.name}" in questo scenario?`))) return;
+    onChange(current.name, current.type === 'host' && hostMode ? { content: '', format: 'binary' } : '');
+    forget(fileKey);
+    setFileError(null);
+    setTick((t) => t + 1);
   };
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
     const f = e.dataTransfer.files[0];
-    if (f) void readFile(f);
+    if (f) void remember(fileKey, f).then(apply);
   };
+  const time = (d: Date) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const datasetBar = current && (
+    <div className={styles.fileBar}>
+      <span className={styles.fileInfo} title={from?.live ? 'File collegato: «Ricarica» legge la versione attuale dal disco' : undefined}>
+        {from ? (
+          <>
+            da <strong>{from.name}</strong> · letto alle {time(from.at)}
+            {from.live ? ' · collegato' : ''}
+          </>
+        ) : hasData ? (
+          'dati inseriti a mano o salvati in precedenza'
+        ) : (
+          'nessun dato'
+        )}
+      </span>
+      <button type="button" className={styles.btn} onClick={choose}>
+        Carica file…
+      </button>
+      <button type="button" className={styles.btn} disabled={!from} onClick={reload} title={from ? `Rilegge ${from.name}` : 'Disponibile dopo aver caricato un file'}>
+        Ricarica
+      </button>
+      <button type="button" className={styles.btn} disabled={!hasData} onClick={clear}>
+        Svuota
+      </button>
+    </div>
+  );
 
   return (
     <div className={styles.panel}>
@@ -102,6 +155,8 @@ export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPane
               </button>
             </div>
           )}
+          {datasetBar}
+          {fileError && <p className={styles.fileError}>{fileError}</p>}
           {hostMode ? (
             layout?.layout ? (
               <HostDataEditor
@@ -124,20 +179,6 @@ export function InputsPanel({ sources, inputs, copybooks, onChange }: InputsPane
                 <span className={styles.info}>
                   {current.type === 'csv' ? `CSV, separatore ${JSON.stringify(current.separator)}` : `${current.type}${current.copybook && current.type !== 'host' ? ` (${current.copybook})` : ''}: incolla un CSV di prova`} · {info?.text}
                 </span>
-                <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()}>
-                  Carica file…
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".csv,.txt,.json,text/csv"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void readFile(f);
-                    e.target.value = '';
-                  }}
-                />
               </div>
               <textarea
                 className={styles.area}

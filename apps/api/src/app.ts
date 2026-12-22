@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { dirname, join } from 'node:path';
 import { generate, zipFiles, type CodegenTarget } from '@mapping-lab/codegen';
 import { runSpec, type InputPayload, type RunResult } from '@mapping-lab/rule-engine';
 import { FUNCTIONS, parseSpec, type InputData } from '@mapping-lab/spec-model';
@@ -10,15 +12,43 @@ export interface AppConfig {
   maxBodyBytes: number;
   maxRows: number;
   version: string;
+  /** Commit e release del deploy, se noti. */
+  build?: { commit?: string; release?: string };
   /** Cartella della web app compilata da servire sulla stessa porta; null = solo API. */
   webDir?: string | null;
+}
+
+/**
+ * Versione dell'applicazione: APP_VERSION (immagine Docker), release.json accanto a server.cjs (deploy sul
+ * server), altrimenti il package.json della radice del progetto (sviluppo).
+ */
+export function appVersion(): { version: string; commit?: string; release?: string } {
+  if (process.env.APP_VERSION) return { version: process.env.APP_VERSION, commit: process.env.APP_COMMIT };
+  const entry = dirname(process.argv[1] ?? '.');
+  try {
+    const r = join(entry, 'release.json');
+    if (existsSync(r)) {
+      const j = JSON.parse(readFileSync(r, 'utf8')) as { version?: string; commit?: string; release?: string };
+      if (j.version) return { version: j.version, commit: j.commit, release: j.release };
+    }
+    for (let d = entry, i = 0; i < 5; i++, d = dirname(d)) {
+      const p = join(d, 'package.json');
+      if (!existsSync(p)) continue;
+      const j = JSON.parse(readFileSync(p, 'utf8')) as { name?: string; version?: string };
+      if (j.name === 'mapping-lab-app' && j.version) return { version: j.version };
+    }
+  } catch {
+    // versione non leggibile: si usa quella di riserva
+  }
+  return { version: '0.0.0' };
 }
 
 export const defaultConfig = (webDir: string | null = null): AppConfig => ({
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   maxBodyBytes: Number(process.env.MAX_BODY_MB ?? 20) * 1024 * 1024,
   maxRows: Number(process.env.MAX_EVIDENCE_ROWS ?? 2000),
-  version: process.env.APP_VERSION ?? '0.1.0',
+  version: appVersion().version,
+  build: appVersion(),
   webDir,
 });
 
@@ -77,7 +107,7 @@ export function createApp(config: AppConfig = defaultConfig()) {
         case 'GET /health/ready':
           return send(res, 200, { status: 'UP', version: config.version });
         case 'GET /api/v1/info':
-          return send(res, 200, { name: 'mapping-lab', version: config.version, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'] });
+          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'] });
         case 'GET /api/v1/functions':
           return send(res, 200, Object.entries(FUNCTIONS).map(([name, f]) => ({ name, kind: f.kind, signature: f.signature, doc: f.doc })));
         case 'POST /api/v1/validate': {

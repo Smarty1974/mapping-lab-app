@@ -45,25 +45,29 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM deps AS build
 ARG RUN_TESTS=true
 COPY . .
+ARG APP_VERSION=
+ARG APP_COMMIT=
 RUN npm run build \
- && if [ "$RUN_TESTS" = "true" ]; then npm test; fi
+ && if [ "$RUN_TESTS" = "true" ]; then npm test; fi \
+ && node -e "const v=process.env.APP_VERSION||require('./package.json').version;require('fs').writeFileSync('apps/api/dist/release.json',JSON.stringify({version:v,commit:process.env.APP_COMMIT||undefined}))"
 
 # ── 3. immagine finale ───────────────────────────────────────────────────────────────
 FROM ${RUNTIME_IMAGE} AS runtime
-ARG APP_VERSION=0.1.0
+ARG APP_VERSION=
 ARG SOURCE_URL=https://github.com/Smarty1974/mapping-lab-app
 LABEL org.opencontainers.image.title="Mapping Lab" \
       org.opencontainers.image.description="Regole di mapping YAML: laboratorio web, API ed esportazione Quarkus/Spark" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.source="${SOURCE_URL}"
 ENV NODE_ENV=production \
-    PORT=8080 \
-    APP_VERSION=${APP_VERSION}
+    PORT=8080
 WORKDIR /app
 # Proprietario 1000, gruppo 0: i file restano leggibili anche con l'UID casuale di OpenShift.
 COPY --from=build --chown=1000:0 /repo/apps/api/dist/server.cjs ./server.cjs
 COPY --from=build --chown=1000:0 /repo/apps/web/dist ./public
 COPY --from=build --chown=1000:0 /repo/apps/api/openapi.yaml ./openapi.yaml
+# Versione e commit della build (letti da /api/v1/info e /health).
+COPY --from=build --chown=1000:0 /repo/apps/api/dist/release.json ./release.json
 USER 1000
 EXPOSE 8080
 # Controllo con Node stesso: nessuna dipendenza da wget o curl nell'immagine.

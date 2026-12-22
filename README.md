@@ -171,6 +171,23 @@ Le sonde usano `/health/live` e `/health/ready`.
 | `MAX_EVIDENCE_ROWS` | `2000` | righe di evidenza restituite da `/run` |
 | `APP_VERSION` | `0.1.0` | versione mostrata in `/health` e `/api/v1/info` |
 
+## Dopo ogni modifica: dal codice al server
+
+| Passo | Comando | Quando |
+|---|---|---|
+| 1. prendere le modifiche | `git am <file>.patch` oppure `git pull` | ogni volta |
+| 2. dipendenze | `npm run setup` | se è cambiato un `package.json` (nel dubbio, sempre: è veloce) |
+| 3. provare in locale | `npm run dev` → http://localhost:5173 | facoltativo |
+| 4. rilascio sul server | `npm run deploy:server -- --bump patch` | ogni rilascio: versione nuova, build, upload, riavvio |
+| 5. verifica | `npm run deploy:server -- status` | dopo il rilascio: versione, commit, stato del servizio |
+| 6. GitHub (facoltativo) | `git push --follow-tags` | per salvare commit e tag della versione |
+
+`--bump patch` porta la versione da 0.1.0 a 0.1.1 (`minor` → 0.2.0, `major` → 1.0.0), fa il commit
+`chore(release): v0.1.1` e il tag `v0.1.1`. Senza `--bump` si rilascia la stessa versione con il codice
+nuovo (il commit della release cambia). `--https` e `--nginx` servono solo la prima volta o per rifare la
+configurazione di Nginx. La versione dell'applicazione è accanto a «Mapping Lab» in alto (passandoci sopra:
+commit e ora della build); quella accanto al nome della regola è il campo `version` del YAML.
+
 ## Deploy sul proprio server
 
 Un comando porta l'applicazione su un server Linux con Nginx (Debian/Ubuntu), per esempio
@@ -186,6 +203,7 @@ npm run deploy:server               # deploy successivi
 |---|---|
 | `npm run deploy:server` | build, upload di una nuova release, riavvio, health check (se fallisce torna alla precedente) |
 | `… -- --https` | certificato Let's Encrypt e redirect a HTTPS (serve il DNS del dominio puntato al server) |
+| `… -- --bump patch` | prima aumenta la versione (`patch`, `minor`, `major`) con commit e tag |
 | `… -- --skip-build` | usa la build già presente |
 | `… -- --nginx` | riscrive la configurazione Nginx del dominio |
 | `… -- --password` | cambia la password dell'accesso protetto (`AUTH_USER`) |

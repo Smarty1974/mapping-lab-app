@@ -43,7 +43,6 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
   const [draft, setDraft] = useState<Draft>(() => toDraft(decoded.rows));
   const [errors, setErrors] = useState<{ row: number; messages: string[] }[]>([]);
   const [count, setCount] = useState(10);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // Il dataset cambia da fuori (scenario diverso, file caricato) o cambia come leggerlo (encoding, record,
   // copybook): si riparte dai valori decodificati.
@@ -74,11 +73,6 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
   const setCell = (row: number, col: string, value: string) => setDraft((d) => d.map((r, i) => (i === row ? { ...r, [col]: value } : r)));
   const errorByRow = new Map(errors.map((e) => [e.row, e.messages]));
 
-  const upload = async (file: File) => {
-    const b = new Uint8Array(await file.arrayBuffer());
-    onChange(toBase64(b));
-  };
-
   return (
     <div className={styles.editor}>
       <div className={styles.bar}>
@@ -99,22 +93,9 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
             Genera casuali
           </button>
         </label>
-        <button type="button" className={styles.btn} onClick={() => fileRef.current?.click()} title="Dataset scaricato dal mainframe in binario (EBCDIC), oppure file di testo con una riga per record (encoding latin1/cp1252/utf-8 e record: lines nella sorgente)">
-          Carica file…
-        </button>
         <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${sourceName}.${options.record === 'lines' ? 'txt' : 'dat'}`)}>
           Scarica {options.record === 'lines' ? '.txt' : '.dat'}
         </button>
-        <input
-          ref={fileRef}
-          type="file"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void upload(f);
-            e.target.value = '';
-          }}
-        />
       </div>
       {(decoded.warnings.length > 0 || decoded.errors.length > 0) && (
         <div className={styles.notes}>

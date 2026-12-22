@@ -4,6 +4,7 @@
 #   npm run deploy:server                  build locale, upload, servizio systemd, Nginx, health check
 #   npm run deploy:server -- --https       come sopra + certificato Let's Encrypt (la prima volta)
 #   npm run deploy:server -- --skip-build  usa la build già presente
+#   npm run deploy:server -- --bump patch  prima aumenta la versione (patch | minor | major), commit e tag
 #   npm run deploy:server -- status        stato del servizio, release attiva, health
 #   npm run deploy:server -- logs          log del servizio in tempo reale
 #   npm run deploy:server -- rollback      torna alla release precedente
@@ -24,6 +25,7 @@ SKIP_BUILD=0
 WANT_HTTPS=0
 WANT_NGINX=0
 WANT_PASSWORD=0
+BUMP=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,6 +34,7 @@ while [ $# -gt 0 ]; do
     --https) WANT_HTTPS=1 ;;
     --nginx) WANT_NGINX=1 ;;
     --password) WANT_PASSWORD=1 ;;
+    --bump) shift; BUMP="${1:-}"; case "$BUMP" in patch|minor|major) ;; *) echo "❌ --bump vuole patch, minor o major"; exit 1 ;; esac ;;
     --env) shift; ENV_FILE="$1" ;;
     -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "❌ Opzione sconosciuta: $1 (vedi --help)"; exit 1 ;;
@@ -99,11 +102,26 @@ case "$ACTION" in
     ;;
 esac
 
-# ── 1. build locale ─────────────────────────────────────────────────────────────────
+# ── 1. versione e build locale ────────────────────────────────────────────────────────
 cd "$ROOT"
+if [ -n "$BUMP" ]; then
+  # Nuova versione in package.json; con git: commit "chore(release): vX" e tag vX (il push resta a te).
+  npm version "$BUMP" --no-git-tag-version >/dev/null
+  NEW_VERSION="$(node -p "require('./package.json').version")"
+  echo "🔖 Versione $NEW_VERSION"
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    git add package.json $( [ -f package-lock.json ] && echo package-lock.json )
+    git commit -q -m "chore(release): v$NEW_VERSION" && git tag -a "v$NEW_VERSION" -m "Mapping Lab $NEW_VERSION" \
+      && echo "   commit e tag v$NEW_VERSION creati (per GitHub: git push --follow-tags)"
+  fi
+  SKIP_BUILD=0
+fi
+if [ "$SKIP_BUILD" = 0 ] && git rev-parse --git-dir >/dev/null 2>&1 && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "ℹ️  Ci sono modifiche non salvate in git: vanno nel deploy, ma il commit della release non le identifica."
+fi
 if [ "$SKIP_BUILD" = 0 ]; then
   echo "🔨 Build (typecheck, interfaccia, servizio)…"
-  npm run build
+  APP_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)" npm run build
 fi
 for f in apps/api/dist/server.cjs apps/web/dist/index.html apps/api/openapi.yaml; do
   [ -f "$f" ] || { echo "❌ Manca $f: lancia npm run build (o togli --skip-build)"; exit 1; }
@@ -163,5 +181,7 @@ for scheme in https http; do
   fi
 done
 echo ""
+ONLINE="$(curl -s --max-time 10 "https://$DOMAIN/health" 2>/dev/null || curl -s --max-time 10 "http://$DOMAIN/health" 2>/dev/null || true)"
+case "$ONLINE" in *"\"version\":\"$VERSION\""*) echo "✅ Online risponde la versione $VERSION" ;; *version*) echo "⚠️  Online risponde: $ONLINE (attesa $VERSION)" ;; esac
 echo "✅ Deploy completato: release $RELEASE (versione $VERSION)"
 echo "   Stato: npm run deploy:server -- status · Log: npm run deploy:server -- logs · Indietro: npm run deploy:server -- rollback"

@@ -155,3 +155,12 @@
   color: var(--amber-900);
   cursor: help;
 }
+
+.appVersion {
+  margin-left: 6px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  cursor: help;
+}

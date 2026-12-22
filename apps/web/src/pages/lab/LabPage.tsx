@@ -207,7 +207,7 @@ export function LabPage() {
               onRunAll={() => void lab.runAllScenarios()}
               onCloseRunAll={() => lab.setRunAll(null)}
             />
-            <InputsPanel sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
+            <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
           </div>
           <div className={styles.resultsPane} aria-label="Risultati">
             <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} />
