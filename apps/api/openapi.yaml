@@ -64,6 +64,53 @@ paths:
         '200': { description: 'RunResult: status ACCEPTED | REJECTED | ERROR, steps, snapshots, targets (ognuno con output: csv/json in testo, host in base64)' }
         '400': { description: Richiesta non valida }
         '422': { description: Regola non valida (status INVALID, con diagnostics) }
+  /api/v1/rules:
+    get:
+      summary: Regole salvate sul server (attivo con DATA_DIR)
+      responses:
+        '200': { description: 'Elenco: id, name, key, specVersion, revision, savedAt, scenarios, size' }
+        '404': { description: Archivio non attivo (DATA_DIR non impostata) }
+  /api/v1/rules/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,79}$' } }
+    get:
+      summary: Regola completa (YAML, copybook, scenari con i dataset)
+      responses:
+        '200': { description: Regola }
+        '404': { description: Non trovata }
+    put:
+      summary: Salva la regola; la versione precedente resta nella storia (ultime 10)
+      parameters:
+        - { name: baseRevision, in: query, schema: { type: integer }, description: 'Revisione da cui si parte (0 = nuova): se sul server ce n''è un''altra, 409' }
+        - { name: force, in: query, schema: { type: boolean }, description: Sovrascrive anche in caso di conflitto }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [yaml, scenarios]
+              properties:
+                name: { type: string }
+                key: { type: string }
+                specVersion: { type: string }
+                yaml: { type: string }
+                copybooks: { type: object, additionalProperties: { type: string } }
+                scenarios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      inputs: { type: object, description: 'Come in /run: testo CSV o { content, format: binary }' }
+      responses:
+        '200': { description: 'Salvata: id, revision, savedAt' }
+        '409': { description: 'Salvata da altri nel frattempo: current descrive la versione sul server' }
+    delete:
+      summary: Elimina (una copia resta nella storia)
+      responses:
+        '204': { description: Eliminata }
   /api/v1/generate:
     post:
       summary: Genera un progetto Quarkus o Spark dalla regola

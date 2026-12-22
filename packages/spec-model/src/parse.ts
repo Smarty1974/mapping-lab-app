@@ -275,6 +275,7 @@ function readMapping(raw: unknown, sink: DiagnosticSink): MappingBlock[] {
       {
         target: str(item.target) ?? '',
         source: str(item.source) ?? '',
+        ...(str(item.where) ? { where: str(item.where) } : {}),
         fields: readFields(item.fields, ['mapping', i, 'fields'], sink),
         validatePost: strList(item.validate_post),
       },

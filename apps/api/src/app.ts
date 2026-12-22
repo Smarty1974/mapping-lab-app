@@ -5,6 +5,7 @@ import { generate, zipFiles, type CodegenTarget } from '@mapping-lab/codegen';
 import { runSpec, type InputPayload, type RunResult } from '@mapping-lab/rule-engine';
 import { FUNCTIONS, parseSpec, type InputData } from '@mapping-lab/spec-model';
 import { parseMultipart } from './multipart';
+import { RuleStore, RuleStoreError } from './rules';
 import { createStatic } from './static';
 
 export interface AppConfig {
@@ -14,6 +15,8 @@ export interface AppConfig {
   version: string;
   /** Commit e release del deploy, se noti. */
   build?: { commit?: string; release?: string };
+  /** Cartella dove salvare le regole (DATA_DIR); null = archivio sul server disattivato. */
+  dataDir?: string | null;
   /** Cartella della web app compilata da servire sulla stessa porta; null = solo API. */
   webDir?: string | null;
 }
@@ -49,6 +52,8 @@ export const defaultConfig = (webDir: string | null = null): AppConfig => ({
   maxRows: Number(process.env.MAX_EVIDENCE_ROWS ?? 2000),
   version: appVersion().version,
   build: appVersion(),
+  // In sviluppo le regole finiscono in ./data; in produzione solo se DATA_DIR è impostata.
+  dataDir: process.env.DATA_DIR || (process.env.NODE_ENV === 'production' ? null : join(process.cwd(), 'data')),
   webDir,
 });
 
@@ -90,24 +95,56 @@ interface RunRequest {
  */
 export function createApp(config: AppConfig = defaultConfig()) {
   const serveStatic = config.webDir ? createStatic(config.webDir) : null;
+  const rules = config.dataDir ? new RuleStore(config.dataDir) : null;
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const started = Date.now();
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
       if (req.method === 'OPTIONS') return send(res, 204);
       const route = `${req.method} ${url.pathname.replace(/\/+$/, '') || '/'}`;
+      // Regole salvate: /api/v1/rules e /api/v1/rules/<id>
+      const ruleMatch = /^\/api\/v1\/rules(?:\/([^/]+))?\/?$/.exec(url.pathname);
+      if (ruleMatch) {
+        if (!rules) throw new HttpError(404, 'archivio delle regole non attivo sul server (imposta DATA_DIR)');
+        const id = ruleMatch[1] ? decodeURIComponent(ruleMatch[1]) : null;
+        try {
+          if (!id && req.method === 'GET') return send(res, 200, await rules.list());
+          if (id && req.method === 'GET') return send(res, 200, await rules.get(id));
+          if (id && req.method === 'PUT') {
+            let body: Record<string, unknown>;
+            try {
+              body = JSON.parse((await readBody(req, config.maxBodyBytes)).toString('utf8')) as Record<string, unknown>;
+            } catch (e) {
+              if (e instanceof HttpError) throw e;
+              throw new HttpError(400, 'JSON non valido');
+            }
+            const base = url.searchParams.get('baseRevision');
+            const saved = await rules.put(id, body, base === null ? undefined : Number(base), url.searchParams.get('force') === 'true');
+            log(req, `SAVED r${saved.revision}`, Date.now() - started);
+            return send(res, 200, saved);
+          }
+          if (id && req.method === 'DELETE') {
+            await rules.delete(id);
+            return send(res, 204);
+          }
+        } catch (e) {
+          if (e instanceof RuleStoreError) return send(res, e.status, { error: e.message, current: e.current });
+          throw e;
+        }
+        throw new HttpError(405, `metodo ${req.method} non previsto su ${url.pathname}`);
+      }
       switch (route) {
         case 'GET /health':
         case 'GET /health/live':
         case 'GET /health/ready':
           return send(res, 200, { status: 'UP', version: config.version });
         case 'GET /api/v1/info':
-          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'] });
+          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'], rules: !!rules });
         case 'GET /api/v1/functions':
           return send(res, 200, Object.entries(FUNCTIONS).map(([name, f]) => ({ name, kind: f.kind, signature: f.signature, doc: f.doc })));
         case 'POST /api/v1/validate': {

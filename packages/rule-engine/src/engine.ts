@@ -557,9 +557,17 @@ class Run {
       'mapping',
       `Mapping ${block.source} → ${t.name}`,
       (st) => {
-        const src = this.sources.get(block.source);
-        if (!src) throw new EvalError(`sorgente "${block.source}" non disponibile`);
-        st.rowsIn = src.rows.length;
+        const all = this.sources.get(block.source);
+        if (!all) throw new EvalError(`sorgente "${block.source}" non disponibile`);
+        st.rowsIn = all.rows.length;
+        // where: solo le righe che soddisfano il filtro (le altre non sono scarti, semplicemente non riguardano il blocco).
+        let src = all;
+        if (block.where) {
+          const cond = parseExpr(block.where);
+          const kept = all.rows.filter((sr) => truthy(evaluate(cond, { src: sr.ns, tgt: {}, columns: this.columns })));
+          st.notes.push(`where ${block.where}: ${kept.length} righe su ${all.rows.length}`);
+          src = { ...all, rows: kept };
+        }
         const parsed = block.fields.map((f) => ({ def: f, expr: parseExpr(f.expr) }));
         const isWindow = (e: Expr) => {
           let w = false;

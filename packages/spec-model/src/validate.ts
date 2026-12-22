@@ -204,6 +204,7 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
       checkExpression(f.expr, [...p, 'fields', f.name], { kind: 'field', namespaces, fields, allowWindow: true }, sink);
       fields.add(f.name);
     }
+    if (m.where) checkExpression(m.where, [...p, 'where'], { kind: 'field', namespaces, fields: new Set(), allowWindow: false }, sink);
     m.validatePost.forEach((v, j) => checkExpression(v, [...p, 'validate_post', j], { kind: 'row', namespaces: [], fields }, sink));
     const prev = fieldsOf.get(m.target) ?? new Set<string>();
     fields.forEach((f) => prev.add(f));

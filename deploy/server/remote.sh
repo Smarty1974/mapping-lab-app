@@ -80,6 +80,8 @@ Environment=PORT=$APP_PORT
 Environment=CORS_ORIGIN=https://$DOMAIN
 Environment=MAX_BODY_MB=$MAX_BODY_MB
 Environment=MAX_EVIDENCE_ROWS=$MAX_EVIDENCE_ROWS
+# Regole salvate dal laboratorio (YAML, scenari, dataset): fuori dalle release, restano tra un deploy e l'altro.
+Environment=DATA_DIR=$REMOTE_DIR/data
 EnvironmentFile=-$REMOTE_DIR/app.env
 Restart=on-failure
 RestartSec=3
@@ -88,6 +90,7 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
 ReadOnlyPaths=$REMOTE_DIR
+ReadWritePaths=$REMOTE_DIR/data
 StandardOutput=journal
 StandardError=journal
 
@@ -279,9 +282,13 @@ case "$ACTION" in
     $SUDO rm -f "$archive"
     # File leggibili dal servizio, non modificabili.
     $SUDO chown -R root:root "$REMOTE_DIR/releases/$RELEASE"
-    $SUDO chmod -R a+rX,go-w "$REMOTE_DIR" 2>/dev/null || true
+    $SUDO chmod -R a+rX,go-w "$REMOTE_DIR/releases" 2>/dev/null || true
+    # Cartella delle regole salvate: scrivibile solo dal servizio.
+    $SUDO mkdir -p "$REMOTE_DIR/data"
     check_port
     write_unit
+    if [ "$(grep -m1 '^User=' "$UNIT" | cut -d= -f2)" = "$APP_USER" ]; then $SUDO chown -R "$APP_USER" "$REMOTE_DIR/data"; fi
+    $SUDO chmod 750 "$REMOTE_DIR/data"
     activate "$RELEASE" new
     write_nginx
     ensure_https

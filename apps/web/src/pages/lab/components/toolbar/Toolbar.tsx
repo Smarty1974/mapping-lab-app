@@ -19,6 +19,12 @@ export interface ToolbarProps {
   onImport(text: string): void;
   onExport(): void;
   onCodegen(): void;
+  /** Regola salvata aperta (nome e dove) e modifiche non salvate. */
+  ruleName?: string;
+  ruleWhere?: 'browser' | 'server';
+  dirty: boolean;
+  onRules(): void;
+  onSave(): void;
 }
 
 type ServiceState = 'checking' | 'up' | 'down';
@@ -94,8 +100,20 @@ export function Toolbar(p: ToolbarProps) {
         <span className={styles.specName} title="Regola aperta: key e version scritte nel YAML (non è la versione dell'applicazione)">
           {p.specKey || 'regola senza key'} <span className={styles.version}>regola {p.specVersion}</span>
         </span>
+        <span
+          className={p.dirty ? styles.saveStateDirty : styles.saveState}
+          title={p.ruleName ? `Salvata come «${p.ruleName}» ${p.ruleWhere === 'server' ? 'sul server' : 'nel browser'}${p.dirty ? ': ci sono modifiche non salvate' : ''}` : 'Non ancora salvata'}
+        >
+          {p.ruleName ? `${p.ruleWhere === 'server' ? '☁' : '◼'} ${p.ruleName}${p.dirty ? ' •' : ''}` : 'non salvata'}
+        </span>
       </div>
       <div className={styles.group}>
+        <button type="button" className={styles.button} onClick={p.onRules} title="Regole salvate: apri, salva con nome, duplica, esporta">
+          Regole
+        </button>
+        <button type="button" className={p.dirty ? styles.buttonAccent : styles.button} onClick={p.onSave} title={`Salva regola, scenari e dataset (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}S)`}>
+          Salva{p.dirty ? ' •' : ''}
+        </button>
         <button type="button" className={styles.button} onClick={p.onExample}>
           Esempio
         </button>

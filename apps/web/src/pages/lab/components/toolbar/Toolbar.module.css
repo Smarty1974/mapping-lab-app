@@ -164,3 +164,23 @@
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   cursor: help;
 }
+
+.saveState,
+.saveStateDirty {
+  margin-left: 8px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.saveStateDirty { color: var(--amber-900); }
+
+.buttonAccent {
+  composes: button;
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}

@@ -91,10 +91,20 @@ export const BLOCKS: PaletteItem[] = [
     kind: 'block', id: 'mapping', section: 'mapping', label: 'Blocco mapping', doc: 'Da quale sorgente a quale target, campo per campo.',
     snippet: `- target: nuovo_target
   source: sorgente
+  # where: not_null(src.sorgente.id)    # facoltativo: mappa solo le righe che lo soddisfano
   fields:
     id: map(src.sorgente.id)
   validate_post:
     - not_null(id)
+`,
+  },
+  {
+    kind: 'block', id: 'mapping-where', section: 'mapping', label: 'Mapping con filtro (where)', doc: 'Mappa solo le righe della sorgente che soddisfano la condizione: utile per separare abbinati e mancanti dopo una join full.',
+    snippet: `- target: mancanti_in_b
+  source: confronto
+  where: is_null(src.b.id)              # solo le chiavi presenti in a
+  fields:
+    id: map(src.a.id)
 `,
   },
   {

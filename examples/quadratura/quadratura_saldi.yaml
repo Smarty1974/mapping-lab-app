@@ -1,0 +1,112 @@
+# Quadratura tra due flussi di saldi per rapporto.
+#   origine      = flusso A (es. sistema che invia)
+#   destinazione = flusso B (es. sistema che riceve)
+# Chiave di abbinamento: ABI + filiale + rapporto.
+# Uscite:
+#   abbinati                  record presenti in entrambi i flussi e uguali negli attributi controllati
+#   abbinati_con_differenze   record presenti in entrambi ma con attributi diversi (con il motivo, riga per riga)
+#   mancanti_in_destinazione  record di A che non ci sono in B
+#   mancanti_in_origine       record di B che non ci sono in A
+#   esito_quadratura          report unico: una riga per chiave con l'esito (OK, DIFFERENZE, MANCA_IN_…)
+key: quadratura.saldi_rapporti
+version: 1.0.0
+
+sources:
+  input:
+    - name: origine
+      type: csv
+      separator: ";"
+    - name: destinazione
+      type: csv
+      separator: ";"
+    - name: confronto
+      type: join
+      left: origine
+      right: destinazione
+      how: full                  # tiene anche le chiavi presenti da un lato solo
+      on:                        # chiave composta: tutte le coppie devono essere uguali
+        - left: abi
+          right: abi
+        - left: filiale
+          right: filiale
+        - left: rapporto
+          right: rapporto
+
+targets:
+  - schema: abbinati@1.0
+    rejected: abbinati_con_differenze
+  - schema: mancanti_in_destinazione@1.0
+    rejected: mancanti_in_destinazione_scarti
+  - schema: mancanti_in_origine@1.0
+    rejected: mancanti_in_origine_scarti
+  - schema: esito_quadratura@1.0
+    rejected: esito_quadratura_scarti
+
+mapping:
+  # 1. Chiave in entrambi i flussi: si confrontano gli attributi; chi non torna va negli scarti col motivo.
+  - target: abbinati
+    source: confronto
+    where: not_null(src.origine.rapporto) and not_null(src.destinazione.rapporto)
+    fields:
+      chiave: concat(src.origine.abi, "-", src.origine.filiale, "-", src.origine.rapporto)
+      divisa_a: map(src.origine.divisa)
+      divisa_b: map(src.destinazione.divisa)
+      saldo_a: to_number(src.origine.saldo)
+      saldo_b: to_number(src.destinazione.saldo)
+      differenza: to_number(src.origine.saldo) - to_number(src.destinazione.saldo)
+      stato_a: map(src.origine.stato)
+      stato_b: map(src.destinazione.stato)
+      data_a: map(src.origine.data_saldo)
+      data_b: map(src.destinazione.data_saldo)
+    validate_post:              # controlli riga per riga oltre alla chiave
+      - divisa_a = divisa_b
+      - abs(differenza) <= 0.01  # tolleranza di un centesimo
+      - stato_a = stato_b
+      - data_a = data_b
+
+  # 2. Solo in A.
+  - target: mancanti_in_destinazione
+    source: confronto
+    where: is_null(src.destinazione.rapporto)
+    fields:
+      chiave: concat(src.origine.abi, "-", src.origine.filiale, "-", src.origine.rapporto)
+      divisa: map(src.origine.divisa)
+      saldo: to_number(src.origine.saldo)
+      stato: map(src.origine.stato)
+
+  # 3. Solo in B.
+  - target: mancanti_in_origine
+    source: confronto
+    where: is_null(src.origine.rapporto)
+    fields:
+      chiave: concat(src.destinazione.abi, "-", src.destinazione.filiale, "-", src.destinazione.rapporto)
+      divisa: map(src.destinazione.divisa)
+      saldo: to_number(src.destinazione.saldo)
+      stato: map(src.destinazione.stato)
+
+  # 4. Report unico con l'esito di ogni chiave e gli attributi diversi.
+  - target: esito_quadratura
+    source: confronto
+    fields:
+      chiave: condition(not_null(src.origine.rapporto), concat(src.origine.abi, "-", src.origine.filiale, "-", src.origine.rapporto), concat(src.destinazione.abi, "-", src.destinazione.filiale, "-", src.destinazione.rapporto))
+      esito: condition(is_null(src.destinazione.rapporto), "MANCA_IN_DESTINAZIONE", condition(is_null(src.origine.rapporto), "MANCA_IN_ORIGINE", condition(src.origine.divisa != src.destinazione.divisa or abs(to_number(src.origine.saldo) - to_number(src.destinazione.saldo)) > 0.01 or src.origine.stato != src.destinazione.stato or src.origine.data_saldo != src.destinazione.data_saldo, "DIFFERENZE", "OK")))
+      attributi_diversi: condition(not_null(src.origine.rapporto) and not_null(src.destinazione.rapporto), trim(concat(condition(src.origine.divisa != src.destinazione.divisa, "divisa ", ""), condition(abs(to_number(src.origine.saldo) - to_number(src.destinazione.saldo)) > 0.01, "saldo ", ""), condition(src.origine.stato != src.destinazione.stato, "stato ", ""), condition(src.origine.data_saldo != src.destinazione.data_saldo, "data_saldo", ""))), "")
+      saldo_a: to_number(src.origine.saldo)
+      saldo_b: to_number(src.destinazione.saldo)
+
+reconcile:
+  # La quadratura è OK solo se non manca niente da nessuna parte e i totali tornano.
+  - target: mancanti_in_destinazione
+    checks:
+      - count(tgt.$rows) = 0
+  - target: mancanti_in_origine
+    checks:
+      - count(tgt.$rows) = 0
+  - target: esito_quadratura
+    checks:
+      - count(tgt.$rows) >= count(src.origine.$rows)
+      - sum(tgt.saldo_a) = sum(src.origine.saldo)
+      - sum(tgt.saldo_b) = sum(src.destinazione.saldo)
+
+policy:
+  acceptance: strict           # una sola riga con differenze rende la quadratura KO

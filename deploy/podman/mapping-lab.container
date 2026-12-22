@@ -12,6 +12,8 @@ Description=Mapping Lab (interfaccia + API)
 After=network-online.target
 
 [Container]
+# Regole salvate dal laboratorio
+Volume=mapping-lab-data:/data:Z
 Image=localhost/mapping-lab:latest
 # Oppure l'immagine pubblicata da GitHub, aggiornata da «podman auto-update»:
 # Image=ghcr.io/smarty1974/mapping-lab-app:latest

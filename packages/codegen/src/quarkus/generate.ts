@@ -238,7 +238,11 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
         const { rowFields, winFields, all } = splitFields(m.fields);
         c.line().line(`// ── mapping ${m.source} → ${t.name}`);
         c.open('{');
-        c.line(`List<SrcRow> s = ${srcVar.get(m.source)};`);
+        if (m.where) {
+          c.line(`// where: ${m.where}`);
+          c.line(`List<SrcRow> s = new ArrayList<>();`);
+          c.line(`for (SrcRow r : ${srcVar.get(m.source)}) if (check(() -> ${toJava(parseSafe(m.where), rowCtx())})) s.add(r);`);
+        } else c.line(`List<SrcRow> s = ${srcVar.get(m.source)};`);
         c.line('List<Map<String, Object>> m = new ArrayList<>();');
         c.open('for (SrcRow r : s) {');
         c.line('Map<String, Object> t = new LinkedHashMap<>();');

@@ -7,7 +7,9 @@ import { InputsPanel } from './components/inputs-panel/InputsPanel';
 import { Palette } from './components/palette/Palette';
 import { DRAG_MIME, type PaletteItem } from './components/palette/snippets';
 import { Results } from './components/results/Results';
+import { RulesDialog } from './components/rules/RulesDialog';
 import { ScenarioBar } from './components/scenarios/ScenarioBar';
+import { browserStore, serverStore } from './hooks/ruleStore';
 import { Toolbar } from './components/toolbar/Toolbar';
 import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
 import { useLab } from './hooks/useLab';
@@ -21,6 +23,21 @@ export function LabPage() {
   const [help, setHelp] = useState(false);
   const [codegen, setCodegen] = useState(false);
   const [library, setLibrary] = useState(false);
+  const [rules, setRules] = useState<null | 'list' | 'save'>(null);
+
+  /** Salva sulla regola aperta; se non è mai stata salvata, chiede nome e posto. */
+  const quickSave = () => {
+    const c = lab.current;
+    if (!c) return setRules('save');
+    const store = c.where === 'server' ? serverStore(lab.apiUrl) : browserStore;
+    lab
+      .saveRule(store, c.id, c.name)
+      .then(() => setNotice(`Salvata «${c.name}»`))
+      .catch((e: unknown) => {
+        setNotice(e instanceof Error ? e.message : String(e));
+        setRules('save');
+      });
+  };
   const [palette, setPalette] = useState(() => {
     try {
       return localStorage.getItem('mapping-lab:palette') !== 'off';
@@ -103,10 +120,16 @@ export function LabPage() {
         e.preventDefault();
         if (!errors) void lab.run();
       }
+      // Ctrl/Cmd + S salva la regola con scenari e dataset.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
+        e.preventDefault();
+        quickSave();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [errors, lab]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errors, lab, rules]);
 
   const exportYaml = () => {
     const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
@@ -132,6 +155,11 @@ export function LabPage() {
         onImport={lab.setYaml}
         onExport={exportYaml}
         onCodegen={() => setCodegen(true)}
+        ruleName={lab.current?.name}
+        ruleWhere={lab.current?.where}
+        dirty={lab.dirty}
+        onRules={() => setRules('list')}
+        onSave={quickSave}
       />
       <main className={styles.workspace}>
         <section className={styles.editorPane} aria-label="Regola">
@@ -217,6 +245,7 @@ export function LabPage() {
       {codegen && (
         <CodegenDialog yaml={lab.yaml} specKey={lab.parsed.spec?.key ?? 'regola'} sources={lab.fileSources} scenarios={lab.scenarios} copybooks={lab.copybooks} onClose={() => setCodegen(false)} />
       )}
+      {rules && <RulesDialog lab={lab} saveFirst={rules === 'save'} onClose={() => setRules(null)} onNotice={setNotice} />}
       {library && <CopybookLibrary copybooks={lab.copybooks} referenced={referenced} onSave={lab.saveCopybook} onDelete={lab.deleteCopybook} onClose={() => setLibrary(false)} />}
     </div>
   );

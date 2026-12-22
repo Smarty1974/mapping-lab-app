@@ -484,7 +484,9 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
         };
         c.line().line(`// ── mapping ${m.source} → ${t.name}`);
         c.open('{');
-        c.line(`Dataset<Row> b = ${v(m.source)}.withColumn("__seq", monotonically_increasing_id());`);
+        const from = m.where ? `${v(m.source)}.filter(${truthy(toSpark(parseExpr(m.where), ctx))})` : v(m.source);
+        if (m.where) c.line(`// where: ${m.where.replace(/\s+/g, ' ')}`);
+        c.line(`Dataset<Row> b = ${from}.withColumn("__seq", monotonically_increasing_id());`);
         for (const f of [...rowFields, ...winFields]) c.line(`b = b.withColumn(${jstr(f.name)}, ${toSpark(f.ast, ctx).c}); // ${f.expr.replace(/\s+/g, ' ')}`);
         const names = all.map((f) => f.name);
         if (m.validatePost.length) {

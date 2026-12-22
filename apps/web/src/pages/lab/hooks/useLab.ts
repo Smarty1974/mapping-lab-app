@@ -2,6 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { runSpec, parseCsv, detectSeparator, type InputPayload, type RunResult } from '@mapping-lab/rule-engine';
 import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec, type FileSource, type InputData } from '@mapping-lab/spec-model';
 import { syncDatasets, type RemovedBuffer } from './datasets';
+import type { RuleDoc, RuleInput, RuleStore, Where } from './ruleStore';
+
+/** Regola salvata da cui viene il lavoro in corso. */
+export interface CurrentRule {
+  id: string;
+  name: string;
+  where: Where;
+  revision: number;
+}
 
 export type EngineMode = 'browser' | 'service';
 
@@ -33,6 +42,8 @@ interface Saved {
   activeId: string;
   engine: EngineMode;
   apiUrl: string;
+  current?: CurrentRule | null;
+  dirty?: boolean;
 }
 
 const EMPTY_SPEC = `key: nuova.regola
@@ -84,6 +95,8 @@ function load(): Saved {
           activeId: s.scenarios.some((x) => x.id === s.activeId) ? s.activeId! : s.scenarios[0]!.id,
           engine: s.engine === 'service' ? 'service' : 'browser',
           apiUrl: typeof s.apiUrl === 'string' ? s.apiUrl : '',
+          current: s.current && typeof s.current.id === 'string' ? s.current : null,
+          dirty: s.dirty === true,
         };
       }
     }
@@ -125,6 +138,12 @@ export function useLab() {
   const [copybooks, setCopybooks] = useState<Record<string, string>>(initial.copybooks);
   const [scenarios, setScenarios] = useState<Scenario[]>(initial.scenarios);
   const [activeId, setActiveId] = useState(initial.activeId);
+  const [current, setCurrent] = useState<CurrentRule | null>(initial.current ?? null);
+  // Modifiche non salvate: confronto con i valori (stessi oggetti) al momento dell'apertura o del salvataggio.
+  const [baseline, setBaseline] = useState<{ yaml: string; scenarios: Scenario[]; copybooks: Record<string, string> } | null>(() =>
+    initial.current && !initial.dirty ? { yaml: initial.yaml, scenarios: initial.scenarios, copybooks: initial.copybooks } : null,
+  );
+  const dirty = !baseline || baseline.yaml !== yaml || baseline.scenarios !== scenarios || baseline.copybooks !== copybooks;
   const [engine, setEngine] = useState<EngineMode>(initial.engine);
   const [apiUrl, setApiUrl] = useState(initial.apiUrl);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -211,13 +230,13 @@ export function useLab() {
     setStale(true);
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ yaml, copybooks, scenarios, activeId, engine, apiUrl } satisfies Saved));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ yaml, copybooks, scenarios, activeId, engine, apiUrl, current, dirty } satisfies Saved));
       } catch {
         // spazio esaurito (dataset grandi): il lavoro resta in memoria; si può esportare
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [yaml, copybooks, scenarios, activeId, engine, apiUrl]);
+  }, [yaml, copybooks, scenarios, activeId, engine, apiUrl, current, dirty]);
 
   const updateScenario = useCallback((id: string, fn: (s: Scenario) => Scenario) => {
     setScenarios((prev) => prev.map((s) => (s.id === id ? fn(s) : s)));
@@ -340,6 +359,8 @@ export function useLab() {
   const loadExample = useCallback(() => {
     const d = defaults();
     resetSync(d.yaml);
+    setCurrent(null);
+    setBaseline(null);
     setYaml(d.yaml);
     setCopybooks(d.copybooks);
     setScenarios(d.scenarios);
@@ -351,11 +372,85 @@ export function useLab() {
   const reset = useCallback(() => {
     const sc: Scenario = { id: newId(), name: 'Scenario 1', inputs: { origine: 'id\n1\n2\n' } };
     resetSync(EMPTY_SPEC);
+    setCurrent(null);
+    setBaseline(null);
     setYaml(EMPTY_SPEC);
     setScenarios([sc]);
     setActiveId(sc.id);
     setResult(null);
     setRunAll(null);
+  }, []);
+
+  // ── regole salvate ──
+
+  /** Copybook della libreria citati dalla regola (quelli scritti nel YAML viaggiano già col YAML). */
+  const usedCopybooks = useCallback((): Record<string, string> => {
+    const spec = firstParse;
+    if (!spec) return {};
+    const refs = [...spec.sources.flatMap((s) => (s.kind === 'file' && s.copybook ? [s.copybook] : [])), ...spec.targets.flatMap((t) => (t.output?.copybook ? [t.output.copybook] : []))];
+    const norm = (x: string) => x.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '');
+    const out: Record<string, string> = {};
+    for (const ref of refs) {
+      if (ref.includes('\n')) continue;
+      const key = copybooks[ref] !== undefined ? ref : Object.keys(copybooks).find((k) => norm(k) === norm(ref));
+      if (key) out[key] = copybooks[key]!;
+    }
+    return out;
+  }, [firstParse, copybooks]);
+
+  /**
+   * Salva la regola con i suoi scenari e dataset. Se nel frattempo qualcuno l'ha salvata (o esiste già con
+   * quel nome) lancia ConflictError: si richiama con force per sovrascrivere.
+   */
+  const saveRule = useCallback(
+    async (store: RuleStore, id: string, name: string, force = false) => {
+      const rule: RuleInput = {
+        id,
+        name,
+        key: firstParse?.key,
+        specVersion: firstParse?.version,
+        yaml,
+        copybooks: usedCopybooks(),
+        scenarios: scenarios.map(({ id: sid, name: sname, inputs }) => ({ id: sid, name: sname, inputs })),
+      };
+      const base = current && current.where === store.where && current.id === id ? current.revision : 0;
+      const saved = await store.put(rule, base, force);
+      setCurrent({ id, name, where: store.where, revision: saved.revision });
+      setBaseline({ yaml, scenarios, copybooks });
+      return saved;
+    },
+    [copybooks, current, firstParse, scenarios, usedCopybooks, yaml],
+  );
+
+  /** Apre una regola salvata (o letta da file: senza store resta «non salvata»). */
+  const openRuleDoc = useCallback(
+    (doc: RuleDoc | RuleInput, where?: Where) => {
+      const merged = { ...copybooks, ...doc.copybooks };
+      const sc: Scenario[] = doc.scenarios.length ? doc.scenarios.map((x) => ({ id: x.id || newId(), name: x.name, inputs: x.inputs })) : [{ id: newId(), name: 'Scenario 1', inputs: {} }];
+      resetSync(doc.yaml);
+      setYaml(doc.yaml);
+      setCopybooks(merged);
+      setScenarios(sc);
+      setActiveId(sc[0]!.id);
+      setResult(null);
+      setRunAll(null);
+      if (where && 'revision' in doc) {
+        setCurrent({ id: doc.id, name: doc.name, where, revision: doc.revision });
+        setBaseline({ yaml: doc.yaml, scenarios: sc, copybooks: merged });
+      } else {
+        setCurrent(null);
+        setBaseline(null);
+      }
+    },
+    [copybooks],
+  );
+
+  const openRule = useCallback(async (store: RuleStore, id: string) => openRuleDoc(await store.get(id), store.where), [openRuleDoc]);
+
+  /** Dopo aver eliminato la regola aperta: il lavoro resta, ma non è più salvato da nessuna parte. */
+  const forgetCurrent = useCallback(() => {
+    setCurrent(null);
+    setBaseline(null);
   }, []);
 
   return {
@@ -392,6 +487,13 @@ export function useLab() {
     reset,
     datasetNotice,
     undoSourceRemoval,
+    current,
+    dirty,
+    saveRule,
+    openRule,
+    openRuleDoc,
+    forgetCurrent,
+    usedCopybooks,
     dismissDatasetNotice: () => setDatasetNotice(null),
   };
 }

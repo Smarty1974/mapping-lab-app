@@ -77,6 +77,8 @@ export interface FieldDef {
 export interface MappingBlock {
   target: string;
   source: string;
+  /** Filtro sulle righe della sorgente: solo quelle che lo soddisfano vengono mappate (le altre non sono scarti). */
+  where?: string;
   fields: FieldDef[];
   validatePost: string[];
 }

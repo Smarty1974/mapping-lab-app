@@ -19,7 +19,7 @@ services:
         HTTPS_PROXY: ${HTTPS_PROXY:-}
         HTTP_PROXY: ${HTTP_PROXY:-}
         NO_PROXY: ${NO_PROXY:-}
-        APP_VERSION: ${APP_VERSION:-0.1.0}
+        APP_VERSION: ${APP_VERSION:-}
         RUN_TESTS: ${RUN_TESTS:-true}
     image: ${IMAGE:-mapping-lab:latest}
     init: true
@@ -31,9 +31,15 @@ services:
       MAX_BODY_MB: ${MAX_BODY_MB:-20}
       MAX_EVIDENCE_ROWS: ${MAX_EVIDENCE_ROWS:-2000}
     read_only: true
+    # Regole salvate dal laboratorio (YAML, scenari, dataset): restano anche ricreando il container.
+    volumes:
+      - mapping-lab-data:/data
     security_opt:
       - no-new-privileges:true
     deploy:
       resources:
         limits:
           memory: 512m
+
+volumes:
+  mapping-lab-data:

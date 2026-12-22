@@ -300,6 +300,8 @@ cafile=/percorso/ca-aziendale.pem
 | POST | `/api/v1/run` | `{ spec, inputs: { clienti: "<csv>", speciale: { content: "<base64>", format: "binary" } }, copybooks? }` | `RunResult` completo |
 | POST | `/api/v1/run?evidence=summary` | come sopra | solo esito, passi, quadrature |
 | POST | `/api/v1/generate?target=quarkus\|spark` | `{ spec, inputs? \| scenarios?, copybooks?, options? }` | progetto Maven in `.zip` (`&format=json` per i file) |
+| GET | `/api/v1/rules` | | regole salvate sul server (se `DATA_DIR`) |
+| GET · PUT · DELETE | `/api/v1/rules/<id>` | PUT: `{ name, yaml, copybooks, scenarios }`, `?baseRevision=n` | regola con scenari e dataset; 409 se nel frattempo salvata da altri |
 
 `/run` accetta anche `multipart/form-data`, comodo da riga di comando:
 
@@ -397,6 +399,31 @@ I valori CSV sono testo: confronti e somme diventano numerici quando entrambi i 
 (anche con la virgola decimale). Una cella vuota è `null`. `+ - * / %`, `sum` e `avg` lavorano in
 decimale esatto (niente errori di virgola mobile: `0.1 + 0.2 = 0.3`); la divisione tiene 18 decimali.
 
+### Filtro sulle righe e quadratura tra due flussi
+
+`where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+scarti: semplicemente non riguardano quel blocco). Con una join `full` sulla chiave si separano così i record
+abbinati da quelli presenti in un solo flusso; i controlli sugli altri attributi vanno in `validate_post` e chi
+non li rispetta finisce negli scarti con il motivo, riga per riga:
+
+```yaml
+mapping:
+  - target: abbinati
+    source: confronto                      # join full origine ↔ destinazione sulla chiave
+    where: not_null(src.origine.rapporto) and not_null(src.destinazione.rapporto)
+    fields: { … }
+    validate_post:
+      - divisa_a = divisa_b
+      - abs(differenza) <= 0.01
+  - target: mancanti_in_destinazione
+    source: confronto
+    where: is_null(src.destinazione.rapporto)
+    fields: { … }
+```
+
+Esempio completo in [`examples/quadratura`](examples/quadratura): regola, i due CSV e il file
+`.mapping-lab.json` da aprire nel laboratorio con «Regole → Apri da file…».
+
 ### Dataset host (COBOL)
 
 Un sorgente `type: host` legge un dataset EBCDIC descritto da un copybook; un target con `output.format: host`
@@ -462,6 +489,11 @@ e conta per la policy.
   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
 - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
+- **Regole salvate** («Regole», «Salva», ⌘S/Ctrl+S): ogni regola si salva con YAML, copybook usati, scenari e
+  dataset di prova. **Nel browser** (IndexedDB: solo su quel computer) o **sul server** (cartella `DATA_DIR`
+  del microservizio: condivise, con le ultime 10 versioni di ognuna). Si aprono, duplicano, eliminano ed
+  esportano su file `.mapping-lab.json` (da riaprire con «Apri da file…» su un altro computer). Se due persone
+  salvano la stessa regola, la seconda viene avvisata invece di sovrascrivere.
 - **Scenari**: più insiemi di dati di prova con nome; si duplicano, si esportano/importano in JSON
   e si eseguono tutti insieme (riepilogo con esito, righe, scarti e quadrature per scenario).
   Ogni scenario diventa un test nel codice generato.

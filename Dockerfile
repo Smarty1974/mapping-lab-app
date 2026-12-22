@@ -60,7 +60,8 @@ LABEL org.opencontainers.image.title="Mapping Lab" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.source="${SOURCE_URL}"
 ENV NODE_ENV=production \
-    PORT=8080
+    PORT=8080 \
+    DATA_DIR=/data
 WORKDIR /app
 # Proprietario 1000, gruppo 0: i file restano leggibili anche con l'UID casuale di OpenShift.
 COPY --from=build --chown=1000:0 /repo/apps/api/dist/server.cjs ./server.cjs
@@ -68,6 +69,9 @@ COPY --from=build --chown=1000:0 /repo/apps/web/dist ./public
 COPY --from=build --chown=1000:0 /repo/apps/api/openapi.yaml ./openapi.yaml
 # Versione e commit della build (letti da /api/v1/info e /health).
 COPY --from=build --chown=1000:0 /repo/apps/api/dist/release.json ./release.json
+# Regole salvate dal laboratorio: montare un volume su /data per conservarle.
+RUN mkdir -p /data && chown 1000:0 /data && chmod 770 /data
+VOLUME /data
 USER 1000
 EXPOSE 8080
 # Controllo con Node stesso: nessuna dipendenza da wget o curl nell'immagine.

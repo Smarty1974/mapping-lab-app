@@ -4,7 +4,7 @@ metadata:
   name: mapping-lab
   labels: { app.kubernetes.io/name: mapping-lab }
 spec:
-  replicas: 2
+  replicas: 1   # con le regole salvate su file (DATA_DIR) una sola replica: vedi volumes in fondo
   selector:
     matchLabels: { app.kubernetes.io/name: mapping-lab }
   template:
@@ -37,3 +37,10 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
+          # Regole salvate dal laboratorio. emptyDir si perde a ogni riavvio del pod: per conservarle usa un
+          # PersistentVolumeClaim (e una sola replica, perché i file non sono condivisi tra pod).
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          emptyDir: {}

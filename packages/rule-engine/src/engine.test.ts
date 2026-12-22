@@ -256,4 +256,51 @@ describe('csv', () => {
       { a: 'con "apici"', b: null },
     ]);
   });
+  it('where: il blocco mappa solo le righe che soddisfano il filtro (le altre non sono scarti)', () => {
+    const spec = `key: t
+version: 1
+sources:
+  input:
+    - name: a
+      type: csv
+      separator: ","
+    - name: b
+      type: csv
+      separator: ","
+    - name: ab
+      type: join
+      left: a
+      right: b
+      how: full
+      on:
+        - left: id
+          right: id
+targets:
+  - schema: solo_a@1
+    rejected: solo_a_scarti
+  - schema: entrambi@1
+    rejected: diversi
+mapping:
+  - target: solo_a
+    source: ab
+    where: is_null(src.b.id)
+    fields:
+      id: map(src.a.id)
+  - target: entrambi
+    source: ab
+    where: not_null(src.a.id) and not_null(src.b.id)
+    fields:
+      id: map(src.a.id)
+      va: map(src.a.v)
+      vb: map(src.b.v)
+    validate_post:
+      - va = vb
+`;
+    const r = runSpec(spec, { a: 'id,v\n1,x\n2,y\n3,z\n', b: 'id,v\n1,x\n2,k\n4,w\n' });
+    const t = (n: string) => r.targets.find((x) => x.name === n)!;
+    expect(t('solo_a').data.rows.map((x) => x.values.id)).toEqual(['3']);
+    expect(t('solo_a').rejected).toEqual([]);
+    expect(t('entrambi').data.rows.map((x) => x.values.id)).toEqual(['1']);
+    expect(t('entrambi').rejected.map((x) => x.values.id)).toEqual(['2']);
+  });
 });
