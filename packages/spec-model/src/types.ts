@@ -62,7 +62,19 @@ export interface JoinSource {
   fields?: FieldDef[];
 }
 
-export type Source = FileSource | JoinSource;
+/** Righe distinte di un'altra sorgente per le colonne `by`: un nuovo namespace con una riga per chiave. */
+export interface DistinctSource {
+  kind: 'distinct';
+  name: string;
+  /** Sorgente da cui leggere (input o join). */
+  source: string;
+  /** Colonne della chiave: `campo` o `namespace.campo`; diventano le colonne della nuova sorgente. */
+  by: string[];
+  /** Campi calcolati sulle righe distinte: src.<nome>.<campo>. */
+  fields?: FieldDef[];
+}
+
+export type Source = FileSource | JoinSource | DistinctSource;
 
 export interface TargetDef {
   name: string;

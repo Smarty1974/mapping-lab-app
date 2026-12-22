@@ -430,6 +430,24 @@ sources:
 
 Sulla sorgente le espressioni sono riga per riga: niente `window()` né aggregati.
 
+### Righe distinte di una sorgente (`type: distinct`)
+
+Una riga per chiave presa da un'altra sorgente (input o join): per esempio i rapporti presenti in un file di
+deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della nuova sorgente, con un nome suo
+(`src.rapporti.NUM_PROG_RAPP`): si può quindi unire anche con la sorgente da cui deriva.
+
+```yaml
+    - name: rapporti
+      type: distinct
+      source: deroghe
+      by: [COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP]
+      fields:                                # facoltativo, come sulle altre sorgenti
+        cd_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+```
+
+In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
+le loro chiavi distinte) si usa `distinct`.
+
 ### Filtro sulle righe e quadratura tra due flussi
 
 `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono

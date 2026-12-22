@@ -627,6 +627,23 @@ public final class Ops {
         return out;
     }
 
+    /** Righe distinte per le chiavi: una per chiave (la prima), nel namespace della nuova sorgente. */
+    public static List<SrcRow> distinct(List<SrcRow> rows, List<Function<SrcRow, Object>> keys, String name, List<String> cols) {
+        Map<String, SrcRow> seen = new LinkedHashMap<>();
+        for (SrcRow r : rows) {
+            List<Object> vs = new ArrayList<>();
+            for (Function<SrcRow, Object> f : keys) vs.add(f.apply(r));
+            String k = F.key(vs);
+            if (seen.containsKey(k)) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            for (int i = 0; i < cols.size(); i++) m.put(cols.get(i), vs.get(i));
+            Map<String, Map<String, Object>> ns = new LinkedHashMap<>();
+            ns.put(name, m);
+            seen.put(k, new SrcRow(ns, r.origin));
+        }
+        return new ArrayList<>(seen.values());
+    }
+
     private static String joinKey(List<Function<SrcRow, Object>> fs, SrcRow r) {
         List<Object> vs = new ArrayList<>();
         for (Function<SrcRow, Object> f : fs) {

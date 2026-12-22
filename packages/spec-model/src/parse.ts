@@ -6,6 +6,7 @@ import type {
   OutputDef,
   ParseOptions,
   Diagnostic,
+  DistinctSource,
   ExpandBlock,
   FieldDef,
   FileSource,
@@ -139,6 +140,16 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
     const name = str(item.name);
     if (!name) return sink.error(p, 'sorgente senza "name"');
     const type = str(item.type)?.toLowerCase();
+    if (type === 'distinct') {
+      const by = strList(item.by ?? item.group_by);
+      const from = str(item.source) ?? str(item.from) ?? '';
+      if (!from) sink.error(p, `distinct "${name}": serve "source", la sorgente da cui prendere le righe`);
+      if (!by.length) sink.error(p, `distinct "${name}": serve "by", l'elenco delle colonne della chiave`);
+      const d: DistinctSource = { kind: 'distinct', name, source: from, by };
+      if (item.fields !== undefined) d.fields = readFields(item.fields, [...p, 'fields'], sink);
+      out.push(d);
+      return;
+    }
     if (type === 'join') {
       const on = asList(item.on);
       const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
@@ -160,7 +171,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       return;
     }
     if (!type || !INPUT_TYPES.includes(type as InputType)) {
-      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join'].join(', ')})`);
+      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct'].join(', ')})`);
     }
     const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
     if (type === 'csv') {

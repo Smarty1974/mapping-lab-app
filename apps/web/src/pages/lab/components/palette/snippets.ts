@@ -79,6 +79,14 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
+    kind: 'block', id: 'src-distinct', section: 'sources', label: 'Righe distinte', doc: 'Una riga per chiave presa da un’altra sorgente (es. i rapporti presenti nelle deroghe): nuova sorgente, da unire anche con quella di partenza.',
+    snippet: `- name: rapporti
+  type: distinct
+  source: deroghe
+  by: [COD_ABI, NUM_PROG_RAPP]           # colonne della chiave
+`,
+  },
+  {
     kind: 'block', id: 'target', section: 'targets', label: 'Target CSV', doc: 'Dataset di destinazione e dei suoi scarti.',
     snippet: `- schema: nuovo_target@1.0
   rejected: nuovo_target_scarti

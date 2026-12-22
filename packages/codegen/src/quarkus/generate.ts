@@ -187,6 +187,16 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
     } else if (s.kind === 'file') {
       const sep = s.type === 'csv' ? jchar(s.separator) : 'null';
       c.line(`List<SrcRow> ${v} = Ops.load(${jstr(s.name)}, Ops.require(inputs, ${jstr(s.name)}, res), ${sep}, res, columns);${s.type === 'csv' ? '' : ` // in produzione: ${s.type}${s.copybook ? ` (${s.copybook})` : ''}`}`);
+    } else if (s.kind === 'distinct') {
+      const N = namespacesOf(s.source, spec.sources);
+      const key = (f: string) => {
+        const dot = f.indexOf('.');
+        if (dot > 0) return `r -> r.get(${jstr(f.slice(0, dot))}, ${jstr(f.slice(dot + 1))})`;
+        return `r -> joinField(r, ${list(N)}, ${jstr(f)}, columns)`;
+      };
+      const cols = s.by.map((b) => (b.includes('.') ? b.slice(b.indexOf('.') + 1) : b));
+      c.line(`List<SrcRow> ${v} = Ops.distinct(${srcVar.get(s.source)}, List.of(${s.by.map(key).join(', ')}), ${jstr(s.name)}, ${list(cols)});`);
+      c.line(`columns.put(${jstr(s.name)}, new HashSet<>(${list(cols)}));`);
     } else {
       const L = namespacesOf(s.left, spec.sources);
       const R = namespacesOf(s.right, spec.sources);

@@ -1,0 +1,359 @@
+From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 23:20:15 +0100
+Subject: [PATCH] feat: sorgente type: distinct (una riga per chiave) per
+ agganciare listini ai rapporti
+
+---
+ README.md                                     | 18 +++++++
+ .../pages/lab/components/palette/snippets.ts  |  8 +++
+ packages/codegen/src/quarkus/generate.ts      | 10 ++++
+ packages/codegen/src/quarkus/runtime.ts       | 17 ++++++
+ packages/codegen/src/spark/generate.ts        | 11 +++-
+ packages/rule-engine/src/engine.test.ts       | 52 +++++++++++++++++++
+ packages/rule-engine/src/engine.ts            | 34 ++++++++++++
+ packages/spec-model/src/parse.ts              | 13 ++++-
+ packages/spec-model/src/types.ts              | 14 ++++-
+ packages/spec-model/src/validate.ts           | 17 +++++-
+ 10 files changed, 190 insertions(+), 4 deletions(-)
+
+diff --git a/README.md b/README.md
+index 4048930..5857c0d 100644
+--- a/README.md
++++ b/README.md
+@@ -430,6 +430,24 @@ sources:
+ 
+ Sulla sorgente le espressioni sono riga per riga: niente `window()` né aggregati.
+ 
++### Righe distinte di una sorgente (`type: distinct`)
++
++Una riga per chiave presa da un'altra sorgente (input o join): per esempio i rapporti presenti in un file di
++deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della nuova sorgente, con un nome suo
++(`src.rapporti.NUM_PROG_RAPP`): si può quindi unire anche con la sorgente da cui deriva.
++
++```yaml
++    - name: rapporti
++      type: distinct
++      source: deroghe
++      by: [COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP]
++      fields:                                # facoltativo, come sulle altre sorgenti
++        cd_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
++```
++
++In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
++le loro chiavi distinte) si usa `distinct`.
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index 55bf7b2..b5a664f 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -76,6 +76,14 @@ export const BLOCKS: PaletteItem[] = [
+   separator: ";"
+   fields:                                 # campi calcolati: nuove colonne di questa sorgente
+     CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
++`,
++  },
++  {
++    kind: 'block', id: 'src-distinct', section: 'sources', label: 'Righe distinte', doc: 'Una riga per chiave presa da un’altra sorgente (es. i rapporti presenti nelle deroghe): nuova sorgente, da unire anche con quella di partenza.',
++    snippet: `- name: rapporti
++  type: distinct
++  source: deroghe
++  by: [COD_ABI, NUM_PROG_RAPP]           # colonne della chiave
+ `,
+   },
+   {
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index b5a5d06..a0d7939 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -187,6 +187,16 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+     } else if (s.kind === 'file') {
+       const sep = s.type === 'csv' ? jchar(s.separator) : 'null';
+       c.line(`List<SrcRow> ${v} = Ops.load(${jstr(s.name)}, Ops.require(inputs, ${jstr(s.name)}, res), ${sep}, res, columns);${s.type === 'csv' ? '' : ` // in produzione: ${s.type}${s.copybook ? ` (${s.copybook})` : ''}`}`);
++    } else if (s.kind === 'distinct') {
++      const N = namespacesOf(s.source, spec.sources);
++      const key = (f: string) => {
++        const dot = f.indexOf('.');
++        if (dot > 0) return `r -> r.get(${jstr(f.slice(0, dot))}, ${jstr(f.slice(dot + 1))})`;
++        return `r -> joinField(r, ${list(N)}, ${jstr(f)}, columns)`;
++      };
++      const cols = s.by.map((b) => (b.includes('.') ? b.slice(b.indexOf('.') + 1) : b));
++      c.line(`List<SrcRow> ${v} = Ops.distinct(${srcVar.get(s.source)}, List.of(${s.by.map(key).join(', ')}), ${jstr(s.name)}, ${list(cols)});`);
++      c.line(`columns.put(${jstr(s.name)}, new HashSet<>(${list(cols)}));`);
+     } else {
+       const L = namespacesOf(s.left, spec.sources);
+       const R = namespacesOf(s.right, spec.sources);
+diff --git a/packages/codegen/src/quarkus/runtime.ts b/packages/codegen/src/quarkus/runtime.ts
+index d35ef2f..e3b88be 100644
+--- a/packages/codegen/src/quarkus/runtime.ts
++++ b/packages/codegen/src/quarkus/runtime.ts
+@@ -627,6 +627,23 @@ public final class Ops {
+         return out;
+     }
+ 
++    /** Righe distinte per le chiavi: una per chiave (la prima), nel namespace della nuova sorgente. */
++    public static List<SrcRow> distinct(List<SrcRow> rows, List<Function<SrcRow, Object>> keys, String name, List<String> cols) {
++        Map<String, SrcRow> seen = new LinkedHashMap<>();
++        for (SrcRow r : rows) {
++            List<Object> vs = new ArrayList<>();
++            for (Function<SrcRow, Object> f : keys) vs.add(f.apply(r));
++            String k = F.key(vs);
++            if (seen.containsKey(k)) continue;
++            Map<String, Object> m = new LinkedHashMap<>();
++            for (int i = 0; i < cols.size(); i++) m.put(cols.get(i), vs.get(i));
++            Map<String, Map<String, Object>> ns = new LinkedHashMap<>();
++            ns.put(name, m);
++            seen.put(k, new SrcRow(ns, r.origin));
++        }
++        return new ArrayList<>(seen.values());
++    }
++
+     private static String joinKey(List<Function<SrcRow, Object>> fs, SrcRow r) {
+         List<Object> vs = new ArrayList<>();
+         for (Function<SrcRow, Object> f : fs) {
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index aa880e0..4f598f0 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -446,7 +446,16 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+   c.line('Result res = new Result();');
+   for (const s of spec.sources) {
+     if (s.kind === 'file') c.line(`Dataset<Row> ${v(s.name)} = S.prefix(inputs.get(${jstr(s.name)}), ${jstr(s.name)});`);
+-    else {
++    else if (s.kind === 'distinct') {
++      const N = namespacesOf(s.source, spec.sources);
++      const sel = s.by.map((b) => {
++        const dot = b.indexOf('.');
++        const col = dot > 0 ? b.slice(dot + 1) : b;
++        const from = dot > 0 ? `col(${jstr(`${b.slice(0, dot)}__${col}`)})` : `S.pick(${v(s.source)}, ${list(N)}, ${jstr(col)})`;
++        return `${from}.as(${jstr(`${s.name}__${col}`)})`;
++      });
++      c.line(`Dataset<Row> ${v(s.name)} = ${v(s.source)}.select(${sel.join(', ')}).dropDuplicates();`);
++    } else {
+       const L = namespacesOf(s.left, spec.sources);
+       const R = namespacesOf(s.right, spec.sources);
+       const k = (df: string, side: string[], f: string) => {
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index d6e91e3..c4214b6 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -388,4 +388,56 @@ mapping:
+     expect(msgs('k: sum(src.a.id)')).toContain('aggregato');
+     expect(msgs('k: map(src.ab.altro)')).toContain('colonna "altro"');
+   });
++
++  it('distinct: una riga per chiave, nuovo namespace utilizzabile nelle join', () => {
++    const spec = `key: t
++version: 1
++sources:
++  input:
++    - name: deroghe
++      type: csv
++    - name: listino
++      type: csv
++    - name: rapporti
++      type: distinct
++      source: deroghe
++      by: [abi, rapporto]
++      fields:
++        societa: condition(src.rapporti.abi = "01025", "01", "99")
++    - name: rl
++      type: join
++      left: rapporti
++      right: listino
++      how: inner
++      on:
++        - left: societa
++          right: societa
++    - name: completo
++      type: join
++      left: rl
++      right: deroghe
++      how: left
++      on:
++        - left: rapporti.rapporto
++          right: rapporto
++        - left: cond
++          right: cond
++targets:
++  - schema: x@1
++mapping:
++  - target: x
++    source: completo
++    fields:
++      rapporto: map(src.rapporti.rapporto)
++      cond: map(src.listino.cond)
++      valore: coalesce(src.deroghe.v, src.listino.std)
++`;
++    const r = runSpec(spec, {
++      deroghe: 'abi,rapporto,cond,v\n01025,R1,A,9\n01025,R1,B,8\n01025,R2,A,7\n',
++      listino: 'societa,cond,std\n01,A,1\n01,B,2\n01,C,3\n',
++    });
++    expect(r.status).toBe('ACCEPTED');
++    const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rapporto}${x.values.cond}=${x.values.valore}`);
++    expect(rows).toEqual(['R1A=9', 'R1B=8', 'R1C=3', 'R2A=7', 'R2B=2', 'R2C=3']);
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 293d013..70f9a0b 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -8,6 +8,7 @@ import {
+   printExpr,
+   walkExpr,
+   type Expr,
++  type DistinctSource,
+   type FieldDef,
+   type FileSource,
+   type JoinSource,
+@@ -126,6 +127,7 @@ class Run {
+   execute(): void {
+     for (const s of this.spec.sources) {
+       if (s.kind === 'file') this.loadSource(s);
++      else if (s.kind === 'distinct') this.distinct(s);
+       else this.join(s);
+     }
+     for (const t of this.spec.targets) this.result.targets.push(this.runTarget(t));
+@@ -249,6 +251,38 @@ class Run {
+     }
+   }
+ 
++  /** Righe distinte di una sorgente per le colonne `by` (tiene la prima di ogni chiave). */
++  private distinct(d: DistinctSource) {
++    this.step('join', `Distinct ${d.name} = ${d.source} per [${d.by.join(', ')}]`, (st) => {
++      const S = this.sources.get(d.source);
++      if (!S) throw new EvalError(`sorgente ${d.source} non disponibile`);
++      const getters = d.by.map((b) => this.joinField(S, b, d.source));
++      const cols = d.by.map((b) => (b.includes('.') ? b.slice(b.indexOf('.') + 1) : b));
++      this.columns[d.name] = new Set(cols);
++      const seen = new Map<string, SourceRow>();
++      let dup = 0;
++      for (const r of S.rows) {
++        const vs = getters.map((g) => g(r));
++        const k = vs.map(keyOf).join('\u0001');
++        const prev = seen.get(k);
++        if (prev) {
++          dup++;
++          prev.origin.length < 20 && prev.origin.push(...r.origin.slice(0, 1));
++          continue;
++        }
++        seen.set(k, { ns: { [d.name]: Object.fromEntries(cols.map((c, i) => [c, vs[i] ?? null])) }, origin: [...r.origin] });
++      }
++      const rows = [...seen.values()];
++      if (d.fields?.length) this.derive(d.name, d.fields, [d.name], rows, st);
++      this.sources.set(d.name, { namespaces: [d.name], rows });
++      st.rowsIn = S.rows.length;
++      st.rowsOut = rows.length;
++      st.notes.unshift(`${plural(S.rows.length, 'riga', 'righe')} di ${d.source} → ${plural(rows.length, 'chiave distinta', 'chiavi distinte')}${dup ? ` (${dup} ripetute)` : ''}`);
++      const all = [...this.columns[d.name]!];
++      st.snapshot = this.snapshot(`distinct:${d.name}`, d.name, all, rows.map((r, i) => ({ id: `${d.name}#${i + 1}`, values: { ...r.ns[d.name]! } })));
++    });
++  }
++
+   /** Risolve il campo di una condizione di join: `campo` o `namespace.campo`. */
+   private joinField(side: SourceData, field: string, sideName: string): (r: SourceRow) => Value {
+     const dot = field.indexOf('.');
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index a5a73e3..798a33d 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -6,6 +6,7 @@ import type {
+   OutputDef,
+   ParseOptions,
+   Diagnostic,
++  DistinctSource,
+   ExpandBlock,
+   FieldDef,
+   FileSource,
+@@ -139,6 +140,16 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+     const name = str(item.name);
+     if (!name) return sink.error(p, 'sorgente senza "name"');
+     const type = str(item.type)?.toLowerCase();
++    if (type === 'distinct') {
++      const by = strList(item.by ?? item.group_by);
++      const from = str(item.source) ?? str(item.from) ?? '';
++      if (!from) sink.error(p, `distinct "${name}": serve "source", la sorgente da cui prendere le righe`);
++      if (!by.length) sink.error(p, `distinct "${name}": serve "by", l'elenco delle colonne della chiave`);
++      const d: DistinctSource = { kind: 'distinct', name, source: from, by };
++      if (item.fields !== undefined) d.fields = readFields(item.fields, [...p, 'fields'], sink);
++      out.push(d);
++      return;
++    }
+     if (type === 'join') {
+       const on = asList(item.on);
+       const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
+@@ -160,7 +171,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       return;
+     }
+     if (!type || !INPUT_TYPES.includes(type as InputType)) {
+-      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join'].join(', ')})`);
++      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct'].join(', ')})`);
+     }
+     const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
+     if (type === 'csv') {
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index eb8ba57..6b7314a 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -62,7 +62,19 @@ export interface JoinSource {
+   fields?: FieldDef[];
+ }
+ 
+-export type Source = FileSource | JoinSource;
++/** Righe distinte di un'altra sorgente per le colonne `by`: un nuovo namespace con una riga per chiave. */
++export interface DistinctSource {
++  kind: 'distinct';
++  name: string;
++  /** Sorgente da cui leggere (input o join). */
++  source: string;
++  /** Colonne della chiave: `campo` o `namespace.campo`; diventano le colonne della nuova sorgente. */
++  by: string[];
++  /** Campi calcolati sulle righe distinte: src.<nome>.<campo>. */
++  fields?: FieldDef[];
++}
++
++export type Source = FileSource | JoinSource | DistinctSource;
+ 
+ export interface TargetDef {
+   name: string;
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index d4da319..c0a06f6 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -25,7 +25,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
+   const s = sources.find((x) => x.name === name);
+   if (!s || seen.has(name)) return [];
+   seen.add(name);
+-  if (s.kind === 'file') return [s.name];
++  if (s.kind === 'file' || s.kind === 'distinct') return [s.name];
+   return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
+ }
+ 
+@@ -170,6 +170,21 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+           sink.error(p, `join "${s.name}": ${both.map((n) => `"${n}"`).join(', ')} compare sia a sinistra (${s.left}) sia a destra (${s.right}); una sorgente può entrare una sola volta in una catena di join`);
+       }
+     }
++    if (s.kind === 'distinct') {
++      if (s.source && !names.has(s.source))
++        sink.error([...p, 'source'], spec.sources.some((x) => x.name === s.source) ? `"${s.source}" deve essere dichiarata prima` : `sorgente "${s.source}" inesistente`);
++      const inner = namespacesOf(s.source, spec.sources);
++      const cols = new Set<string>();
++      s.by.forEach((b, j) => {
++        const dot = b.indexOf('.');
++        const ns = dot > 0 ? b.slice(0, dot) : undefined;
++        const col = dot > 0 ? b.slice(dot + 1) : b;
++        if (ns && names.has(s.source) && !inner.includes(ns)) sink.error([...p, 'by', j], `"${ns}" non fa parte di ${s.source} (${inner.join(', ')})`);
++        if (cols.has(col)) sink.error([...p, 'by', j], `colonna "${col}" ripetuta in by`);
++        cols.add(col);
++      });
++      known.set(s.name, { cols, from: 'nelle colonne by', strict: true });
++    }
+     names.add(s.name);
+     if (s.fields?.length) {
+       // Campi calcolati: ognuno vede le colonne della sorgente e i campi calcolati prima di lui.
+-- 
+2.43.0
+

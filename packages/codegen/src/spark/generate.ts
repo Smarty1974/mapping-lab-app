@@ -446,7 +446,16 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
   c.line('Result res = new Result();');
   for (const s of spec.sources) {
     if (s.kind === 'file') c.line(`Dataset<Row> ${v(s.name)} = S.prefix(inputs.get(${jstr(s.name)}), ${jstr(s.name)});`);
-    else {
+    else if (s.kind === 'distinct') {
+      const N = namespacesOf(s.source, spec.sources);
+      const sel = s.by.map((b) => {
+        const dot = b.indexOf('.');
+        const col = dot > 0 ? b.slice(dot + 1) : b;
+        const from = dot > 0 ? `col(${jstr(`${b.slice(0, dot)}__${col}`)})` : `S.pick(${v(s.source)}, ${list(N)}, ${jstr(col)})`;
+        return `${from}.as(${jstr(`${s.name}__${col}`)})`;
+      });
+      c.line(`Dataset<Row> ${v(s.name)} = ${v(s.source)}.select(${sel.join(', ')}).dropDuplicates();`);
+    } else {
       const L = namespacesOf(s.left, spec.sources);
       const R = namespacesOf(s.right, spec.sources);
       const k = (df: string, side: string[], f: string) => {

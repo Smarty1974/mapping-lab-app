@@ -25,7 +25,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
   const s = sources.find((x) => x.name === name);
   if (!s || seen.has(name)) return [];
   seen.add(name);
-  if (s.kind === 'file') return [s.name];
+  if (s.kind === 'file' || s.kind === 'distinct') return [s.name];
   return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
 }
 
@@ -163,6 +163,27 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
         if (ref && !names.has(ref))
           sink.error([...p, side], spec.sources.some((x) => x.name === ref) ? `"${ref}" deve essere dichiarata prima della join` : `sorgente "${ref}" inesistente`);
       }
+      if (names.has(s.left) && names.has(s.right)) {
+        const L = namespacesOf(s.left, spec.sources);
+        const both = namespacesOf(s.right, spec.sources).filter((n) => L.includes(n));
+        if (both.length)
+          sink.error(p, `join "${s.name}": ${both.map((n) => `"${n}"`).join(', ')} compare sia a sinistra (${s.left}) sia a destra (${s.right}); una sorgente può entrare una sola volta in una catena di join`);
+      }
+    }
+    if (s.kind === 'distinct') {
+      if (s.source && !names.has(s.source))
+        sink.error([...p, 'source'], spec.sources.some((x) => x.name === s.source) ? `"${s.source}" deve essere dichiarata prima` : `sorgente "${s.source}" inesistente`);
+      const inner = namespacesOf(s.source, spec.sources);
+      const cols = new Set<string>();
+      s.by.forEach((b, j) => {
+        const dot = b.indexOf('.');
+        const ns = dot > 0 ? b.slice(0, dot) : undefined;
+        const col = dot > 0 ? b.slice(dot + 1) : b;
+        if (ns && names.has(s.source) && !inner.includes(ns)) sink.error([...p, 'by', j], `"${ns}" non fa parte di ${s.source} (${inner.join(', ')})`);
+        if (cols.has(col)) sink.error([...p, 'by', j], `colonna "${col}" ripetuta in by`);
+        cols.add(col);
+      });
+      known.set(s.name, { cols, from: 'nelle colonne by', strict: true });
     }
     names.add(s.name);
     if (s.fields?.length) {

@@ -388,4 +388,56 @@ mapping:
     expect(msgs('k: sum(src.a.id)')).toContain('aggregato');
     expect(msgs('k: map(src.ab.altro)')).toContain('colonna "altro"');
   });
+
+  it('distinct: una riga per chiave, nuovo namespace utilizzabile nelle join', () => {
+    const spec = `key: t
+version: 1
+sources:
+  input:
+    - name: deroghe
+      type: csv
+    - name: listino
+      type: csv
+    - name: rapporti
+      type: distinct
+      source: deroghe
+      by: [abi, rapporto]
+      fields:
+        societa: condition(src.rapporti.abi = "01025", "01", "99")
+    - name: rl
+      type: join
+      left: rapporti
+      right: listino
+      how: inner
+      on:
+        - left: societa
+          right: societa
+    - name: completo
+      type: join
+      left: rl
+      right: deroghe
+      how: left
+      on:
+        - left: rapporti.rapporto
+          right: rapporto
+        - left: cond
+          right: cond
+targets:
+  - schema: x@1
+mapping:
+  - target: x
+    source: completo
+    fields:
+      rapporto: map(src.rapporti.rapporto)
+      cond: map(src.listino.cond)
+      valore: coalesce(src.deroghe.v, src.listino.std)
+`;
+    const r = runSpec(spec, {
+      deroghe: 'abi,rapporto,cond,v\n01025,R1,A,9\n01025,R1,B,8\n01025,R2,A,7\n',
+      listino: 'societa,cond,std\n01,A,1\n01,B,2\n01,C,3\n',
+    });
+    expect(r.status).toBe('ACCEPTED');
+    const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rapporto}${x.values.cond}=${x.values.valore}`);
+    expect(rows).toEqual(['R1A=9', 'R1B=8', 'R1C=3', 'R2A=7', 'R2B=2', 'R2C=3']);
+  });
 });

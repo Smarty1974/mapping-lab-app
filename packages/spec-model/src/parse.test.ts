@@ -86,4 +86,24 @@ describe('espressioni', () => {
     expect(parseSpec(base('utf-8', 'fixed')).diagnostics.some((d) => d.severity === 'error' && d.message.includes('record: lines'))).toBe(true);
     expect(parseSpec(base('ebcdic', 'fixed')).diagnostics.some((d) => d.severity === 'error' && d.message.includes('latin1'))).toBe(true);
   });
+
+  it('join: la stessa sorgente non può stare su entrambi i lati', () => {
+    const y = `key: t
+sources:
+  input:
+    - { name: a, type: csv }
+    - { name: b, type: csv }
+    - { name: ab, type: join, left: a, right: b, on: [{ left: id, right: id }] }
+    - { name: aba, type: join, left: ab, right: a, on: [{ left: id, right: id }] }
+targets:
+  - schema: x@1
+mapping:
+  - target: x
+    source: aba
+    fields:
+      id: map(src.a.id)
+`;
+    const msgs = parseSpec(y).diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).join(' | ');
+    expect(msgs).toContain('una sola volta');
+  });
 });

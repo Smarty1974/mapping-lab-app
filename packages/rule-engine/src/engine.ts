@@ -8,6 +8,7 @@ import {
   printExpr,
   walkExpr,
   type Expr,
+  type DistinctSource,
   type FieldDef,
   type FileSource,
   type JoinSource,
@@ -126,6 +127,7 @@ class Run {
   execute(): void {
     for (const s of this.spec.sources) {
       if (s.kind === 'file') this.loadSource(s);
+      else if (s.kind === 'distinct') this.distinct(s);
       else this.join(s);
     }
     for (const t of this.spec.targets) this.result.targets.push(this.runTarget(t));
@@ -187,7 +189,7 @@ class Run {
           const h = s.host!;
           const dec = decodeDataset(fromBase64(content), layout, h);
           table = { columns: dec.columns, rows: dec.rows, warnings: dec.warnings };
-          st.notes.push(`dataset host: ${dec.records} record da ${dec.recordLength} byte, ${h.encoding}, record ${h.record === 'fixed' ? 'fissi' : 'variabili (RDW)'}, COMP-1/2 ${h.float === 'ibm' ? 'IBM (HFP)' : 'IEEE'}`);
+          st.notes.push(`dataset host: ${dec.records} record da ${dec.recordLength} byte, ${h.encoding}, ${h.record === 'fixed' ? 'record fissi' : h.record === 'lines' ? 'un record per riga (file di testo)' : 'record variabili (RDW)'}, COMP-1/2 ${h.float === 'ibm' ? 'IBM (HFP)' : 'IEEE'}`);
           if (dec.errors.length)
             this.mark(st, 'warning', `${plural(dec.errors.length, 'campo non decodificabile', 'campi non decodificabili')} (valore null): ${dec.errors.slice(0, 3).map((e) => `record ${e.row} ${e.column}: ${e.message}`).join('; ')}${dec.errors.length > 3 ? '…' : ''}`);
         } else if (format === 'json') {
@@ -247,6 +249,38 @@ class Run {
       st.notes.push(`campo calcolato ${ns}.${f.name} = ${f.expr}`);
       if (errors) this.mark(st, 'warning', `${ns}.${f.name}: ${plural(errors, 'riga', 'righe')} con errore (valore null), es. ${first}`);
     }
+  }
+
+  /** Righe distinte di una sorgente per le colonne `by` (tiene la prima di ogni chiave). */
+  private distinct(d: DistinctSource) {
+    this.step('join', `Distinct ${d.name} = ${d.source} per [${d.by.join(', ')}]`, (st) => {
+      const S = this.sources.get(d.source);
+      if (!S) throw new EvalError(`sorgente ${d.source} non disponibile`);
+      const getters = d.by.map((b) => this.joinField(S, b, d.source));
+      const cols = d.by.map((b) => (b.includes('.') ? b.slice(b.indexOf('.') + 1) : b));
+      this.columns[d.name] = new Set(cols);
+      const seen = new Map<string, SourceRow>();
+      let dup = 0;
+      for (const r of S.rows) {
+        const vs = getters.map((g) => g(r));
+        const k = vs.map(keyOf).join('\u0001');
+        const prev = seen.get(k);
+        if (prev) {
+          dup++;
+          prev.origin.length < 20 && prev.origin.push(...r.origin.slice(0, 1));
+          continue;
+        }
+        seen.set(k, { ns: { [d.name]: Object.fromEntries(cols.map((c, i) => [c, vs[i] ?? null])) }, origin: [...r.origin] });
+      }
+      const rows = [...seen.values()];
+      if (d.fields?.length) this.derive(d.name, d.fields, [d.name], rows, st);
+      this.sources.set(d.name, { namespaces: [d.name], rows });
+      st.rowsIn = S.rows.length;
+      st.rowsOut = rows.length;
+      st.notes.unshift(`${plural(S.rows.length, 'riga', 'righe')} di ${d.source} → ${plural(rows.length, 'chiave distinta', 'chiavi distinte')}${dup ? ` (${dup} ripetute)` : ''}`);
+      const all = [...this.columns[d.name]!];
+      st.snapshot = this.snapshot(`distinct:${d.name}`, d.name, all, rows.map((r, i) => ({ id: `${d.name}#${i + 1}`, values: { ...r.ns[d.name]! } })));
+    });
   }
 
   /** Risolve il campo di una condizione di join: `campo` o `namespace.campo`. */
@@ -818,7 +852,7 @@ class Run {
           traces.get(r.id)?.history.push({ phase: 'encode', text: `non scritta nel dataset host: ${e.messages.join('; ')}` });
         }
         st.rowsOut = enc.records;
-        st.notes.push(`${enc.records} record da ${layout.recordLength} byte (${enc.bytes.length} byte), ${o.host!.encoding}, record ${o.host!.record === 'fixed' ? 'fissi' : 'variabili (RDW)'}`);
+        st.notes.push(`${enc.records} record da ${layout.recordLength} byte (${enc.bytes.length} byte), ${o.host!.encoding}, ${o.host!.record === 'fixed' ? 'record fissi' : o.host!.record === 'lines' ? 'un record per riga (file di testo)' : 'record variabili (RDW)'}`);
         out.warnings.forEach((w) => this.mark(st, 'warning', w));
         if (enc.errors.length) {
           this.mark(st, 'error', `${plural(enc.errors.length, 'riga non scritta', 'righe non scritte')}: ${enc.errors.slice(0, 3).map((e) => `${rows[e.row]!.id}: ${e.messages[0]}`).join('; ')}`);
