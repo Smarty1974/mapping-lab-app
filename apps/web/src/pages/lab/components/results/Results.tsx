@@ -15,6 +15,8 @@ export interface ResultsProps {
   running: boolean;
   stale: boolean;
   error: string | null;
+  /** Elenco dei passi a sinistra nella vista Pipeline (si può nascondere). */
+  showSteps?: boolean;
 }
 
 const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
@@ -24,7 +26,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> 
   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
 };
 
-export function Results({ result, running, stale, error }: ResultsProps) {
+export function Results({ result, running, stale, error, showSteps = true }: ResultsProps) {
   const [tab, setTab] = useState<Tab>('pipeline');
   const [targetName, setTargetName] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function Results({ result, running, stale, error }: ResultsProps) {
       </div>
 
       <div className={styles.content}>
-        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} />}
+        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} showSteps={showSteps} />}
         {tab === 'data' && target && <DataView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
         {tab === 'rejected' && target && <RejectedView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
         {tab === 'reconcile' && target && <ReconcileView target={target} />}
@@ -127,6 +129,7 @@ function PipelineView({
   onStep,
   selectedRow,
   onRow,
+  showSteps,
 }: {
   result: RunResult;
   target?: TargetResult;
@@ -134,14 +137,15 @@ function PipelineView({
   onStep(id: string): void;
   selectedRow: string | null;
   onRow(id: string | null): void;
+  showSteps: boolean;
 }) {
   const step = result.steps.find((s) => s.id === stepId);
   const snap = step?.snapshot ? result.snapshots[step.snapshot] : undefined;
   const kept = useMemo(() => new Set(step?.groups?.map((g) => g.kept) ?? []), [step]);
   const traceable = step && target && step.target === target.name;
   return (
-    <div className={styles.pipeline}>
-      <ol className={styles.steps}>
+    <div className={`${styles.pipeline} ${showSteps ? '' : styles.pipelineNoSteps}`}>
+      <ol className={styles.steps} hidden={!showSteps}>
         {result.steps.map((s) => (
           <li key={s.id}>
             <button type="button" className={`${styles.step} ${s.id === stepId ? styles.stepActive : ''}`} data-status={s.status} onClick={() => onStep(s.id)}>

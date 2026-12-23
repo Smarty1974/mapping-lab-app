@@ -538,6 +538,10 @@ e conta per la policy.
   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
 - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
+- **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
+  ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
+  Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;
+  in alto lo schermo intero del browser e il ripristino della disposizione. La disposizione resta tra le visite.
 - **Regole salvate** («Regole», «Salva», ⌘S/Ctrl+S): ogni regola si salva con YAML, copybook usati, scenari e
   dataset di prova. **Nel browser** (IndexedDB: solo su quel computer) o **sul server** (cartella `DATA_DIR`
   del microservizio: condivise, con le ultime 10 versioni di ognuna). Si aprono, duplicano, eliminano ed

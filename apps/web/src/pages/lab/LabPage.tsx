@@ -12,6 +12,9 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
 import { browserStore, serverStore } from './hooks/ruleStore';
 import { Toolbar } from './components/toolbar/Toolbar';
 import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
+import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
+import { Splitter } from './components/layout/Splitter';
+import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
 import { useLab } from './hooks/useLab';
 import { appendToSection, insertField, insertText, insertValidation, type InsertResult } from './yaml/insert';
 import styles from './LabPage.module.css';
@@ -38,25 +41,14 @@ export function LabPage() {
         setRules('save');
       });
   };
-  const [palette, setPalette] = useState(() => {
-    try {
-      return localStorage.getItem('mapping-lab:palette') !== 'off';
-    } catch {
-      return true;
-    }
-  });
+  const layout = useLayout();
+  const L = layout.layout;
+  const palette = L.palette;
   const [notice, setNotice] = useState<string | null>(null);
   // Testo aggiornato anche fra inserimenti consecutivi nello stesso evento («mappa tutte le colonne»).
   const yamlRef = useRef(lab.yaml);
   yamlRef.current = lab.yaml;
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('mapping-lab:palette', palette ? 'on' : 'off');
-    } catch {
-      // nessuna persistenza: pazienza
-    }
-  }, [palette]);
 
   useEffect(() => {
     if (!notice) return;
@@ -120,6 +112,14 @@ export function LabPage() {
         e.preventDefault();
         if (!errors) void lab.run();
       }
+      // Alt + 1/2/3: regola, dati, risultati a tutto schermo (di nuovo per tornare); Esc ripristina.
+      if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-3]$/.test(e.code)) {
+        e.preventDefault();
+        const pane = ({ Digit1: 'editor', Digit2: 'inputs', Digit3: 'results' } as Record<string, Pane>)[e.code];
+        if (pane) layout.toggleFocus(pane);
+        else layout.exitFocus();
+      }
+      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !library && !help) layout.exitFocus();
       // Ctrl/Cmd + S salva la regola con scenari e dataset.
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
         e.preventDefault();
@@ -129,7 +129,7 @@ export function LabPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errors, lab, rules]);
+  }, [errors, lab, rules, codegen, library, help, L.focus, layout]);
 
   const exportYaml = () => {
     const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
@@ -137,6 +137,23 @@ export function LabPage() {
     Object.assign(document.createElement('a'), { href: url, download: name }).click();
     URL.revokeObjectURL(url);
   };
+
+  const f = L.focus;
+  const rightCollapsed = L.collapsed.inputs && L.collapsed.results;
+  const show = {
+    editor: f ? f === 'editor' : !L.collapsed.editor,
+    right: f ? f !== 'editor' : !rightCollapsed,
+    inputs: f ? f === 'inputs' : !L.collapsed.inputs,
+    results: f ? f === 'results' : !L.collapsed.results,
+  };
+  const columns = f
+    ? '1fr'
+    : [
+        L.collapsed.editor ? '36px' : rightCollapsed ? 'minmax(0, 1fr)' : `minmax(0, ${L.editorWidth}%)`,
+        ...(show.editor && show.right ? ['1px'] : []),
+        rightCollapsed ? '36px' : 'minmax(0, 1fr)',
+      ].join(' ');
+  const rows = f ? '1fr' : L.collapsed.inputs ? 'auto minmax(0, 1fr)' : L.collapsed.results ? 'minmax(0, 1fr) auto' : `minmax(0, ${L.inputsHeight}%) 1px minmax(0, 1fr)`;
 
   return (
     <div className={styles.page}>
@@ -160,9 +177,12 @@ export function LabPage() {
         dirty={lab.dirty}
         onRules={() => setRules('list')}
         onSave={quickSave}
+        onResetLayout={layout.reset}
+        layoutChanged={JSON.stringify({ ...L, palette: 0, steps: 0 }) !== JSON.stringify({ ...DEFAULT_LAYOUT, palette: 0, steps: 0 })}
       />
-      <main className={styles.workspace}>
-        <section className={styles.editorPane} aria-label="Regola">
+      <main className={styles.workspace} style={{ gridTemplateColumns: columns }} data-focus={f ?? undefined}>
+        {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
+        <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
           <div className={styles.paneHeader}>
             <h2>Regola YAML</h2>
             <span className={styles.badges}>
@@ -170,8 +190,8 @@ export function LabPage() {
               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
             </span>
-            <button type="button" className={styles.linkish} onClick={() => setPalette((v) => !v)} aria-pressed={palette} title="Blocchi, campi e funzioni da trascinare nell'editor">
-              Palette
+            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
+              <IconSidebar /> Palette
             </button>
             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
@@ -179,6 +199,7 @@ export function LabPage() {
             <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
               Funzioni
             </button>
+            <PaneControls pane="editor" layout={layout} />
           </div>
           {help && <FunctionHelp onClose={() => setHelp(false)} />}
           <div className={styles.editorRow}>
@@ -219,8 +240,20 @@ export function LabPage() {
             </ul>
           )}
         </section>
-        <section className={styles.rightPane}>
-          <div className={styles.inputsPane} aria-label="Dati di prova">
+        {show.editor && show.right && <Splitter orientation="vertical" value={L.editorWidth} initial={DEFAULT_LAYOUT.editorWidth} label="Larghezza della regola" onChange={layout.setEditorWidth} />}
+        {!f && rightCollapsed && (
+          <div className={styles.rightStrip}>
+            <CollapsedBar pane="inputs" layout={layout} vertical />
+            <CollapsedBar pane="results" layout={layout} vertical />
+          </div>
+        )}
+        <section className={styles.rightPane} hidden={!show.right} style={{ gridTemplateRows: rows }}>
+          {!f && L.collapsed.inputs && <CollapsedBar pane="inputs" layout={layout} />}
+          <div className={styles.inputsPane} aria-label="Dati di prova" hidden={!show.inputs}>
+            <div className={styles.paneHeaderSlim}>
+              <h2>Dati di prova</h2>
+              <PaneControls pane="inputs" layout={layout} />
+            </div>
             <ScenarioBar
               scenarios={lab.scenarios}
               active={lab.active}
@@ -237,9 +270,18 @@ export function LabPage() {
             />
             <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
           </div>
-          <div className={styles.resultsPane} aria-label="Risultati">
-            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} />
+          {show.inputs && show.results && <Splitter orientation="horizontal" value={L.inputsHeight} initial={DEFAULT_LAYOUT.inputsHeight} label="Altezza dei dati di prova" onChange={layout.setInputsHeight} />}
+          <div className={styles.resultsPane} aria-label="Risultati" hidden={!show.results}>
+            <div className={styles.paneHeaderSlim}>
+              <h2>Risultati</h2>
+              <button type="button" className={styles.linkish} onClick={layout.toggleSteps} aria-pressed={L.steps} title={L.steps ? 'Nascondi l’elenco dei passi della pipeline' : 'Mostra l’elenco dei passi della pipeline'}>
+                <IconSidebar /> Passi
+              </button>
+              <PaneControls pane="results" layout={layout} />
+            </div>
+            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} showSteps={L.steps} />
           </div>
+          {!f && L.collapsed.results && <CollapsedBar pane="results" layout={layout} />}
         </section>
       </main>
       {codegen && (

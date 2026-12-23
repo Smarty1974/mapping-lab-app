@@ -1,0 +1,970 @@
+From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 10:22:16 +0100
+Subject: [PATCH] feat(web): sezioni ridimensionabili, riducibili e a tutto
+ schermo; barre laterali nascondibili
+
+---
+ README.md                                     |   4 +
+ apps/web/src/pages/lab/LabPage.module.css     | 101 ++++++++++++-
+ apps/web/src/pages/lab/LabPage.tsx            |  88 ++++++++---
+ .../lab/components/layout/Layout.module.css   | 143 ++++++++++++++++++
+ .../lab/components/layout/PaneControls.tsx    |  82 ++++++++++
+ .../pages/lab/components/layout/Splitter.tsx  |  74 +++++++++
+ .../lab/components/results/Results.module.css |   8 +
+ .../pages/lab/components/results/Results.tsx  |  12 +-
+ .../lab/components/toolbar/Toolbar.module.css |  22 +++
+ .../pages/lab/components/toolbar/Toolbar.tsx  |  32 ++++
+ apps/web/src/pages/lab/hooks/useLayout.ts     | 106 +++++++++++++
+ 11 files changed, 637 insertions(+), 35 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/layout/Layout.module.css
+ create mode 100644 apps/web/src/pages/lab/components/layout/PaneControls.tsx
+ create mode 100644 apps/web/src/pages/lab/components/layout/Splitter.tsx
+ create mode 100644 apps/web/src/pages/lab/hooks/useLayout.ts
+
+diff --git a/README.md b/README.md
+index 5857c0d..615cc02 100644
+--- a/README.md
++++ b/README.md
+@@ -538,6 +538,10 @@ e conta per la policy.
+   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
+ - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
+   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
++- **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
++  ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
++  Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;
++  in alto lo schermo intero del browser e il ripristino della disposizione. La disposizione resta tra le visite.
+ - **Regole salvate** («Regole», «Salva», ⌘S/Ctrl+S): ogni regola si salva con YAML, copybook usati, scenari e
+   dataset di prova. **Nel browser** (IndexedDB: solo su quel computer) o **sul server** (cartella `DATA_DIR`
+   del microservizio: condivise, con le ultime 10 versioni di ognuna). Si aprono, duplicano, eliminano ed
+diff --git a/apps/web/src/pages/lab/LabPage.module.css b/apps/web/src/pages/lab/LabPage.module.css
+index a92d092..475f6f1 100644
+--- a/apps/web/src/pages/lab/LabPage.module.css
++++ b/apps/web/src/pages/lab/LabPage.module.css
+@@ -11,7 +11,49 @@
+   flex: 1;
+   min-height: 0;
+   display: grid;
+-  grid-template-columns: minmax(460px, 46%) minmax(0, 1fr);
++  grid-template-columns: minmax(0, 46%) 1px minmax(0, 1fr);
++}
++
++.workspace [hidden] {
++  display: none !important;
++}
++
++.rightStrip {
++  display: flex;
++  flex-direction: column;
++  min-height: 0;
++  border-left: 1px solid var(--color-border);
++}
++
++.rightStrip > * {
++  flex: 1;
++}
++
++.rightStrip > * + * {
++  border-top: 1px solid var(--color-border);
++}
++
++.paneHeaderSlim {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  min-height: 34px;
++  padding: 3px 8px 3px 12px;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--color-elevated);
++}
++
++.paneHeaderSlim h2 {
++  flex: 1;
++  font-size: 0.75rem;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++  color: var(--color-muted);
++}
++
++.paneHeaderSlim .linkish {
++  padding: 2px 8px;
++  font-size: 0.75rem;
+ }
+ 
+ .editorPane {
+@@ -20,7 +62,6 @@
+   flex-direction: column;
+   min-width: 0;
+   min-height: 0;
+-  border-right: 1px solid var(--color-border);
+   background: var(--color-elevated);
+ }
+ 
+@@ -34,6 +75,16 @@
+   background: var(--color-elevated);
+ }
+ 
++.paneHeader {
++  flex-wrap: wrap;
++  row-gap: 4px;
++}
++
++.paneHeader h2,
++.paneHeaderSlim h2 {
++  white-space: nowrap;
++}
++
+ .paneHeader h2 {
+   font-size: 0.75rem;
+   text-transform: uppercase;
+@@ -44,7 +95,7 @@
+ .badges {
+   display: inline-flex;
+   gap: 6px;
+-  flex: 1;
++  flex: 1 0 auto;
+ }
+ 
+ .badgeError,
+@@ -133,7 +184,7 @@
+ 
+ .rightPane {
+   display: grid;
+-  grid-template-rows: minmax(220px, 44%) minmax(0, 1fr);
++  grid-template-rows: minmax(0, 44%) 1px minmax(0, 1fr);
+   min-width: 0;
+   min-height: 0;
+ }
+@@ -142,7 +193,6 @@
+   display: flex;
+   flex-direction: column;
+   min-height: 0;
+-  border-bottom: 1px solid var(--color-border);
+ }
+ 
+ .inputsPane > :last-child {
+@@ -151,27 +201,62 @@
+ }
+ 
+ .resultsPane {
++  display: flex;
++  flex-direction: column;
+   min-height: 0;
+   background: var(--color-bg);
+ }
+ 
++.resultsPane > :last-child {
++  flex: 1;
++  min-height: 0;
++}
++
++.linkish {
++  display: inline-flex;
++  align-items: center;
++  gap: 5px;
++}
++
++.linkish[aria-pressed='false'] {
++  color: var(--color-muted);
++}
++
+ @media (max-width: 960px) {
+   .page {
+     height: auto;
+   }
+ 
+   .workspace {
+-    grid-template-columns: 1fr;
++    grid-template-columns: 1fr !important;
++  }
++
++  .workspace > [role='separator'],
++  .rightPane > [role='separator'] {
++    display: none;
+   }
+ 
+   .editorPane {
+     height: 70vh;
+-    border-right: 0;
+     border-bottom: 1px solid var(--color-border);
+   }
+ 
+   .rightPane {
+-    grid-template-rows: 260px 80vh;
++    grid-template-rows: auto auto !important;
++  }
++
++  .inputsPane {
++    height: 50vh;
++  }
++
++  .resultsPane {
++    height: 80vh;
++  }
++
++  .workspace[data-focus] .editorPane,
++  .workspace[data-focus] .inputsPane,
++  .workspace[data-focus] .resultsPane {
++    height: calc(100vh - 56px);
+   }
+ }
+ 
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index 4a39c58..5c4d605 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -12,6 +12,9 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
+ import { browserStore, serverStore } from './hooks/ruleStore';
+ import { Toolbar } from './components/toolbar/Toolbar';
+ import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
++import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
++import { Splitter } from './components/layout/Splitter';
++import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
+ import { useLab } from './hooks/useLab';
+ import { appendToSection, insertField, insertText, insertValidation, type InsertResult } from './yaml/insert';
+ import styles from './LabPage.module.css';
+@@ -38,25 +41,14 @@ export function LabPage() {
+         setRules('save');
+       });
+   };
+-  const [palette, setPalette] = useState(() => {
+-    try {
+-      return localStorage.getItem('mapping-lab:palette') !== 'off';
+-    } catch {
+-      return true;
+-    }
+-  });
++  const layout = useLayout();
++  const L = layout.layout;
++  const palette = L.palette;
+   const [notice, setNotice] = useState<string | null>(null);
+   // Testo aggiornato anche fra inserimenti consecutivi nello stesso evento («mappa tutte le colonne»).
+   const yamlRef = useRef(lab.yaml);
+   yamlRef.current = lab.yaml;
+ 
+-  useEffect(() => {
+-    try {
+-      localStorage.setItem('mapping-lab:palette', palette ? 'on' : 'off');
+-    } catch {
+-      // nessuna persistenza: pazienza
+-    }
+-  }, [palette]);
+ 
+   useEffect(() => {
+     if (!notice) return;
+@@ -120,6 +112,14 @@ export function LabPage() {
+         e.preventDefault();
+         if (!errors) void lab.run();
+       }
++      // Alt + 1/2/3: regola, dati, risultati a tutto schermo (di nuovo per tornare); Esc ripristina.
++      if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-3]$/.test(e.code)) {
++        e.preventDefault();
++        const pane = ({ Digit1: 'editor', Digit2: 'inputs', Digit3: 'results' } as Record<string, Pane>)[e.code];
++        if (pane) layout.toggleFocus(pane);
++        else layout.exitFocus();
++      }
++      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !library && !help) layout.exitFocus();
+       // Ctrl/Cmd + S salva la regola con scenari e dataset.
+       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
+         e.preventDefault();
+@@ -129,7 +129,7 @@ export function LabPage() {
+     window.addEventListener('keydown', onKey);
+     return () => window.removeEventListener('keydown', onKey);
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [errors, lab, rules]);
++  }, [errors, lab, rules, codegen, library, help, L.focus, layout]);
+ 
+   const exportYaml = () => {
+     const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
+@@ -138,6 +138,23 @@ export function LabPage() {
+     URL.revokeObjectURL(url);
+   };
+ 
++  const f = L.focus;
++  const rightCollapsed = L.collapsed.inputs && L.collapsed.results;
++  const show = {
++    editor: f ? f === 'editor' : !L.collapsed.editor,
++    right: f ? f !== 'editor' : !rightCollapsed,
++    inputs: f ? f === 'inputs' : !L.collapsed.inputs,
++    results: f ? f === 'results' : !L.collapsed.results,
++  };
++  const columns = f
++    ? '1fr'
++    : [
++        L.collapsed.editor ? '36px' : rightCollapsed ? 'minmax(0, 1fr)' : `minmax(0, ${L.editorWidth}%)`,
++        ...(show.editor && show.right ? ['1px'] : []),
++        rightCollapsed ? '36px' : 'minmax(0, 1fr)',
++      ].join(' ');
++  const rows = f ? '1fr' : L.collapsed.inputs ? 'auto minmax(0, 1fr)' : L.collapsed.results ? 'minmax(0, 1fr) auto' : `minmax(0, ${L.inputsHeight}%) 1px minmax(0, 1fr)`;
++
+   return (
+     <div className={styles.page}>
+       <Toolbar
+@@ -160,9 +177,12 @@ export function LabPage() {
+         dirty={lab.dirty}
+         onRules={() => setRules('list')}
+         onSave={quickSave}
++        onResetLayout={layout.reset}
++        layoutChanged={JSON.stringify({ ...L, palette: 0, steps: 0 }) !== JSON.stringify({ ...DEFAULT_LAYOUT, palette: 0, steps: 0 })}
+       />
+-      <main className={styles.workspace}>
+-        <section className={styles.editorPane} aria-label="Regola">
++      <main className={styles.workspace} style={{ gridTemplateColumns: columns }} data-focus={f ?? undefined}>
++        {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
++        <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
+           <div className={styles.paneHeader}>
+             <h2>Regola YAML</h2>
+             <span className={styles.badges}>
+@@ -170,8 +190,8 @@ export function LabPage() {
+               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
+               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
+             </span>
+-            <button type="button" className={styles.linkish} onClick={() => setPalette((v) => !v)} aria-pressed={palette} title="Blocchi, campi e funzioni da trascinare nell'editor">
+-              Palette
++            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
++              <IconSidebar /> Palette
+             </button>
+             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
+               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
+@@ -179,6 +199,7 @@ export function LabPage() {
+             <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+               Funzioni
+             </button>
++            <PaneControls pane="editor" layout={layout} />
+           </div>
+           {help && <FunctionHelp onClose={() => setHelp(false)} />}
+           <div className={styles.editorRow}>
+@@ -219,8 +240,20 @@ export function LabPage() {
+             </ul>
+           )}
+         </section>
+-        <section className={styles.rightPane}>
+-          <div className={styles.inputsPane} aria-label="Dati di prova">
++        {show.editor && show.right && <Splitter orientation="vertical" value={L.editorWidth} initial={DEFAULT_LAYOUT.editorWidth} label="Larghezza della regola" onChange={layout.setEditorWidth} />}
++        {!f && rightCollapsed && (
++          <div className={styles.rightStrip}>
++            <CollapsedBar pane="inputs" layout={layout} vertical />
++            <CollapsedBar pane="results" layout={layout} vertical />
++          </div>
++        )}
++        <section className={styles.rightPane} hidden={!show.right} style={{ gridTemplateRows: rows }}>
++          {!f && L.collapsed.inputs && <CollapsedBar pane="inputs" layout={layout} />}
++          <div className={styles.inputsPane} aria-label="Dati di prova" hidden={!show.inputs}>
++            <div className={styles.paneHeaderSlim}>
++              <h2>Dati di prova</h2>
++              <PaneControls pane="inputs" layout={layout} />
++            </div>
+             <ScenarioBar
+               scenarios={lab.scenarios}
+               active={lab.active}
+@@ -237,9 +270,18 @@ export function LabPage() {
+             />
+             <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
+           </div>
+-          <div className={styles.resultsPane} aria-label="Risultati">
+-            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} />
++          {show.inputs && show.results && <Splitter orientation="horizontal" value={L.inputsHeight} initial={DEFAULT_LAYOUT.inputsHeight} label="Altezza dei dati di prova" onChange={layout.setInputsHeight} />}
++          <div className={styles.resultsPane} aria-label="Risultati" hidden={!show.results}>
++            <div className={styles.paneHeaderSlim}>
++              <h2>Risultati</h2>
++              <button type="button" className={styles.linkish} onClick={layout.toggleSteps} aria-pressed={L.steps} title={L.steps ? 'Nascondi l’elenco dei passi della pipeline' : 'Mostra l’elenco dei passi della pipeline'}>
++                <IconSidebar /> Passi
++              </button>
++              <PaneControls pane="results" layout={layout} />
++            </div>
++            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} showSteps={L.steps} />
+           </div>
++          {!f && L.collapsed.results && <CollapsedBar pane="results" layout={layout} />}
+         </section>
+       </main>
+       {codegen && (
+diff --git a/apps/web/src/pages/lab/components/layout/Layout.module.css b/apps/web/src/pages/lab/components/layout/Layout.module.css
+new file mode 100644
+index 0000000..c431cf4
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/Layout.module.css
+@@ -0,0 +1,143 @@
++.controls {
++  display: inline-flex;
++  gap: 2px;
++  margin-left: auto;
++  flex: 0 0 auto;
++}
++
++.ctrl {
++  display: inline-grid;
++  place-items: center;
++  width: 26px;
++  height: 26px;
++  padding: 0;
++  border: 1px solid transparent;
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.ctrl:hover:not(:disabled) {
++  background: var(--slate-100);
++  border-color: var(--color-border);
++  color: var(--color-text);
++}
++
++.ctrl:disabled {
++  opacity: 0.35;
++  cursor: default;
++}
++
++.ctrl[aria-pressed='true'] {
++  color: var(--color-primary-text);
++}
++
++.ctrl:focus-visible,
++.bar:focus-visible,
++.barVertical:focus-visible,
++.splitterCol:focus-visible,
++.splitterRow:focus-visible {
++  outline: 2px solid var(--color-primary, #2563eb);
++  outline-offset: -2px;
++}
++
++/* sezione ridotta */
++.bar,
++.barVertical {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  width: 100%;
++  padding: 0 12px;
++  font: inherit;
++  font-size: 0.75rem;
++  font-weight: 600;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++  border: 0;
++  background: var(--color-elevated);
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.bar {
++  height: 32px;
++  border-bottom: 1px solid var(--color-border);
++}
++
++.barVertical {
++  flex-direction: column;
++  border-right: 1px solid var(--color-border);
++  justify-content: flex-start;
++  height: 100%;
++  padding: 10px 0;
++}
++
++.barVertical span {
++  writing-mode: vertical-rl;
++}
++
++.bar:hover,
++.barVertical:hover {
++  color: var(--color-text);
++  background: var(--slate-100);
++}
++
++/* separatori */
++.splitterCol,
++.splitterRow {
++  position: relative;
++  z-index: 2;
++  background: var(--color-border);
++  touch-action: none;
++}
++
++.splitterCol {
++  width: 1px;
++  cursor: col-resize;
++}
++
++.splitterRow {
++  height: 1px;
++  cursor: row-resize;
++}
++
++/* area di presa più larga della linea */
++.splitterCol::after,
++.splitterRow::after {
++  content: '';
++  position: absolute;
++  inset: 0;
++}
++
++.splitterCol::after {
++  left: -4px;
++  right: -4px;
++}
++
++.splitterRow::after {
++  top: -4px;
++  bottom: -4px;
++}
++
++.splitterCol:hover,
++.splitterRow:hover {
++  background: var(--color-primary, #2563eb);
++}
++
++.resizing {
++  user-select: none;
++}
++
++.resizing * {
++  cursor: inherit !important;
++}
++
++.resizingCol {
++  cursor: col-resize;
++}
++
++.resizingRow {
++  cursor: row-resize;
++}
+diff --git a/apps/web/src/pages/lab/components/layout/PaneControls.tsx b/apps/web/src/pages/lab/components/layout/PaneControls.tsx
+new file mode 100644
+index 0000000..ac6cdec
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/PaneControls.tsx
+@@ -0,0 +1,82 @@
++import { PANE_LABEL, type LayoutApi, type Pane } from '../../hooks/useLayout';
++import styles from './Layout.module.css';
++
++const SHORTCUT: Record<Pane, string> = { editor: '1', inputs: '2', results: '3' };
++
++/** Pulsanti di una sezione: riduci a una barra / riapri, tutto schermo / ripristina. */
++export function PaneControls({ pane, layout }: { pane: Pane; layout: LayoutApi }) {
++  const { focus, collapsed } = layout.layout;
++  const focused = focus === pane;
++  const label = PANE_LABEL[pane];
++  const lastOpen = !collapsed[pane] && layout.openCount === 1;
++  return (
++    <span className={styles.controls}>
++      {!focused && (
++        <button
++          type="button"
++          className={styles.ctrl}
++          onClick={() => layout.toggleCollapse(pane)}
++          disabled={lastOpen}
++          aria-pressed={collapsed[pane]}
++          title={collapsed[pane] ? `Riapri ${label}` : lastOpen ? 'È l’ultima sezione aperta' : `Riduci ${label} a una barra`}
++          aria-label={collapsed[pane] ? `Riapri ${label}` : `Riduci ${label}`}
++        >
++          {collapsed[pane] ? <IconExpand /> : <IconCollapse />}
++        </button>
++      )}
++      <button
++        type="button"
++        className={styles.ctrl}
++        onClick={() => layout.toggleFocus(pane)}
++        aria-pressed={focused}
++        title={focused ? `Ripristina la vista (Esc)` : `${label} a tutto schermo (Alt+${SHORTCUT[pane]})`}
++        aria-label={focused ? 'Ripristina la vista' : `${label} a tutto schermo`}
++      >
++        {focused ? <IconRestore /> : <IconMaximize />}
++      </button>
++    </span>
++  );
++}
++
++/** Barra di una sezione ridotta: un clic la riapre. */
++export function CollapsedBar({ pane, layout, vertical }: { pane: Pane; layout: LayoutApi; vertical?: boolean }) {
++  return (
++    <button
++      type="button"
++      className={vertical ? styles.barVertical : styles.bar}
++      onClick={() => layout.toggleCollapse(pane)}
++      title={`Riapri ${PANE_LABEL[pane]}`}
++    >
++      <IconExpand />
++      <span>{PANE_LABEL[pane]}</span>
++    </button>
++  );
++}
++
++const svg = { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
++const IconMaximize = () => (
++  <svg {...svg}>
++    <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
++  </svg>
++);
++const IconRestore = () => (
++  <svg {...svg}>
++    <path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" />
++  </svg>
++);
++const IconCollapse = () => (
++  <svg {...svg}>
++    <path d="M3 8h10" />
++  </svg>
++);
++const IconExpand = () => (
++  <svg {...svg}>
++    <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
++  </svg>
++);
++export const IconSidebar = ({ side = 'left' }: { side?: 'left' | 'right' }) => (
++  <svg {...svg}>
++    <rect x="2" y="2.5" width="12" height="11" rx="2" />
++    <path d={side === 'left' ? 'M6 2.5v11' : 'M10 2.5v11'} />
++  </svg>
++);
+diff --git a/apps/web/src/pages/lab/components/layout/Splitter.tsx b/apps/web/src/pages/lab/components/layout/Splitter.tsx
+new file mode 100644
+index 0000000..57026e9
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/Splitter.tsx
+@@ -0,0 +1,74 @@
++import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
++import styles from './Layout.module.css';
++
++/**
++ * Separatore trascinabile fra due sezioni. `value` è la dimensione della prima sezione in % del contenitore
++ * (il genitore del separatore). Frecce per spostarlo da tastiera, doppio clic per tornare a `initial`.
++ */
++export function Splitter({
++  orientation,
++  value,
++  initial,
++  label,
++  onChange,
++}: {
++  /** vertical: separa due colonne (si trascina in orizzontale); horizontal: separa due righe. */
++  orientation: 'vertical' | 'horizontal';
++  value: number;
++  initial: number;
++  label: string;
++  onChange(v: number): void;
++}) {
++  const ref = useRef<HTMLDivElement>(null);
++  const vertical = orientation === 'vertical';
++
++  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
++    const parent = ref.current?.parentElement;
++    if (!parent || e.button !== 0) return;
++    e.preventDefault();
++    const box = parent.getBoundingClientRect();
++    const move = (ev: globalThis.PointerEvent) => {
++      const v = vertical ? ((ev.clientX - box.left) / box.width) * 100 : ((ev.clientY - box.top) / box.height) * 100;
++      onChange(Math.round(v * 10) / 10);
++    };
++    const up = () => {
++      window.removeEventListener('pointermove', move);
++      window.removeEventListener('pointerup', up);
++      document.body.classList.remove(styles.resizing!, vertical ? styles.resizingCol! : styles.resizingRow!);
++    };
++    document.body.classList.add(styles.resizing!, vertical ? styles.resizingCol! : styles.resizingRow!);
++    window.addEventListener('pointermove', move);
++    window.addEventListener('pointerup', up);
++  };
++
++  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
++    const step = e.shiftKey ? 10 : 2;
++    const less = vertical ? 'ArrowLeft' : 'ArrowUp';
++    const more = vertical ? 'ArrowRight' : 'ArrowDown';
++    if (e.key === less) onChange(value - step);
++    else if (e.key === more) onChange(value + step);
++    else if (e.key === 'Home') onChange(0);
++    else if (e.key === 'End') onChange(100);
++    else if (e.key === 'Enter') onChange(initial);
++    else return;
++    e.preventDefault();
++  };
++
++  return (
++    <div
++      ref={ref}
++      role="separator"
++      tabIndex={0}
++      aria-orientation={orientation}
++      aria-label={label}
++      aria-valuenow={Math.round(value)}
++      aria-valuemin={0}
++      aria-valuemax={100}
++      title={`${label}: trascina per ridimensionare, doppio clic per ripristinare`}
++      className={vertical ? styles.splitterCol : styles.splitterRow}
++      onPointerDown={onPointerDown}
++      onDoubleClick={() => onChange(initial)}
++      onKeyDown={onKeyDown}
++    />
++  );
++}
+diff --git a/apps/web/src/pages/lab/components/results/Results.module.css b/apps/web/src/pages/lab/components/results/Results.module.css
+index f3a17b0..d4f5fef 100644
+--- a/apps/web/src/pages/lab/components/results/Results.module.css
++++ b/apps/web/src/pages/lab/components/results/Results.module.css
+@@ -171,6 +171,14 @@
+   height: 100%;
+ }
+ 
++.pipelineNoSteps {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.steps[hidden] {
++  display: none;
++}
++
+ .steps {
+   margin: 0;
+   padding: 8px;
+diff --git a/apps/web/src/pages/lab/components/results/Results.tsx b/apps/web/src/pages/lab/components/results/Results.tsx
+index 7f488d5..15141b9 100644
+--- a/apps/web/src/pages/lab/components/results/Results.tsx
++++ b/apps/web/src/pages/lab/components/results/Results.tsx
+@@ -15,6 +15,8 @@ export interface ResultsProps {
+   running: boolean;
+   stale: boolean;
+   error: string | null;
++  /** Elenco dei passi a sinistra nella vista Pipeline (si può nascondere). */
++  showSteps?: boolean;
+ }
+ 
+ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
+@@ -24,7 +26,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }>
+   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
+ };
+ 
+-export function Results({ result, running, stale, error }: ResultsProps) {
++export function Results({ result, running, stale, error, showSteps = true }: ResultsProps) {
+   const [tab, setTab] = useState<Tab>('pipeline');
+   const [targetName, setTargetName] = useState<string | null>(null);
+   const [selectedRow, setSelectedRow] = useState<string | null>(null);
+@@ -98,7 +100,7 @@ export function Results({ result, running, stale, error }: ResultsProps) {
+       </div>
+ 
+       <div className={styles.content}>
+-        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} />}
++        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} showSteps={showSteps} />}
+         {tab === 'data' && target && <DataView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'rejected' && target && <RejectedView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'reconcile' && target && <ReconcileView target={target} />}
+@@ -127,6 +129,7 @@ function PipelineView({
+   onStep,
+   selectedRow,
+   onRow,
++  showSteps,
+ }: {
+   result: RunResult;
+   target?: TargetResult;
+@@ -134,14 +137,15 @@ function PipelineView({
+   onStep(id: string): void;
+   selectedRow: string | null;
+   onRow(id: string | null): void;
++  showSteps: boolean;
+ }) {
+   const step = result.steps.find((s) => s.id === stepId);
+   const snap = step?.snapshot ? result.snapshots[step.snapshot] : undefined;
+   const kept = useMemo(() => new Set(step?.groups?.map((g) => g.kept) ?? []), [step]);
+   const traceable = step && target && step.target === target.name;
+   return (
+-    <div className={styles.pipeline}>
+-      <ol className={styles.steps}>
++    <div className={`${styles.pipeline} ${showSteps ? '' : styles.pipelineNoSteps}`}>
++      <ol className={styles.steps} hidden={!showSteps}>
+         {result.steps.map((s) => (
+           <li key={s.id}>
+             <button type="button" className={`${styles.step} ${s.id === stepId ? styles.stepActive : ''}`} data-status={s.status} onClick={() => onStep(s.id)}>
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+index 62eafb4..0317efc 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+@@ -184,3 +184,25 @@
+   color: var(--color-primary-text);
+   font-weight: 600;
+ }
++
++.iconButton {
++  display: inline-grid;
++  place-items: center;
++  width: 32px;
++  height: 32px;
++  padding: 0;
++  border: 1px solid var(--color-border);
++  border-radius: 8px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.iconButton:hover {
++  color: var(--color-text);
++  background: var(--slate-100);
++}
++
++.iconButton[aria-pressed='true'] {
++  color: var(--color-primary-text);
++}
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+index 7db4587..135578f 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+@@ -19,6 +19,9 @@ export interface ToolbarProps {
+   onImport(text: string): void;
+   onExport(): void;
+   onCodegen(): void;
++  /** Riporta sezioni e dimensioni alla disposizione iniziale. */
++  onResetLayout?(): void;
++  layoutChanged?: boolean;
+   /** Regola salvata aperta (nome e dove) e modifiche non salvate. */
+   ruleName?: string;
+   ruleWhere?: 'browser' | 'server';
+@@ -173,8 +176,37 @@ export function Toolbar(p: ToolbarProps) {
+         <button type="button" className={`${styles.button} ${styles.primary}`} onClick={p.onRun} disabled={!p.canRun || p.running} title="Ctrl+Invio">
+           {p.running ? 'Esecuzione…' : '▶ Esegui'}
+         </button>
++        {p.onResetLayout && p.layoutChanged && (
++          <button type="button" className={styles.iconButton} onClick={p.onResetLayout} title="Ripristina la disposizione delle sezioni" aria-label="Ripristina la disposizione delle sezioni">
++            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
++              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
++              <path d="M7 2.5v11M7 8h7.5" />
++            </svg>
++          </button>
++        )}
++        <FullscreenButton className={styles.iconButton} />
+         <ThemeToggle value={theme} onChange={setTheme} />
+       </div>
+     </header>
+   );
+ }
++
++/** Schermo intero del browser (come F11), per avere più spazio per le sezioni. */
++function FullscreenButton({ className }: { className?: string }) {
++  const [on, setOn] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
++  useEffect(() => {
++    const sync = () => setOn(!!document.fullscreenElement);
++    document.addEventListener('fullscreenchange', sync);
++    return () => document.removeEventListener('fullscreenchange', sync);
++  }, []);
++  if (typeof document === 'undefined' || !document.fullscreenEnabled) return null;
++  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
++  const label = on ? 'Esci dallo schermo intero' : 'Schermo intero';
++  return (
++    <button type="button" className={className} onClick={toggle} aria-pressed={on} title={label} aria-label={label}>
++      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
++        {on ? <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" /> : <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />}
++      </svg>
++    </button>
++  );
++}
+diff --git a/apps/web/src/pages/lab/hooks/useLayout.ts b/apps/web/src/pages/lab/hooks/useLayout.ts
+new file mode 100644
+index 0000000..ba88a6d
+--- /dev/null
++++ b/apps/web/src/pages/lab/hooks/useLayout.ts
+@@ -0,0 +1,106 @@
++import { useCallback, useEffect, useState } from 'react';
++
++/** Le tre sezioni del laboratorio. */
++export type Pane = 'editor' | 'inputs' | 'results';
++
++export const PANE_LABEL: Record<Pane, string> = {
++  editor: 'Regola YAML',
++  inputs: 'Dati di prova',
++  results: 'Risultati',
++};
++
++export interface Layout {
++  /** Larghezza della colonna della regola, in % della finestra. */
++  editorWidth: number;
++  /** Altezza dei dati di prova, in % della colonna di destra. */
++  inputsHeight: number;
++  /** Sezioni ridotte a una barra. */
++  collapsed: Record<Pane, boolean>;
++  /** Sezione a tutto schermo (le altre nascoste). */
++  focus: Pane | null;
++  /** Barre laterali: palette dell'editor, elenco dei passi nei risultati. */
++  palette: boolean;
++  steps: boolean;
++}
++
++const KEY = 'mapping-lab:layout';
++export const DEFAULT_LAYOUT: Layout = {
++  editorWidth: 46,
++  inputsHeight: 44,
++  collapsed: { editor: false, inputs: false, results: false },
++  focus: null,
++  palette: true,
++  steps: true,
++};
++
++const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
++
++function load(): Layout {
++  try {
++    const raw = localStorage.getItem(KEY);
++    const old = localStorage.getItem('mapping-lab:palette');
++    const saved = raw ? (JSON.parse(raw) as Partial<Layout>) : {};
++    return {
++      ...DEFAULT_LAYOUT,
++      ...saved,
++      collapsed: { ...DEFAULT_LAYOUT.collapsed, ...saved.collapsed },
++      ...(raw ? {} : old === 'off' ? { palette: false } : {}),
++    };
++  } catch {
++    return DEFAULT_LAYOUT;
++  }
++}
++
++/** Disposizione del laboratorio: dimensioni, sezioni ridotte o a tutto schermo, barre laterali. Resta tra le visite. */
++export function useLayout() {
++  const [layout, setLayout] = useState<Layout>(load);
++
++  useEffect(() => {
++    try {
++      localStorage.setItem(KEY, JSON.stringify(layout));
++    } catch {
++      // nessuna persistenza: pazienza
++    }
++  }, [layout]);
++
++  const visible = (l: Layout, p: Pane) => (l.focus ? l.focus === p : !l.collapsed[p]);
++
++  const toggleCollapse = useCallback((p: Pane) => {
++    setLayout((l) => {
++      const collapsed = { ...l.collapsed, [p]: !l.collapsed[p] };
++      // almeno una sezione resta aperta
++      if (Object.values(collapsed).every(Boolean)) return l;
++      return { ...l, focus: null, collapsed };
++    });
++  }, []);
++
++  const toggleFocus = useCallback((p: Pane) => {
++    setLayout((l) => (l.focus === p ? { ...l, focus: null } : { ...l, focus: p, collapsed: { ...l.collapsed, [p]: false } }));
++  }, []);
++
++  const exitFocus = useCallback(() => setLayout((l) => (l.focus ? { ...l, focus: null } : l)), []);
++
++  const reset = useCallback(() => setLayout((l) => ({ ...DEFAULT_LAYOUT, palette: l.palette, steps: l.steps })), []);
++
++  const setEditorWidth = useCallback((v: number) => setLayout((l) => ({ ...l, editorWidth: clamp(v, 18, 82) })), []);
++  const setInputsHeight = useCallback((v: number) => setLayout((l) => ({ ...l, inputsHeight: clamp(v, 12, 88) })), []);
++  const togglePalette = useCallback(() => setLayout((l) => ({ ...l, palette: !l.palette })), []);
++  const toggleSteps = useCallback(() => setLayout((l) => ({ ...l, steps: !l.steps })), []);
++
++  return {
++    layout,
++    isVisible: (p: Pane) => visible(layout, p),
++    /** Quante sezioni sono aperte: l'ultima non si può ridurre. */
++    openCount: (['editor', 'inputs', 'results'] as Pane[]).filter((p) => !layout.collapsed[p]).length,
++    toggleCollapse,
++    toggleFocus,
++    exitFocus,
++    reset,
++    setEditorWidth,
++    setInputsHeight,
++    togglePalette,
++    toggleSteps,
++  };
++}
++
++export type LayoutApi = ReturnType<typeof useLayout>;
+-- 
+2.43.0
+

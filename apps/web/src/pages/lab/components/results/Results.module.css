@@ -171,6 +171,14 @@
   height: 100%;
 }
 
+.pipelineNoSteps {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.steps[hidden] {
+  display: none;
+}
+
 .steps {
   margin: 0;
   padding: 8px;

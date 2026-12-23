@@ -19,6 +19,9 @@ export interface ToolbarProps {
   onImport(text: string): void;
   onExport(): void;
   onCodegen(): void;
+  /** Riporta sezioni e dimensioni alla disposizione iniziale. */
+  onResetLayout?(): void;
+  layoutChanged?: boolean;
   /** Regola salvata aperta (nome e dove) e modifiche non salvate. */
   ruleName?: string;
   ruleWhere?: 'browser' | 'server';
@@ -173,8 +176,37 @@ export function Toolbar(p: ToolbarProps) {
         <button type="button" className={`${styles.button} ${styles.primary}`} onClick={p.onRun} disabled={!p.canRun || p.running} title="Ctrl+Invio">
           {p.running ? 'Esecuzione…' : '▶ Esegui'}
         </button>
+        {p.onResetLayout && p.layoutChanged && (
+          <button type="button" className={styles.iconButton} onClick={p.onResetLayout} title="Ripristina la disposizione delle sezioni" aria-label="Ripristina la disposizione delle sezioni">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+              <path d="M7 2.5v11M7 8h7.5" />
+            </svg>
+          </button>
+        )}
+        <FullscreenButton className={styles.iconButton} />
         <ThemeToggle value={theme} onChange={setTheme} />
       </div>
     </header>
+  );
+}
+
+/** Schermo intero del browser (come F11), per avere più spazio per le sezioni. */
+function FullscreenButton({ className }: { className?: string }) {
+  const [on, setOn] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  if (typeof document === 'undefined' || !document.fullscreenEnabled) return null;
+  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  const label = on ? 'Esci dallo schermo intero' : 'Schermo intero';
+  return (
+    <button type="button" className={className} onClick={toggle} aria-pressed={on} title={label} aria-label={label}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {on ? <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" /> : <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />}
+      </svg>
+    </button>
   );
 }
