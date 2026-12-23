@@ -144,7 +144,7 @@ export function createApp(config: AppConfig = defaultConfig()) {
         case 'GET /health/ready':
           return send(res, 200, { status: 'UP', version: config.version });
         case 'GET /api/v1/info':
-          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'], rules: !!rules });
+          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark', 'spark-sql'], rules: !!rules });
         case 'GET /api/v1/functions':
           return send(res, 200, Object.entries(FUNCTIONS).map(([name, f]) => ({ name, kind: f.kind, signature: f.signature, doc: f.doc })));
         case 'POST /api/v1/validate': {
@@ -162,7 +162,7 @@ export function createApp(config: AppConfig = defaultConfig()) {
         }
         case 'POST /api/v1/generate': {
           const target = (url.searchParams.get('target') ?? 'quarkus') as CodegenTarget;
-          if (target !== 'quarkus' && target !== 'spark') throw new HttpError(400, 'target deve essere quarkus o spark');
+          if (target !== 'quarkus' && target !== 'spark' && target !== 'spark-sql') throw new HttpError(400, 'target deve essere quarkus, spark o spark-sql');
           const body = await readRequest(req, config);
           const asData = (inputs: Record<string, InputPayload>): Record<string, InputData> =>
             Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === 'string' ? v : { content: v.content, format: v.format ?? 'csv' }]));

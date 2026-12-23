@@ -49,7 +49,7 @@ export function generateSpark(spec: Spec, opts: CodegenOptions = {}): CodegenRes
   return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
 }
 
-function pom(groupId: string, artifactId: string, spec: Spec, spark: string, java: number, mainClass: string) {
+export function pom(groupId: string, artifactId: string, spec: Spec, spark: string, java: number, mainClass: string, scala = '2.13') {
   const hasHost = false; // i dataset host si leggono con il codec Java del progetto (Host.java)
   void spec;
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -64,7 +64,7 @@ function pom(groupId: string, artifactId: string, spec: Spec, spark: string, jav
     <maven.compiler.release>${java}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spark.version>${spark}</spark.version>
-    <scala.binary.version>2.13</scala.binary.version>
+    <scala.binary.version>${scala}</scala.binary.version>
     <junit.version>5.13.4</junit.version>
   </properties>
 
@@ -127,7 +127,7 @@ ${
 `;
 }
 
-function sparkHelpers(pkg: string) {
+export function sparkHelpers(pkg: string) {
   return String.raw`package __PKG__.spark;
 
 import static org.apache.spark.sql.functions.*;
@@ -675,7 +675,16 @@ function datasetAgg(_spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: s
   return `S.value(${ds}, ${sparkAgg(call.name, isRows ? null : toSpark(arg, ctx), null).c})`;
 }
 
-function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], hl: ReturnType<typeof hostLayouts>) {
+export function jobTest(
+  spec: Spec,
+  pkg: string,
+  name: string,
+  scenarios: Scenario[],
+  hl: ReturnType<typeof hostLayouts>,
+  cls = `${name}Job`,
+  run = (inputs: string) => `${name}Job.transform(${inputs})`,
+  readFixtures = `${name}Job.readFixtures(spark, paths, seps)`,
+) {
   const files = spec.sources.filter((s) => s.kind === 'file');
   const c = new Code();
   c.line(`package ${pkg}.spark;`).line();
@@ -686,11 +695,11 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
   c.line('import org.apache.spark.sql.Dataset;').line('import org.apache.spark.sql.Row;').line('import org.apache.spark.sql.SparkSession;');
   c.line('import org.junit.jupiter.api.AfterAll;').line('import org.junit.jupiter.api.BeforeAll;').line('import org.junit.jupiter.api.Test;').line();
   c.line('/** Test di regressione: un test per ogni scenario verificato nel laboratorio (confronto senza ordine). */');
-  c.open(`class ${name}JobTest {`);
+  c.open(`class ${cls}Test {`);
   c.line('private static SparkSession spark;').line();
   c.line('@BeforeAll');
   c.open('static void start() {');
-  c.line('spark = SparkSession.builder().master("local[1]").appName("test").config("spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "1").getOrCreate();');
+  c.line('spark = SparkSession.builder().master("local[2]").appName("test").config("spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "2").getOrCreate();');
   c.close().line();
   c.line('@AfterAll');
   c.open('static void stop() {').line('spark.stop();').close().line();
@@ -712,11 +721,11 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
       c.line(`paths.put(${jstr(s.name)}, path(${jstr(`${slug}/inputs/${s.name}.${binary ? 'dat' : 'csv'}`)}));`);
       if (!binary) c.line(`seps.put(${jstr(s.name)}, ${jstr(fixtureSeparator(spec, s.name, typeof v === 'string' ? v : (v?.content ?? '')))});`);
     }
-    c.line(`${name}Job.Result r = ${name}Job.transform(${name}Job.readFixtures(spark, paths, seps));`);
+    c.line(`${cls}.Result r = ${run(readFixtures)};`);
     c.line(`assertEquals(JobTestSupport.read(${jstr(`${slug}/expected/status.txt`)}).trim(), r.status);`);
     for (const t of sc.expected.targets) {
       const tv = `t${pascal(t.name)}`;
-      c.line(`${name}Job.TargetOutput ${tv} = r.targets.get(${jstr(t.name)});`);
+      c.line(`${cls}.TargetOutput ${tv} = r.targets.get(${jstr(t.name)});`);
       c.line(`JobTestSupport.assertSameRows(${jstr(`${slug}/expected/${t.name}.csv`)}, ${tv}.data);`);
       c.line(`assertEquals(${t.rejected.length}L, ${tv}.rejectedCount, "righe scartate");`);
       t.reconcile.forEach((k, j) => c.line(`assertEquals(${k.passed}, ${tv}.checks.get(${j}).passed, ${jstr(k.check)} + " " + ${tv}.checks.get(${j}).terms);`));

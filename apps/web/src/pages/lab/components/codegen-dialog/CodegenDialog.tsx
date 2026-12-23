@@ -18,6 +18,7 @@ export interface CodegenDialogProps {
 const TARGETS: { id: CodegenTarget; title: string; text: string }[] = [
   { id: 'quarkus', title: 'Quarkus', text: 'Microservizio REST: POST /rules/<key>/run con i CSV, risposta con esito, dati, scarti e quadrature.' },
   { id: 'spark', title: 'Apache Spark', text: 'Job batch in Java sulle Column API: legge csv, parquet e dataset host (EBCDIC, COMP, COMP-3, COMP-2), scrive dati, scarti e uscite host.' },
+  { id: 'spark-sql', title: 'Spark SQL 3.5.3', text: 'La regola come script SQL di viste (funzioni native, niente UDF, cache e AQE per le prestazioni), eseguito da un job Java che legge gli input e applica la policy.' },
 ];
 
 const slug = (s: string) => s.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'regola';
@@ -35,7 +36,7 @@ export function CodegenDialog({ yaml, specKey, sources, scenarios, copybooks, on
   const [notice, setNotice] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
 
-  const defaultArtifact = `${slug(specKey)}-${target === 'spark' ? 'spark' : 'service'}`;
+  const defaultArtifact = `${slug(specKey)}-${target === 'spark' ? 'spark' : target === 'spark-sql' ? 'spark-sql' : 'service'}`;
   const pkgValid = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/.test(pkg);
   const isEmpty = (v: Scenario['inputs'][string] | undefined) => !(typeof v === 'string' ? v : v?.content)?.trim();
   const missing = scenarios.flatMap((sc) => sources.filter((s) => isEmpty(sc.inputs[s.name])).map((s) => `${s.name} (${sc.name})`));
@@ -162,7 +163,7 @@ export function CodegenDialog({ yaml, specKey, sources, scenarios, copybooks, on
           <div className={styles.result}>
             <aside className={styles.tree} aria-label="File generati">
               <p className={styles.summary}>
-                {tree.length} file · {result.target === 'spark' ? 'Spark' : 'Quarkus'}
+                {tree.length} file · {result.target === 'spark' ? 'Spark' : result.target === 'spark-sql' ? 'Spark SQL' : 'Quarkus'}
                 {result.runStatus && (
                   <>
                     {' '}

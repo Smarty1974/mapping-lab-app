@@ -87,3 +87,31 @@ describe('zip', () => {
     expect(z[end + 10]).toBe(2);
   });
 });
+
+describe('Spark SQL', () => {
+  const r = generate('spark-sql', EXAMPLE_SPEC, { packageName: 'it.banca.regole', fixtures, copybooks });
+  const base = 'src/main/java/it/banca/regole';
+  const sql = String(r.files['src/main/resources/sql/anagrafica.prodotto_cliente.sql']);
+
+  it('produce script SQL, job, test e pom per Spark 3.5.3', () => {
+    for (const f of ['pom.xml', `${base}/spark/AnagraficaProdottoClienteSqlJob.java`, `${base}/spark/S.java`, 'src/test/java/it/banca/regole/spark/AnagraficaProdottoClienteSqlJobTest.java'])
+      expect(Object.keys(r.files)).toContain(f);
+    expect(r.files['pom.xml']).toContain('<spark.version>3.5.3</spark.version>');
+    expect(r.files['pom.xml']).toContain('<scala.binary.version>2.12</scala.binary.version>');
+  });
+
+  it('usa solo SQL nativo, cache e viste per dati, scarti, conteggi e quadrature', () => {
+    expect(sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `src_cp` AS');
+    expect(sql).toContain('LEFT OUTER JOIN `src_prodotti` r');
+    expect(sql).toContain('CACHE LAZY TABLE `mb_clienti_prodotto`');
+    expect(sql).toContain('LATERAL VIEW POSEXPLODE(array(');
+    expect(sql).toContain('min_by(named_struct(');
+    expect(sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `chk_clienti_prodotto` AS');
+    expect(/\bS\.(ADD|SUB|MUL)\b/.test(sql)).toBe(false);
+    // la PIC è l'unica UDF
+    expect(sql).toContain("ml_pic(");
+    const job = String(r.files[`${base}/spark/AnagraficaProdottoClienteSqlJob.java`]);
+    expect(job).toContain('spark.udf().register("ml_pic"');
+    expect(job).toContain('conf.setIfMissing("spark.sql.adaptive.enabled", "true");');
+  });
+});

@@ -117,7 +117,7 @@ mapping-lab-app/           ← i comandi si lanciano qui
     cobol/                 copybook, EBCDIC, DISPLAY/COMP/COMP-3/COMP-1/COMP-2, PIC, aritmetica decimale esatta
     spec-model/            tipi della regola, lettura YAML, espressioni, validazione
     rule-engine/           motore di esecuzione ed evidenza
-    codegen/               generatori di progetti Quarkus e Apache Spark
+    codegen/               generatori di progetti Quarkus, Apache Spark e Spark SQL
     tsconfig/              configurazioni TypeScript condivise
 ```
 
@@ -321,13 +321,19 @@ Contratto in [`apps/api/openapi.yaml`](apps/api/openapi.yaml).
 
 Una regola verificata nel laboratorio diventa un progetto Maven con **Genera codice** (o `POST /api/v1/generate`):
 
-| | Quarkus | Apache Spark |
-|---|---|---|
-| Cosa produce | microservizio REST `POST /rules/<key>/run` | job batch `spark-submit` (Java, Column API) |
-| Esecuzione | in memoria, stessa semantica del laboratorio | distribuita: window, `row_number`, `posexplode` |
-| Input | CSV nel JSON, dataset host in base64 | csv, parquet, dataset host (`binaryRecords` / RDW) |
-| Output host | base64 nella risposta | file `.dat` per target |
-| Versioni | Quarkus 3.33 LTS, Java 21 | Spark 4.0.x, Scala 2.13, Java 21 |
+| | Quarkus | Apache Spark | Spark SQL |
+|---|---|---|---|
+| Cosa produce | microservizio REST `POST /rules/<key>/run` | job batch `spark-submit` (Java, Column API) | script SQL di viste + job Java che lo esegue |
+| Esecuzione | in memoria, stessa semantica del laboratorio | distribuita: window, `row_number`, `posexplode` | distribuita, solo funzioni native (Catalyst, codegen) |
+| Input | CSV nel JSON, dataset host in base64 | csv, parquet, dataset host (`binaryRecords` / RDW) | come Spark |
+| Output | JSON; host in base64 | CSV; host `.dat` | Parquet zstd (o CSV); host `.dat` |
+| Versioni | Quarkus 3.33 LTS, Java 21 | Spark 4.0.x, Scala 2.13, Java 21 | Spark 3.5.3, Scala 2.12, Java 17 |
+
+**Spark SQL** è pensato per le prestazioni: niente UDF (salvo le funzioni PIC), numeri in `DECIMAL` esatto con
+`TRY_CAST`/`try_*` (nessun errore anche con ANSI), join su chiavi normalizzate con broadcast e skew gestiti da AQE,
+cache `MEMORY_AND_DISK` delle viste lette più volte e del risultato di ogni mapping (dati, scarti e conteggi da un
+solo calcolo), window senza ordinamento e `reduce` con `GROUP BY` + `min_by`/`max_by` invece di `row_number`,
+quadrature in un'unica riga. Lo script (`src/main/resources/sql/<regola>.sql`) è leggibile e commentato.
 
 Con *Includi i test* la regola viene eseguita su ogni scenario di prova scelto: input e risultato
 (dati, scarti, quadrature, esito, byte del dataset host in uscita) finiscono in
