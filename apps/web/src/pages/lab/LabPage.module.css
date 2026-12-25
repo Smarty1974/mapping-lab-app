@@ -298,3 +298,40 @@
   color: #cbd5e1;
   font-weight: 400;
 }
+
+.editorRow[hidden] {
+  display: none;
+}
+
+.viewSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.viewTab {
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.viewTab[aria-selected='true'] {
+  background: var(--color-elevated);
+  color: var(--color-primary-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.viewTab:focus-visible {
+  outline: 2px solid var(--color-primary, #4f46e5);
+  outline-offset: 1px;
+}

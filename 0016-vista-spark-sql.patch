@@ -1,0 +1,632 @@
+From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 18:56:02 +0100
+Subject: [PATCH] feat(web): vista Spark SQL della regola accanto allo YAML
+
+---
+ README.md                                     |   2 +
+ apps/web/src/pages/lab/LabPage.module.css     |  37 +++
+ apps/web/src/pages/lab/LabPage.tsx            |  51 +++-
+ .../components/sql-view/SqlView.module.css    | 238 ++++++++++++++++++
+ .../pages/lab/components/sql-view/SqlView.tsx | 175 +++++++++++++
+ packages/codegen/src/index.ts                 |   2 +-
+ packages/codegen/src/sparksql/generate.ts     |  10 +-
+ 7 files changed, 504 insertions(+), 11 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+ create mode 100644 apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+
+diff --git a/README.md b/README.md
+index 8f75b4d..b10b0eb 100644
+--- a/README.md
++++ b/README.md
+@@ -570,6 +570,8 @@ e conta per la policy.
+   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
+ - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
+   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
++- **YAML / Spark SQL**: in alto a sinistra si passa dalla regola YAML allo script Spark SQL che ne viene generato,
++  aggiornato a ogni modifica (sola lettura), con indice delle viste, ricerca, copia e download del `.sql`.
+ - **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
+   ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
+   Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;
+diff --git a/apps/web/src/pages/lab/LabPage.module.css b/apps/web/src/pages/lab/LabPage.module.css
+index 475f6f1..7faf5c0 100644
+--- a/apps/web/src/pages/lab/LabPage.module.css
++++ b/apps/web/src/pages/lab/LabPage.module.css
+@@ -298,3 +298,40 @@
+   color: #cbd5e1;
+   font-weight: 400;
+ }
++
++.editorRow[hidden] {
++  display: none;
++}
++
++.viewSwitch {
++  display: inline-flex;
++  padding: 2px;
++  border: 1px solid var(--color-border);
++  border-radius: 8px;
++  background: var(--color-surface);
++}
++
++.viewTab {
++  padding: 3px 10px;
++  font: inherit;
++  font-size: 0.75rem;
++  font-weight: 600;
++  letter-spacing: 0.02em;
++  border: 0;
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++  white-space: nowrap;
++}
++
++.viewTab[aria-selected='true'] {
++  background: var(--color-elevated);
++  color: var(--color-primary-text);
++  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
++}
++
++.viewTab:focus-visible {
++  outline: 2px solid var(--color-primary, #4f46e5);
++  outline-offset: 1px;
++}
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index 5c4d605..b54069a 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -12,6 +12,7 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
+ import { browserStore, serverStore } from './hooks/ruleStore';
+ import { Toolbar } from './components/toolbar/Toolbar';
+ import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
++import { SqlView } from './components/sql-view/SqlView';
+ import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
+ import { Splitter } from './components/layout/Splitter';
+ import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
+@@ -42,6 +43,22 @@ export function LabPage() {
+       });
+   };
+   const layout = useLayout();
++  // Vista della regola: lo YAML (modificabile) o lo Spark SQL generato da esso (sola lettura)
++  const [view, setView] = useState<'yaml' | 'sql'>(() => {
++    try {
++      return localStorage.getItem('mapping-lab:editor-view') === 'sql' ? 'sql' : 'yaml';
++    } catch {
++      return 'yaml';
++    }
++  });
++  const [sqlIndex, setSqlIndex] = useState(true);
++  useEffect(() => {
++    try {
++      localStorage.setItem('mapping-lab:editor-view', view);
++    } catch {
++      // nessuna persistenza
++    }
++  }, [view]);
+   const L = layout.layout;
+   const palette = L.palette;
+   const [notice, setNotice] = useState<string | null>(null);
+@@ -184,28 +201,44 @@ export function LabPage() {
+         {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
+         <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
+           <div className={styles.paneHeader}>
+-            <h2>Regola YAML</h2>
++            <div className={styles.viewSwitch} role="tablist" aria-label="Vista della regola">
++              <button type="button" role="tab" aria-selected={view === 'yaml'} className={styles.viewTab} onClick={() => setView('yaml')} title="Regola YAML (modificabile)">
++                YAML
++              </button>
++              <button type="button" role="tab" aria-selected={view === 'sql'} className={styles.viewTab} onClick={() => setView('sql')} title="Spark SQL generato dalla regola, aggiornato a ogni modifica (sola lettura)">
++                Spark SQL
++              </button>
++            </div>
+             <span className={styles.badges}>
+               {errors > 0 && <span className={styles.badgeError}>{errors} errori</span>}
+               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
+               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
+             </span>
+-            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
+-              <IconSidebar /> Palette
+-            </button>
++            {view === 'yaml' ? (
++              <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
++                <IconSidebar /> Palette
++              </button>
++            ) : (
++              <button type="button" className={styles.linkish} onClick={() => setSqlIndex((v) => !v)} aria-pressed={sqlIndex} title={sqlIndex ? 'Nascondi l’indice delle viste' : 'Mostra l’indice delle viste dello script'}>
++                <IconSidebar /> Indice
++              </button>
++            )}
+             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
+               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
+             </button>
+-            <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+-              Funzioni
+-            </button>
++            {view === 'yaml' && (
++              <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
++                Funzioni
++              </button>
++            )}
+             <PaneControls pane="editor" layout={layout} />
+           </div>
+-          {help && <FunctionHelp onClose={() => setHelp(false)} />}
+-          <div className={styles.editorRow}>
++          {help && view === 'yaml' && <FunctionHelp onClose={() => setHelp(false)} />}
++          <div className={styles.editorRow} hidden={view !== 'yaml'}>
+             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
+             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
+           </div>
++          {view === 'sql' && <SqlView spec={errors ? null : (lab.parsed.spec ?? null)} copybooks={lab.copybooks} inputs={lab.inputs} showIndex={sqlIndex} errors={errors} />}
+           {lab.datasetNotice ? (
+             <p className={styles.notice} role="status">
+               {lab.datasetNotice.text}
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.module.css b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+new file mode 100644
+index 0000000..249d102
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+@@ -0,0 +1,238 @@
++.wrap {
++  display: flex;
++  flex-direction: column;
++  flex: 1;
++  min-height: 0;
++  background: var(--color-elevated);
++}
++
++.bar {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  padding: 6px 10px;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--color-surface);
++}
++
++.meta {
++  flex: 1;
++  min-width: 0;
++  font-size: 0.75rem;
++  color: var(--color-muted);
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++
++.updating {
++  color: var(--color-primary-text);
++}
++
++.action,
++.warnButton {
++  padding: 3px 10px;
++  font: inherit;
++  font-size: 0.75rem;
++  border: 1px solid var(--color-border);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  cursor: pointer;
++}
++
++.action:hover,
++.warnButton:hover {
++  background: var(--slate-100);
++}
++
++.warnButton {
++  border-color: var(--amber-300, #fcd34d);
++  background: var(--amber-50, #fffbeb);
++  color: var(--amber-900, #78350f);
++}
++
++.warnings {
++  margin: 0;
++  padding: 8px 12px 8px 28px;
++  max-height: 140px;
++  overflow: auto;
++  font-size: 0.75rem;
++  line-height: 1.45;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--amber-50, #fffbeb);
++  color: var(--amber-900, #78350f);
++}
++
++.body {
++  display: flex;
++  flex: 1;
++  min-height: 0;
++}
++
++.index {
++  display: flex;
++  flex-direction: column;
++  flex: 0 0 210px;
++  min-height: 0;
++  border-right: 1px solid var(--color-border);
++  background: var(--color-surface);
++}
++
++.search {
++  margin: 8px;
++  padding: 5px 8px;
++  font: inherit;
++  font-size: 0.8125rem;
++  border: 1px solid var(--color-border);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++}
++
++.index ol {
++  flex: 1;
++  margin: 0;
++  padding: 0 0 8px;
++  overflow: auto;
++  list-style: none;
++}
++
++.entry {
++  display: flex;
++  flex-direction: column;
++  gap: 1px;
++  width: 100%;
++  padding: 5px 10px 5px 12px;
++  border: 0;
++  border-left: 3px solid transparent;
++  background: transparent;
++  color: var(--color-text);
++  text-align: left;
++  cursor: pointer;
++}
++
++.entry:hover {
++  background: var(--slate-100);
++}
++
++.entryCurrent {
++  background: var(--slate-100);
++}
++
++.source {
++  border-left-color: var(--sky-500, #0ea5e9);
++}
++
++.target {
++  border-left-color: var(--green-600, #16a34a);
++}
++
++.other {
++  border-left-color: var(--violet-500, #8b5cf6);
++}
++
++.cached {
++  margin-left: 6px;
++  padding: 0 5px;
++  font-size: 0.625rem;
++  font-weight: 600;
++  border-radius: 4px;
++  background: var(--slate-100);
++  color: var(--color-muted);
++  vertical-align: 1px;
++}
++
++.entryView {
++  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
++  font-size: 0.75rem;
++  font-weight: 600;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.entryText {
++  font-size: 0.6875rem;
++  color: var(--color-muted);
++  display: -webkit-box;
++  -webkit-line-clamp: 2;
++  -webkit-box-orient: vertical;
++  overflow: hidden;
++}
++
++.code {
++  flex: 1;
++  min-width: 0;
++  overflow: auto;
++  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
++  font-size: 12.5px;
++  line-height: 19px;
++}
++
++.code pre {
++  margin: 0;
++  padding: 8px 0;
++  min-width: max-content;
++}
++
++.line {
++  display: flex;
++}
++
++.lineCurrent {
++  background: color-mix(in srgb, var(--color-primary, #4f46e5) 7%, transparent);
++}
++
++.no {
++  position: sticky;
++  left: 0;
++  flex: 0 0 52px;
++  padding-right: 10px;
++  text-align: right;
++  color: var(--slate-400);
++  background: var(--color-surface);
++  border-right: 1px solid var(--color-border);
++  user-select: none;
++}
++
++.text {
++  padding: 0 14px;
++  white-space: pre;
++  color: var(--color-text);
++}
++
++.comment {
++  color: var(--slate-400);
++  font-style: italic;
++}
++
++.string {
++  color: var(--green-700);
++}
++
++.ident {
++  color: var(--teal-700);
++}
++
++.number {
++  color: var(--orange-700);
++}
++
++.keyword {
++  color: var(--indigo-700);
++  font-weight: 600;
++}
++
++.func {
++  color: var(--violet-700);
++}
++
++.empty {
++  flex: 1;
++  display: grid;
++  place-items: center;
++  padding: 24px;
++  text-align: center;
++  color: var(--color-muted);
++}
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+new file mode 100644
+index 0000000..a03f198
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+@@ -0,0 +1,175 @@
++import { previewSparkSql, SPARK_SQL_VERSION } from '@mapping-lab/codegen';
++import type { InputData, Spec } from '@mapping-lab/spec-model';
++import { Fragment, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
++import styles from './SqlView.module.css';
++
++const KEYWORDS = new Set(
++  'select from where group by order partition over as and or not null is in case when then else end join inner left right full outer on with union all distinct create replace temporary view cache lazy table options lateral explode posexplode array cross rows between unbounded preceding following current row true false cast try_cast like rlike asc desc nulls last first'.split(' '),
++);
++const FUNCS = /^(count|count_if|sum|avg|min|max|min_by|max_by|any_value|coalesce|concat|concat_ws|substring|substr|replace|trim|lower|upper|length|instr|round|abs|named_struct|collect_set|size|lead|lag|row_number|monotonically_increasing_id|try_add|try_subtract|try_multiply|try_divide|datediff|date_add|try_to_timestamp|split|regexp_replace|greatest|least|ml_\w+)$/i;
++
++/** Colora una riga di SQL: commenti, stringhe, identificatori, parole chiave, funzioni, numeri. */
++function highlight(line: string): ReactNode[] {
++  const out: ReactNode[] = [];
++  const re = /(--.*$)|('(?:\\.|[^'\\])*')|(`(?:``|[^`])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+|.)/g;
++  let m: RegExpExecArray | null;
++  let i = 0;
++  while ((m = re.exec(line))) {
++    const [t] = m;
++    if (m[1]) out.push(<span key={i++} className={styles.comment}>{t}</span>);
++    else if (m[2]) out.push(<span key={i++} className={styles.string}>{t}</span>);
++    else if (m[3]) out.push(<span key={i++} className={styles.ident}>{t}</span>);
++    else if (m[4]) out.push(<span key={i++} className={styles.number}>{t}</span>);
++    else if (m[5]) {
++      const rest = line.slice(re.lastIndex);
++      if (KEYWORDS.has(t.toLowerCase())) out.push(<span key={i++} className={styles.keyword}>{t}</span>);
++      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push(<span key={i++} className={styles.func}>{t}</span>);
++      else out.push(<Fragment key={i++}>{t}</Fragment>);
++    } else out.push(<Fragment key={i++}>{t}</Fragment>);
++  }
++  return out;
++}
++
++interface Entry {
++  line: number;
++  view: string;
++  text: string;
++  kind: 'source' | 'target' | 'other';
++  cached?: boolean;
++}
++
++/** Indice dello script: una voce per istruzione, con il commento che la precede. */
++function index(lines: string[]): Entry[] {
++  const out: Entry[] = [];
++  lines.forEach((l, i) => {
++    const m = /^(?:CREATE OR REPLACE TEMPORARY VIEW|CACHE LAZY TABLE) `([^`]+)`/.exec(l);
++    if (!m) return;
++    const view = m[1]!;
++    if (l.startsWith('CACHE')) {
++      // la cache è un dettaglio della vista: un segno sulla sua voce, non una voce a sé
++      const v = out.find((e) => e.view === view);
++      if (v) v.cached = true;
++      return;
++    }
++    const prev = lines[i - 1] ?? '';
++    const text = prev.startsWith('-- ') ? prev.slice(3) : view;
++    const kind = view.startsWith('src_') ? 'source' : /^(tgt|rej|met|chk)_/.test(view) ? 'target' : 'other';
++    out.push({ line: prev.startsWith('-- ') ? i - 1 : i, view, text, kind });
++  });
++  return out;
++}
++
++/**
++ * Lo script Spark SQL della regola, rigenerato a ogni modifica dello YAML (in sola lettura).
++ * Le colonne degli input si prendono dai copybook e dai dati di prova dello scenario attivo.
++ */
++export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: Spec | null; copybooks: Record<string, string>; inputs: Record<string, InputData>; showIndex: boolean; errors: number }) {
++  const deferredSpec = useDeferredValue(spec);
++  const preview = useMemo(() => {
++    if (!deferredSpec) return null;
++    try {
++      return { ...previewSparkSql(deferredSpec, { copybooks, inputs }), error: null as string | null };
++    } catch (e) {
++      return { sql: '', warnings: [], error: e instanceof Error ? e.message : String(e) };
++    }
++  }, [deferredSpec, copybooks, inputs]);
++  const lines = useMemo(() => (preview?.sql ?? '').replace(/\n$/, '').split('\n'), [preview]);
++  const entries = useMemo(() => index(lines), [lines]);
++  const [filter, setFilter] = useState('');
++  const [copied, setCopied] = useState(false);
++  const [showWarnings, setShowWarnings] = useState(false);
++  const [current, setCurrent] = useState<number | null>(null);
++  const scroller = useRef<HTMLDivElement>(null);
++
++  const jump = (line: number) => {
++    setCurrent(line);
++    const el = scroller.current?.querySelector<HTMLElement>(`[data-line="${line}"]`);
++    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
++  };
++  const copy = async () => {
++    try {
++      await navigator.clipboard.writeText(preview?.sql ?? '');
++      setCopied(true);
++      setTimeout(() => setCopied(false), 1500);
++    } catch {
++      // appunti non disponibili
++    }
++  };
++  const download = () => {
++    const blob = new Blob([preview?.sql ?? ''], { type: 'application/sql' });
++    const a = document.createElement('a');
++    a.href = URL.createObjectURL(blob);
++    a.download = `${spec?.key ?? 'regola'}.sql`;
++    a.click();
++    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
++  };
++
++  if (!spec || !preview)
++    return (
++      <div className={styles.empty} role="status">
++        {errors ? `La regola ha ${errors === 1 ? 'un errore' : `${errors} errori`}: correggili nello YAML per vedere lo Spark SQL.` : 'Scrivi una regola per vedere lo Spark SQL.'}
++      </div>
++    );
++  if (preview.error) return <div className={styles.empty} role="alert">Spark SQL non generabile: {preview.error}</div>;
++
++  const f = filter.trim().toLowerCase();
++  const shown = f ? entries.filter((e) => e.text.toLowerCase().includes(f) || e.view.toLowerCase().includes(f)) : entries;
++  return (
++    <div className={styles.wrap}>
++      <div className={styles.bar}>
++        <span className={styles.meta}>
++          Spark {SPARK_SQL_VERSION} · {entries.length} viste · {lines.length} righe · sola lettura
++          {spec !== deferredSpec && <span className={styles.updating}> · aggiornamento…</span>}
++        </span>
++        {preview.warnings.length > 0 && (
++          <button type="button" className={styles.warnButton} onClick={() => setShowWarnings((v) => !v)} aria-expanded={showWarnings}>
++            {preview.warnings.length} {preview.warnings.length === 1 ? 'nota' : 'note'}
++          </button>
++        )}
++        <button type="button" className={styles.action} onClick={() => void copy()}>
++          {copied ? 'Copiato ✓' : 'Copia'}
++        </button>
++        <button type="button" className={styles.action} onClick={download}>
++          Scarica .sql
++        </button>
++      </div>
++      {showWarnings && (
++        <ul className={styles.warnings}>
++          {preview.warnings.map((w) => (
++            <li key={w}>{w.replace(/^Spark SQL: /, '')}</li>
++          ))}
++        </ul>
++      )}
++      <div className={styles.body}>
++        {showIndex && (
++          <nav className={styles.index} aria-label="Indice dello script">
++            <input className={styles.search} type="search" placeholder="Cerca una vista…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Cerca una vista" />
++            <ol>
++              {shown.map((e) => (
++                <li key={`${e.line}-${e.view}`}>
++                  <button type="button" className={`${styles.entry} ${styles[e.kind]} ${current === e.line ? styles.entryCurrent : ''}`} onClick={() => jump(e.line)} title={e.view}>
++                    <span className={styles.entryView}>
++                      {e.view}
++                      {e.cached && <span className={styles.cached} title="Tenuta in cache (MEMORY_AND_DISK): letta da più passi, calcolata una volta">cache</span>}
++                    </span>
++                    <span className={styles.entryText}>{e.text}</span>
++                  </button>
++                </li>
++              ))}
++            </ol>
++          </nav>
++        )}
++        <div className={styles.code} ref={scroller} tabIndex={0} aria-label="Script Spark SQL">
++          <pre>
++            {lines.map((l, i) => (
++              <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
++                <span className={styles.no}>{i + 1}</span>
++                <span className={styles.text}>{highlight(l)}</span>
++              </div>
++            ))}
++          </pre>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/packages/codegen/src/index.ts b/packages/codegen/src/index.ts
+index b7c075b..bed98dc 100644
+--- a/packages/codegen/src/index.ts
++++ b/packages/codegen/src/index.ts
+@@ -1,6 +1,6 @@
+ export { generateQuarkus } from './quarkus/generate';
+ export { generateSpark } from './spark/generate';
+-export { generateSparkSql, sparkSqlScript, SPARK_SQL_VERSION } from './sparksql/generate';
++export { generateSparkSql, previewSparkSql, sparkSqlScript, SPARK_SQL_VERSION } from './sparksql/generate';
+ export { generate, type CodegenTarget } from './generate';
+ export { zipFiles } from './zip';
+ export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index fb0003a..8e046a0 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -2,7 +2,7 @@ import { columnsOf } from '@mapping-lab/cobol';
+ import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
+ import { hostLayouts, layoutsJava } from '../hostgen';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+-import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles } from '../model';
++import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
+@@ -78,6 +78,14 @@ export function generateSparkSql(spec: Spec, opts: CodegenOptions = {}): Codegen
+   return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
+ }
+ 
++/** Anteprima dello script Spark SQL per il laboratorio: le colonne degli input si prendono dai dati di prova indicati. */
++export function previewSparkSql(spec: Spec, opts: { copybooks?: Record<string, string>; inputs?: Scenario['inputs'] } = {}): { sql: string; warnings: string[] } {
++  const warnings: string[] = [];
++  const scenarios: Scenario[] = opts.inputs ? [{ name: 'anteprima', inputs: opts.inputs, expected: undefined as never }] : [];
++  const { sql } = sparkSqlScript(spec, { copybooks: opts.copybooks, scenarios }, warnings);
++  return { sql, warnings: [...new Set(warnings)] };
++}
++
+ // ───────────────────────────── script SQL ─────────────────────────────
+ 
+ /** Colonne note degli input: dal copybook o dall'intestazione dei dati di prova. */
+-- 
+2.43.0
+

@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/12] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/16] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/12] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/16] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/12] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/16] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/12] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/16] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/12] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/16] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/12] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/16] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/12] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/16] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/12] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/16] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/12] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/16] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/12] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/16] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/12] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/16] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/12] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/16] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7768,6 +7768,3826 @@ index d4da319..c0a06f6 100644
      names.add(s.name);
      if (s.fields?.length) {
        // Campi calcolati: ognuno vede le colonne della sorgente e i campi calcolati prima di lui.
+-- 
+2.43.0
+
+
+From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 10:22:16 +0100
+Subject: [PATCH 13/16] feat(web): sezioni ridimensionabili, riducibili e a
+ tutto schermo; barre laterali nascondibili
+
+---
+ README.md                                     |   4 +
+ apps/web/src/pages/lab/LabPage.module.css     | 101 ++++++++++++-
+ apps/web/src/pages/lab/LabPage.tsx            |  88 ++++++++---
+ .../lab/components/layout/Layout.module.css   | 143 ++++++++++++++++++
+ .../lab/components/layout/PaneControls.tsx    |  82 ++++++++++
+ .../pages/lab/components/layout/Splitter.tsx  |  74 +++++++++
+ .../lab/components/results/Results.module.css |   8 +
+ .../pages/lab/components/results/Results.tsx  |  12 +-
+ .../lab/components/toolbar/Toolbar.module.css |  22 +++
+ .../pages/lab/components/toolbar/Toolbar.tsx  |  32 ++++
+ apps/web/src/pages/lab/hooks/useLayout.ts     | 106 +++++++++++++
+ 11 files changed, 637 insertions(+), 35 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/layout/Layout.module.css
+ create mode 100644 apps/web/src/pages/lab/components/layout/PaneControls.tsx
+ create mode 100644 apps/web/src/pages/lab/components/layout/Splitter.tsx
+ create mode 100644 apps/web/src/pages/lab/hooks/useLayout.ts
+
+diff --git a/README.md b/README.md
+index 5857c0d..615cc02 100644
+--- a/README.md
++++ b/README.md
+@@ -538,6 +538,10 @@ e conta per la policy.
+   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
+ - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
+   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
++- **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
++  ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
++  Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;
++  in alto lo schermo intero del browser e il ripristino della disposizione. La disposizione resta tra le visite.
+ - **Regole salvate** («Regole», «Salva», ⌘S/Ctrl+S): ogni regola si salva con YAML, copybook usati, scenari e
+   dataset di prova. **Nel browser** (IndexedDB: solo su quel computer) o **sul server** (cartella `DATA_DIR`
+   del microservizio: condivise, con le ultime 10 versioni di ognuna). Si aprono, duplicano, eliminano ed
+diff --git a/apps/web/src/pages/lab/LabPage.module.css b/apps/web/src/pages/lab/LabPage.module.css
+index a92d092..475f6f1 100644
+--- a/apps/web/src/pages/lab/LabPage.module.css
++++ b/apps/web/src/pages/lab/LabPage.module.css
+@@ -11,7 +11,49 @@
+   flex: 1;
+   min-height: 0;
+   display: grid;
+-  grid-template-columns: minmax(460px, 46%) minmax(0, 1fr);
++  grid-template-columns: minmax(0, 46%) 1px minmax(0, 1fr);
++}
++
++.workspace [hidden] {
++  display: none !important;
++}
++
++.rightStrip {
++  display: flex;
++  flex-direction: column;
++  min-height: 0;
++  border-left: 1px solid var(--color-border);
++}
++
++.rightStrip > * {
++  flex: 1;
++}
++
++.rightStrip > * + * {
++  border-top: 1px solid var(--color-border);
++}
++
++.paneHeaderSlim {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  min-height: 34px;
++  padding: 3px 8px 3px 12px;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--color-elevated);
++}
++
++.paneHeaderSlim h2 {
++  flex: 1;
++  font-size: 0.75rem;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++  color: var(--color-muted);
++}
++
++.paneHeaderSlim .linkish {
++  padding: 2px 8px;
++  font-size: 0.75rem;
+ }
+ 
+ .editorPane {
+@@ -20,7 +62,6 @@
+   flex-direction: column;
+   min-width: 0;
+   min-height: 0;
+-  border-right: 1px solid var(--color-border);
+   background: var(--color-elevated);
+ }
+ 
+@@ -34,6 +75,16 @@
+   background: var(--color-elevated);
+ }
+ 
++.paneHeader {
++  flex-wrap: wrap;
++  row-gap: 4px;
++}
++
++.paneHeader h2,
++.paneHeaderSlim h2 {
++  white-space: nowrap;
++}
++
+ .paneHeader h2 {
+   font-size: 0.75rem;
+   text-transform: uppercase;
+@@ -44,7 +95,7 @@
+ .badges {
+   display: inline-flex;
+   gap: 6px;
+-  flex: 1;
++  flex: 1 0 auto;
+ }
+ 
+ .badgeError,
+@@ -133,7 +184,7 @@
+ 
+ .rightPane {
+   display: grid;
+-  grid-template-rows: minmax(220px, 44%) minmax(0, 1fr);
++  grid-template-rows: minmax(0, 44%) 1px minmax(0, 1fr);
+   min-width: 0;
+   min-height: 0;
+ }
+@@ -142,7 +193,6 @@
+   display: flex;
+   flex-direction: column;
+   min-height: 0;
+-  border-bottom: 1px solid var(--color-border);
+ }
+ 
+ .inputsPane > :last-child {
+@@ -151,27 +201,62 @@
+ }
+ 
+ .resultsPane {
++  display: flex;
++  flex-direction: column;
+   min-height: 0;
+   background: var(--color-bg);
+ }
+ 
++.resultsPane > :last-child {
++  flex: 1;
++  min-height: 0;
++}
++
++.linkish {
++  display: inline-flex;
++  align-items: center;
++  gap: 5px;
++}
++
++.linkish[aria-pressed='false'] {
++  color: var(--color-muted);
++}
++
+ @media (max-width: 960px) {
+   .page {
+     height: auto;
+   }
+ 
+   .workspace {
+-    grid-template-columns: 1fr;
++    grid-template-columns: 1fr !important;
++  }
++
++  .workspace > [role='separator'],
++  .rightPane > [role='separator'] {
++    display: none;
+   }
+ 
+   .editorPane {
+     height: 70vh;
+-    border-right: 0;
+     border-bottom: 1px solid var(--color-border);
+   }
+ 
+   .rightPane {
+-    grid-template-rows: 260px 80vh;
++    grid-template-rows: auto auto !important;
++  }
++
++  .inputsPane {
++    height: 50vh;
++  }
++
++  .resultsPane {
++    height: 80vh;
++  }
++
++  .workspace[data-focus] .editorPane,
++  .workspace[data-focus] .inputsPane,
++  .workspace[data-focus] .resultsPane {
++    height: calc(100vh - 56px);
+   }
+ }
+ 
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index 4a39c58..5c4d605 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -12,6 +12,9 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
+ import { browserStore, serverStore } from './hooks/ruleStore';
+ import { Toolbar } from './components/toolbar/Toolbar';
+ import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
++import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
++import { Splitter } from './components/layout/Splitter';
++import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
+ import { useLab } from './hooks/useLab';
+ import { appendToSection, insertField, insertText, insertValidation, type InsertResult } from './yaml/insert';
+ import styles from './LabPage.module.css';
+@@ -38,25 +41,14 @@ export function LabPage() {
+         setRules('save');
+       });
+   };
+-  const [palette, setPalette] = useState(() => {
+-    try {
+-      return localStorage.getItem('mapping-lab:palette') !== 'off';
+-    } catch {
+-      return true;
+-    }
+-  });
++  const layout = useLayout();
++  const L = layout.layout;
++  const palette = L.palette;
+   const [notice, setNotice] = useState<string | null>(null);
+   // Testo aggiornato anche fra inserimenti consecutivi nello stesso evento («mappa tutte le colonne»).
+   const yamlRef = useRef(lab.yaml);
+   yamlRef.current = lab.yaml;
+ 
+-  useEffect(() => {
+-    try {
+-      localStorage.setItem('mapping-lab:palette', palette ? 'on' : 'off');
+-    } catch {
+-      // nessuna persistenza: pazienza
+-    }
+-  }, [palette]);
+ 
+   useEffect(() => {
+     if (!notice) return;
+@@ -120,6 +112,14 @@ export function LabPage() {
+         e.preventDefault();
+         if (!errors) void lab.run();
+       }
++      // Alt + 1/2/3: regola, dati, risultati a tutto schermo (di nuovo per tornare); Esc ripristina.
++      if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[0-3]$/.test(e.code)) {
++        e.preventDefault();
++        const pane = ({ Digit1: 'editor', Digit2: 'inputs', Digit3: 'results' } as Record<string, Pane>)[e.code];
++        if (pane) layout.toggleFocus(pane);
++        else layout.exitFocus();
++      }
++      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !library && !help) layout.exitFocus();
+       // Ctrl/Cmd + S salva la regola con scenari e dataset.
+       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
+         e.preventDefault();
+@@ -129,7 +129,7 @@ export function LabPage() {
+     window.addEventListener('keydown', onKey);
+     return () => window.removeEventListener('keydown', onKey);
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [errors, lab, rules]);
++  }, [errors, lab, rules, codegen, library, help, L.focus, layout]);
+ 
+   const exportYaml = () => {
+     const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
+@@ -138,6 +138,23 @@ export function LabPage() {
+     URL.revokeObjectURL(url);
+   };
+ 
++  const f = L.focus;
++  const rightCollapsed = L.collapsed.inputs && L.collapsed.results;
++  const show = {
++    editor: f ? f === 'editor' : !L.collapsed.editor,
++    right: f ? f !== 'editor' : !rightCollapsed,
++    inputs: f ? f === 'inputs' : !L.collapsed.inputs,
++    results: f ? f === 'results' : !L.collapsed.results,
++  };
++  const columns = f
++    ? '1fr'
++    : [
++        L.collapsed.editor ? '36px' : rightCollapsed ? 'minmax(0, 1fr)' : `minmax(0, ${L.editorWidth}%)`,
++        ...(show.editor && show.right ? ['1px'] : []),
++        rightCollapsed ? '36px' : 'minmax(0, 1fr)',
++      ].join(' ');
++  const rows = f ? '1fr' : L.collapsed.inputs ? 'auto minmax(0, 1fr)' : L.collapsed.results ? 'minmax(0, 1fr) auto' : `minmax(0, ${L.inputsHeight}%) 1px minmax(0, 1fr)`;
++
+   return (
+     <div className={styles.page}>
+       <Toolbar
+@@ -160,9 +177,12 @@ export function LabPage() {
+         dirty={lab.dirty}
+         onRules={() => setRules('list')}
+         onSave={quickSave}
++        onResetLayout={layout.reset}
++        layoutChanged={JSON.stringify({ ...L, palette: 0, steps: 0 }) !== JSON.stringify({ ...DEFAULT_LAYOUT, palette: 0, steps: 0 })}
+       />
+-      <main className={styles.workspace}>
+-        <section className={styles.editorPane} aria-label="Regola">
++      <main className={styles.workspace} style={{ gridTemplateColumns: columns }} data-focus={f ?? undefined}>
++        {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
++        <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
+           <div className={styles.paneHeader}>
+             <h2>Regola YAML</h2>
+             <span className={styles.badges}>
+@@ -170,8 +190,8 @@ export function LabPage() {
+               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
+               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
+             </span>
+-            <button type="button" className={styles.linkish} onClick={() => setPalette((v) => !v)} aria-pressed={palette} title="Blocchi, campi e funzioni da trascinare nell'editor">
+-              Palette
++            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
++              <IconSidebar /> Palette
+             </button>
+             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
+               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
+@@ -179,6 +199,7 @@ export function LabPage() {
+             <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+               Funzioni
+             </button>
++            <PaneControls pane="editor" layout={layout} />
+           </div>
+           {help && <FunctionHelp onClose={() => setHelp(false)} />}
+           <div className={styles.editorRow}>
+@@ -219,8 +240,20 @@ export function LabPage() {
+             </ul>
+           )}
+         </section>
+-        <section className={styles.rightPane}>
+-          <div className={styles.inputsPane} aria-label="Dati di prova">
++        {show.editor && show.right && <Splitter orientation="vertical" value={L.editorWidth} initial={DEFAULT_LAYOUT.editorWidth} label="Larghezza della regola" onChange={layout.setEditorWidth} />}
++        {!f && rightCollapsed && (
++          <div className={styles.rightStrip}>
++            <CollapsedBar pane="inputs" layout={layout} vertical />
++            <CollapsedBar pane="results" layout={layout} vertical />
++          </div>
++        )}
++        <section className={styles.rightPane} hidden={!show.right} style={{ gridTemplateRows: rows }}>
++          {!f && L.collapsed.inputs && <CollapsedBar pane="inputs" layout={layout} />}
++          <div className={styles.inputsPane} aria-label="Dati di prova" hidden={!show.inputs}>
++            <div className={styles.paneHeaderSlim}>
++              <h2>Dati di prova</h2>
++              <PaneControls pane="inputs" layout={layout} />
++            </div>
+             <ScenarioBar
+               scenarios={lab.scenarios}
+               active={lab.active}
+@@ -237,9 +270,18 @@ export function LabPage() {
+             />
+             <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
+           </div>
+-          <div className={styles.resultsPane} aria-label="Risultati">
+-            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} />
++          {show.inputs && show.results && <Splitter orientation="horizontal" value={L.inputsHeight} initial={DEFAULT_LAYOUT.inputsHeight} label="Altezza dei dati di prova" onChange={layout.setInputsHeight} />}
++          <div className={styles.resultsPane} aria-label="Risultati" hidden={!show.results}>
++            <div className={styles.paneHeaderSlim}>
++              <h2>Risultati</h2>
++              <button type="button" className={styles.linkish} onClick={layout.toggleSteps} aria-pressed={L.steps} title={L.steps ? 'Nascondi l’elenco dei passi della pipeline' : 'Mostra l’elenco dei passi della pipeline'}>
++                <IconSidebar /> Passi
++              </button>
++              <PaneControls pane="results" layout={layout} />
++            </div>
++            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} showSteps={L.steps} />
+           </div>
++          {!f && L.collapsed.results && <CollapsedBar pane="results" layout={layout} />}
+         </section>
+       </main>
+       {codegen && (
+diff --git a/apps/web/src/pages/lab/components/layout/Layout.module.css b/apps/web/src/pages/lab/components/layout/Layout.module.css
+new file mode 100644
+index 0000000..c431cf4
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/Layout.module.css
+@@ -0,0 +1,143 @@
++.controls {
++  display: inline-flex;
++  gap: 2px;
++  margin-left: auto;
++  flex: 0 0 auto;
++}
++
++.ctrl {
++  display: inline-grid;
++  place-items: center;
++  width: 26px;
++  height: 26px;
++  padding: 0;
++  border: 1px solid transparent;
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.ctrl:hover:not(:disabled) {
++  background: var(--slate-100);
++  border-color: var(--color-border);
++  color: var(--color-text);
++}
++
++.ctrl:disabled {
++  opacity: 0.35;
++  cursor: default;
++}
++
++.ctrl[aria-pressed='true'] {
++  color: var(--color-primary-text);
++}
++
++.ctrl:focus-visible,
++.bar:focus-visible,
++.barVertical:focus-visible,
++.splitterCol:focus-visible,
++.splitterRow:focus-visible {
++  outline: 2px solid var(--color-primary, #2563eb);
++  outline-offset: -2px;
++}
++
++/* sezione ridotta */
++.bar,
++.barVertical {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  width: 100%;
++  padding: 0 12px;
++  font: inherit;
++  font-size: 0.75rem;
++  font-weight: 600;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++  border: 0;
++  background: var(--color-elevated);
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.bar {
++  height: 32px;
++  border-bottom: 1px solid var(--color-border);
++}
++
++.barVertical {
++  flex-direction: column;
++  border-right: 1px solid var(--color-border);
++  justify-content: flex-start;
++  height: 100%;
++  padding: 10px 0;
++}
++
++.barVertical span {
++  writing-mode: vertical-rl;
++}
++
++.bar:hover,
++.barVertical:hover {
++  color: var(--color-text);
++  background: var(--slate-100);
++}
++
++/* separatori */
++.splitterCol,
++.splitterRow {
++  position: relative;
++  z-index: 2;
++  background: var(--color-border);
++  touch-action: none;
++}
++
++.splitterCol {
++  width: 1px;
++  cursor: col-resize;
++}
++
++.splitterRow {
++  height: 1px;
++  cursor: row-resize;
++}
++
++/* area di presa più larga della linea */
++.splitterCol::after,
++.splitterRow::after {
++  content: '';
++  position: absolute;
++  inset: 0;
++}
++
++.splitterCol::after {
++  left: -4px;
++  right: -4px;
++}
++
++.splitterRow::after {
++  top: -4px;
++  bottom: -4px;
++}
++
++.splitterCol:hover,
++.splitterRow:hover {
++  background: var(--color-primary, #2563eb);
++}
++
++.resizing {
++  user-select: none;
++}
++
++.resizing * {
++  cursor: inherit !important;
++}
++
++.resizingCol {
++  cursor: col-resize;
++}
++
++.resizingRow {
++  cursor: row-resize;
++}
+diff --git a/apps/web/src/pages/lab/components/layout/PaneControls.tsx b/apps/web/src/pages/lab/components/layout/PaneControls.tsx
+new file mode 100644
+index 0000000..ac6cdec
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/PaneControls.tsx
+@@ -0,0 +1,82 @@
++import { PANE_LABEL, type LayoutApi, type Pane } from '../../hooks/useLayout';
++import styles from './Layout.module.css';
++
++const SHORTCUT: Record<Pane, string> = { editor: '1', inputs: '2', results: '3' };
++
++/** Pulsanti di una sezione: riduci a una barra / riapri, tutto schermo / ripristina. */
++export function PaneControls({ pane, layout }: { pane: Pane; layout: LayoutApi }) {
++  const { focus, collapsed } = layout.layout;
++  const focused = focus === pane;
++  const label = PANE_LABEL[pane];
++  const lastOpen = !collapsed[pane] && layout.openCount === 1;
++  return (
++    <span className={styles.controls}>
++      {!focused && (
++        <button
++          type="button"
++          className={styles.ctrl}
++          onClick={() => layout.toggleCollapse(pane)}
++          disabled={lastOpen}
++          aria-pressed={collapsed[pane]}
++          title={collapsed[pane] ? `Riapri ${label}` : lastOpen ? 'È l’ultima sezione aperta' : `Riduci ${label} a una barra`}
++          aria-label={collapsed[pane] ? `Riapri ${label}` : `Riduci ${label}`}
++        >
++          {collapsed[pane] ? <IconExpand /> : <IconCollapse />}
++        </button>
++      )}
++      <button
++        type="button"
++        className={styles.ctrl}
++        onClick={() => layout.toggleFocus(pane)}
++        aria-pressed={focused}
++        title={focused ? `Ripristina la vista (Esc)` : `${label} a tutto schermo (Alt+${SHORTCUT[pane]})`}
++        aria-label={focused ? 'Ripristina la vista' : `${label} a tutto schermo`}
++      >
++        {focused ? <IconRestore /> : <IconMaximize />}
++      </button>
++    </span>
++  );
++}
++
++/** Barra di una sezione ridotta: un clic la riapre. */
++export function CollapsedBar({ pane, layout, vertical }: { pane: Pane; layout: LayoutApi; vertical?: boolean }) {
++  return (
++    <button
++      type="button"
++      className={vertical ? styles.barVertical : styles.bar}
++      onClick={() => layout.toggleCollapse(pane)}
++      title={`Riapri ${PANE_LABEL[pane]}`}
++    >
++      <IconExpand />
++      <span>{PANE_LABEL[pane]}</span>
++    </button>
++  );
++}
++
++const svg = { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
++const IconMaximize = () => (
++  <svg {...svg}>
++    <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
++  </svg>
++);
++const IconRestore = () => (
++  <svg {...svg}>
++    <path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" />
++  </svg>
++);
++const IconCollapse = () => (
++  <svg {...svg}>
++    <path d="M3 8h10" />
++  </svg>
++);
++const IconExpand = () => (
++  <svg {...svg}>
++    <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
++  </svg>
++);
++export const IconSidebar = ({ side = 'left' }: { side?: 'left' | 'right' }) => (
++  <svg {...svg}>
++    <rect x="2" y="2.5" width="12" height="11" rx="2" />
++    <path d={side === 'left' ? 'M6 2.5v11' : 'M10 2.5v11'} />
++  </svg>
++);
+diff --git a/apps/web/src/pages/lab/components/layout/Splitter.tsx b/apps/web/src/pages/lab/components/layout/Splitter.tsx
+new file mode 100644
+index 0000000..57026e9
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/layout/Splitter.tsx
+@@ -0,0 +1,74 @@
++import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
++import styles from './Layout.module.css';
++
++/**
++ * Separatore trascinabile fra due sezioni. `value` è la dimensione della prima sezione in % del contenitore
++ * (il genitore del separatore). Frecce per spostarlo da tastiera, doppio clic per tornare a `initial`.
++ */
++export function Splitter({
++  orientation,
++  value,
++  initial,
++  label,
++  onChange,
++}: {
++  /** vertical: separa due colonne (si trascina in orizzontale); horizontal: separa due righe. */
++  orientation: 'vertical' | 'horizontal';
++  value: number;
++  initial: number;
++  label: string;
++  onChange(v: number): void;
++}) {
++  const ref = useRef<HTMLDivElement>(null);
++  const vertical = orientation === 'vertical';
++
++  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
++    const parent = ref.current?.parentElement;
++    if (!parent || e.button !== 0) return;
++    e.preventDefault();
++    const box = parent.getBoundingClientRect();
++    const move = (ev: globalThis.PointerEvent) => {
++      const v = vertical ? ((ev.clientX - box.left) / box.width) * 100 : ((ev.clientY - box.top) / box.height) * 100;
++      onChange(Math.round(v * 10) / 10);
++    };
++    const up = () => {
++      window.removeEventListener('pointermove', move);
++      window.removeEventListener('pointerup', up);
++      document.body.classList.remove(styles.resizing!, vertical ? styles.resizingCol! : styles.resizingRow!);
++    };
++    document.body.classList.add(styles.resizing!, vertical ? styles.resizingCol! : styles.resizingRow!);
++    window.addEventListener('pointermove', move);
++    window.addEventListener('pointerup', up);
++  };
++
++  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
++    const step = e.shiftKey ? 10 : 2;
++    const less = vertical ? 'ArrowLeft' : 'ArrowUp';
++    const more = vertical ? 'ArrowRight' : 'ArrowDown';
++    if (e.key === less) onChange(value - step);
++    else if (e.key === more) onChange(value + step);
++    else if (e.key === 'Home') onChange(0);
++    else if (e.key === 'End') onChange(100);
++    else if (e.key === 'Enter') onChange(initial);
++    else return;
++    e.preventDefault();
++  };
++
++  return (
++    <div
++      ref={ref}
++      role="separator"
++      tabIndex={0}
++      aria-orientation={orientation}
++      aria-label={label}
++      aria-valuenow={Math.round(value)}
++      aria-valuemin={0}
++      aria-valuemax={100}
++      title={`${label}: trascina per ridimensionare, doppio clic per ripristinare`}
++      className={vertical ? styles.splitterCol : styles.splitterRow}
++      onPointerDown={onPointerDown}
++      onDoubleClick={() => onChange(initial)}
++      onKeyDown={onKeyDown}
++    />
++  );
++}
+diff --git a/apps/web/src/pages/lab/components/results/Results.module.css b/apps/web/src/pages/lab/components/results/Results.module.css
+index f3a17b0..d4f5fef 100644
+--- a/apps/web/src/pages/lab/components/results/Results.module.css
++++ b/apps/web/src/pages/lab/components/results/Results.module.css
+@@ -171,6 +171,14 @@
+   height: 100%;
+ }
+ 
++.pipelineNoSteps {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.steps[hidden] {
++  display: none;
++}
++
+ .steps {
+   margin: 0;
+   padding: 8px;
+diff --git a/apps/web/src/pages/lab/components/results/Results.tsx b/apps/web/src/pages/lab/components/results/Results.tsx
+index 7f488d5..15141b9 100644
+--- a/apps/web/src/pages/lab/components/results/Results.tsx
++++ b/apps/web/src/pages/lab/components/results/Results.tsx
+@@ -15,6 +15,8 @@ export interface ResultsProps {
+   running: boolean;
+   stale: boolean;
+   error: string | null;
++  /** Elenco dei passi a sinistra nella vista Pipeline (si può nascondere). */
++  showSteps?: boolean;
+ }
+ 
+ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
+@@ -24,7 +26,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }>
+   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
+ };
+ 
+-export function Results({ result, running, stale, error }: ResultsProps) {
++export function Results({ result, running, stale, error, showSteps = true }: ResultsProps) {
+   const [tab, setTab] = useState<Tab>('pipeline');
+   const [targetName, setTargetName] = useState<string | null>(null);
+   const [selectedRow, setSelectedRow] = useState<string | null>(null);
+@@ -98,7 +100,7 @@ export function Results({ result, running, stale, error }: ResultsProps) {
+       </div>
+ 
+       <div className={styles.content}>
+-        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} />}
++        {tab === 'pipeline' && <PipelineView result={result} target={target} stepId={stepId} onStep={setStepId} selectedRow={selectedRow} onRow={setSelectedRow} showSteps={showSteps} />}
+         {tab === 'data' && target && <DataView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'rejected' && target && <RejectedView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'reconcile' && target && <ReconcileView target={target} />}
+@@ -127,6 +129,7 @@ function PipelineView({
+   onStep,
+   selectedRow,
+   onRow,
++  showSteps,
+ }: {
+   result: RunResult;
+   target?: TargetResult;
+@@ -134,14 +137,15 @@ function PipelineView({
+   onStep(id: string): void;
+   selectedRow: string | null;
+   onRow(id: string | null): void;
++  showSteps: boolean;
+ }) {
+   const step = result.steps.find((s) => s.id === stepId);
+   const snap = step?.snapshot ? result.snapshots[step.snapshot] : undefined;
+   const kept = useMemo(() => new Set(step?.groups?.map((g) => g.kept) ?? []), [step]);
+   const traceable = step && target && step.target === target.name;
+   return (
+-    <div className={styles.pipeline}>
+-      <ol className={styles.steps}>
++    <div className={`${styles.pipeline} ${showSteps ? '' : styles.pipelineNoSteps}`}>
++      <ol className={styles.steps} hidden={!showSteps}>
+         {result.steps.map((s) => (
+           <li key={s.id}>
+             <button type="button" className={`${styles.step} ${s.id === stepId ? styles.stepActive : ''}`} data-status={s.status} onClick={() => onStep(s.id)}>
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+index 62eafb4..0317efc 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.module.css
+@@ -184,3 +184,25 @@
+   color: var(--color-primary-text);
+   font-weight: 600;
+ }
++
++.iconButton {
++  display: inline-grid;
++  place-items: center;
++  width: 32px;
++  height: 32px;
++  padding: 0;
++  border: 1px solid var(--color-border);
++  border-radius: 8px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++}
++
++.iconButton:hover {
++  color: var(--color-text);
++  background: var(--slate-100);
++}
++
++.iconButton[aria-pressed='true'] {
++  color: var(--color-primary-text);
++}
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+index 7db4587..135578f 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+@@ -19,6 +19,9 @@ export interface ToolbarProps {
+   onImport(text: string): void;
+   onExport(): void;
+   onCodegen(): void;
++  /** Riporta sezioni e dimensioni alla disposizione iniziale. */
++  onResetLayout?(): void;
++  layoutChanged?: boolean;
+   /** Regola salvata aperta (nome e dove) e modifiche non salvate. */
+   ruleName?: string;
+   ruleWhere?: 'browser' | 'server';
+@@ -173,8 +176,37 @@ export function Toolbar(p: ToolbarProps) {
+         <button type="button" className={`${styles.button} ${styles.primary}`} onClick={p.onRun} disabled={!p.canRun || p.running} title="Ctrl+Invio">
+           {p.running ? 'Esecuzione…' : '▶ Esegui'}
+         </button>
++        {p.onResetLayout && p.layoutChanged && (
++          <button type="button" className={styles.iconButton} onClick={p.onResetLayout} title="Ripristina la disposizione delle sezioni" aria-label="Ripristina la disposizione delle sezioni">
++            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
++              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
++              <path d="M7 2.5v11M7 8h7.5" />
++            </svg>
++          </button>
++        )}
++        <FullscreenButton className={styles.iconButton} />
+         <ThemeToggle value={theme} onChange={setTheme} />
+       </div>
+     </header>
+   );
+ }
++
++/** Schermo intero del browser (come F11), per avere più spazio per le sezioni. */
++function FullscreenButton({ className }: { className?: string }) {
++  const [on, setOn] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
++  useEffect(() => {
++    const sync = () => setOn(!!document.fullscreenElement);
++    document.addEventListener('fullscreenchange', sync);
++    return () => document.removeEventListener('fullscreenchange', sync);
++  }, []);
++  if (typeof document === 'undefined' || !document.fullscreenEnabled) return null;
++  const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
++  const label = on ? 'Esci dallo schermo intero' : 'Schermo intero';
++  return (
++    <button type="button" className={className} onClick={toggle} aria-pressed={on} title={label} aria-label={label}>
++      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
++        {on ? <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" /> : <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />}
++      </svg>
++    </button>
++  );
++}
+diff --git a/apps/web/src/pages/lab/hooks/useLayout.ts b/apps/web/src/pages/lab/hooks/useLayout.ts
+new file mode 100644
+index 0000000..ba88a6d
+--- /dev/null
++++ b/apps/web/src/pages/lab/hooks/useLayout.ts
+@@ -0,0 +1,106 @@
++import { useCallback, useEffect, useState } from 'react';
++
++/** Le tre sezioni del laboratorio. */
++export type Pane = 'editor' | 'inputs' | 'results';
++
++export const PANE_LABEL: Record<Pane, string> = {
++  editor: 'Regola YAML',
++  inputs: 'Dati di prova',
++  results: 'Risultati',
++};
++
++export interface Layout {
++  /** Larghezza della colonna della regola, in % della finestra. */
++  editorWidth: number;
++  /** Altezza dei dati di prova, in % della colonna di destra. */
++  inputsHeight: number;
++  /** Sezioni ridotte a una barra. */
++  collapsed: Record<Pane, boolean>;
++  /** Sezione a tutto schermo (le altre nascoste). */
++  focus: Pane | null;
++  /** Barre laterali: palette dell'editor, elenco dei passi nei risultati. */
++  palette: boolean;
++  steps: boolean;
++}
++
++const KEY = 'mapping-lab:layout';
++export const DEFAULT_LAYOUT: Layout = {
++  editorWidth: 46,
++  inputsHeight: 44,
++  collapsed: { editor: false, inputs: false, results: false },
++  focus: null,
++  palette: true,
++  steps: true,
++};
++
++const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
++
++function load(): Layout {
++  try {
++    const raw = localStorage.getItem(KEY);
++    const old = localStorage.getItem('mapping-lab:palette');
++    const saved = raw ? (JSON.parse(raw) as Partial<Layout>) : {};
++    return {
++      ...DEFAULT_LAYOUT,
++      ...saved,
++      collapsed: { ...DEFAULT_LAYOUT.collapsed, ...saved.collapsed },
++      ...(raw ? {} : old === 'off' ? { palette: false } : {}),
++    };
++  } catch {
++    return DEFAULT_LAYOUT;
++  }
++}
++
++/** Disposizione del laboratorio: dimensioni, sezioni ridotte o a tutto schermo, barre laterali. Resta tra le visite. */
++export function useLayout() {
++  const [layout, setLayout] = useState<Layout>(load);
++
++  useEffect(() => {
++    try {
++      localStorage.setItem(KEY, JSON.stringify(layout));
++    } catch {
++      // nessuna persistenza: pazienza
++    }
++  }, [layout]);
++
++  const visible = (l: Layout, p: Pane) => (l.focus ? l.focus === p : !l.collapsed[p]);
++
++  const toggleCollapse = useCallback((p: Pane) => {
++    setLayout((l) => {
++      const collapsed = { ...l.collapsed, [p]: !l.collapsed[p] };
++      // almeno una sezione resta aperta
++      if (Object.values(collapsed).every(Boolean)) return l;
++      return { ...l, focus: null, collapsed };
++    });
++  }, []);
++
++  const toggleFocus = useCallback((p: Pane) => {
++    setLayout((l) => (l.focus === p ? { ...l, focus: null } : { ...l, focus: p, collapsed: { ...l.collapsed, [p]: false } }));
++  }, []);
++
++  const exitFocus = useCallback(() => setLayout((l) => (l.focus ? { ...l, focus: null } : l)), []);
++
++  const reset = useCallback(() => setLayout((l) => ({ ...DEFAULT_LAYOUT, palette: l.palette, steps: l.steps })), []);
++
++  const setEditorWidth = useCallback((v: number) => setLayout((l) => ({ ...l, editorWidth: clamp(v, 18, 82) })), []);
++  const setInputsHeight = useCallback((v: number) => setLayout((l) => ({ ...l, inputsHeight: clamp(v, 12, 88) })), []);
++  const togglePalette = useCallback(() => setLayout((l) => ({ ...l, palette: !l.palette })), []);
++  const toggleSteps = useCallback(() => setLayout((l) => ({ ...l, steps: !l.steps })), []);
++
++  return {
++    layout,
++    isVisible: (p: Pane) => visible(layout, p),
++    /** Quante sezioni sono aperte: l'ultima non si può ridurre. */
++    openCount: (['editor', 'inputs', 'results'] as Pane[]).filter((p) => !layout.collapsed[p]).length,
++    toggleCollapse,
++    toggleFocus,
++    exitFocus,
++    reset,
++    setEditorWidth,
++    setInputsHeight,
++    togglePalette,
++    toggleSteps,
++  };
++}
++
++export type LayoutApi = ReturnType<typeof useLayout>;
+-- 
+2.43.0
+
+
+From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 12:11:13 +0100
+Subject: [PATCH 14/16] feat(codegen): generazione Spark SQL per Spark 3.5.3
+ ottimizzata per le prestazioni
+
+---
+ README.md                                     |  22 +-
+ apps/api/src/app.ts                           |   4 +-
+ .../codegen-dialog/CodegenDialog.module.css   |   2 +-
+ .../codegen-dialog/CodegenDialog.tsx          |   5 +-
+ packages/codegen/src/codegen.test.ts          |  28 +
+ packages/codegen/src/generate.ts              |   5 +-
+ packages/codegen/src/index.ts                 |   1 +
+ packages/codegen/src/spark/generate.ts        |  25 +-
+ packages/codegen/src/sparksql/expr.ts         | 291 ++++++
+ packages/codegen/src/sparksql/generate.ts     | 834 ++++++++++++++++++
+ 10 files changed, 1194 insertions(+), 23 deletions(-)
+ create mode 100644 packages/codegen/src/sparksql/expr.ts
+ create mode 100644 packages/codegen/src/sparksql/generate.ts
+
+diff --git a/README.md b/README.md
+index 615cc02..82aad33 100644
+--- a/README.md
++++ b/README.md
+@@ -117,7 +117,7 @@ mapping-lab-app/           ← i comandi si lanciano qui
+     cobol/                 copybook, EBCDIC, DISPLAY/COMP/COMP-3/COMP-1/COMP-2, PIC, aritmetica decimale esatta
+     spec-model/            tipi della regola, lettura YAML, espressioni, validazione
+     rule-engine/           motore di esecuzione ed evidenza
+-    codegen/               generatori di progetti Quarkus e Apache Spark
++    codegen/               generatori di progetti Quarkus, Apache Spark e Spark SQL
+     tsconfig/              configurazioni TypeScript condivise
+ ```
+ 
+@@ -321,13 +321,19 @@ Contratto in [`apps/api/openapi.yaml`](apps/api/openapi.yaml).
+ 
+ Una regola verificata nel laboratorio diventa un progetto Maven con **Genera codice** (o `POST /api/v1/generate`):
+ 
+-| | Quarkus | Apache Spark |
+-|---|---|---|
+-| Cosa produce | microservizio REST `POST /rules/<key>/run` | job batch `spark-submit` (Java, Column API) |
+-| Esecuzione | in memoria, stessa semantica del laboratorio | distribuita: window, `row_number`, `posexplode` |
+-| Input | CSV nel JSON, dataset host in base64 | csv, parquet, dataset host (`binaryRecords` / RDW) |
+-| Output host | base64 nella risposta | file `.dat` per target |
+-| Versioni | Quarkus 3.33 LTS, Java 21 | Spark 4.0.x, Scala 2.13, Java 21 |
++| | Quarkus | Apache Spark | Spark SQL |
++|---|---|---|---|
++| Cosa produce | microservizio REST `POST /rules/<key>/run` | job batch `spark-submit` (Java, Column API) | script SQL di viste + job Java che lo esegue |
++| Esecuzione | in memoria, stessa semantica del laboratorio | distribuita: window, `row_number`, `posexplode` | distribuita, solo funzioni native (Catalyst, codegen) |
++| Input | CSV nel JSON, dataset host in base64 | csv, parquet, dataset host (`binaryRecords` / RDW) | come Spark |
++| Output | JSON; host in base64 | CSV; host `.dat` | Parquet zstd (o CSV); host `.dat` |
++| Versioni | Quarkus 3.33 LTS, Java 21 | Spark 4.0.x, Scala 2.13, Java 21 | Spark 3.5.3, Scala 2.12, Java 17 |
++
++**Spark SQL** è pensato per le prestazioni: niente UDF (salvo le funzioni PIC), numeri in `DECIMAL` esatto con
++`TRY_CAST`/`try_*` (nessun errore anche con ANSI), join su chiavi normalizzate con broadcast e skew gestiti da AQE,
++cache `MEMORY_AND_DISK` delle viste lette più volte e del risultato di ogni mapping (dati, scarti e conteggi da un
++solo calcolo), window senza ordinamento e `reduce` con `GROUP BY` + `min_by`/`max_by` invece di `row_number`,
++quadrature in un'unica riga. Lo script (`src/main/resources/sql/<regola>.sql`) è leggibile e commentato.
+ 
+ Con *Includi i test* la regola viene eseguita su ogni scenario di prova scelto: input e risultato
+ (dati, scarti, quadrature, esito, byte del dataset host in uscita) finiscono in
+diff --git a/apps/api/src/app.ts b/apps/api/src/app.ts
+index 3a712a5..e873a74 100644
+--- a/apps/api/src/app.ts
++++ b/apps/api/src/app.ts
+@@ -144,7 +144,7 @@ export function createApp(config: AppConfig = defaultConfig()) {
+         case 'GET /health/ready':
+           return send(res, 200, { status: 'UP', version: config.version });
+         case 'GET /api/v1/info':
+-          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark'], rules: !!rules });
++          return send(res, 200, { name: 'mapping-lab', version: config.version, commit: config.build?.commit, release: config.build?.release, web: !!serveStatic, node: process.version, targets: ['quarkus', 'spark', 'spark-sql'], rules: !!rules });
+         case 'GET /api/v1/functions':
+           return send(res, 200, Object.entries(FUNCTIONS).map(([name, f]) => ({ name, kind: f.kind, signature: f.signature, doc: f.doc })));
+         case 'POST /api/v1/validate': {
+@@ -162,7 +162,7 @@ export function createApp(config: AppConfig = defaultConfig()) {
+         }
+         case 'POST /api/v1/generate': {
+           const target = (url.searchParams.get('target') ?? 'quarkus') as CodegenTarget;
+-          if (target !== 'quarkus' && target !== 'spark') throw new HttpError(400, 'target deve essere quarkus o spark');
++          if (target !== 'quarkus' && target !== 'spark' && target !== 'spark-sql') throw new HttpError(400, 'target deve essere quarkus, spark o spark-sql');
+           const body = await readRequest(req, config);
+           const asData = (inputs: Record<string, InputPayload>): Record<string, InputData> =>
+             Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === 'string' ? v : { content: v.content, format: v.format ?? 'csv' }]));
+diff --git a/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.module.css b/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.module.css
+index cea9f63..2bce3ce 100644
+--- a/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.module.css
++++ b/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.module.css
+@@ -62,7 +62,7 @@
+ 
+ .targets {
+   display: grid;
+-  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+   gap: 10px;
+ }
+ 
+diff --git a/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.tsx b/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.tsx
+index 794745b..380023f 100644
+--- a/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.tsx
++++ b/apps/web/src/pages/lab/components/codegen-dialog/CodegenDialog.tsx
+@@ -18,6 +18,7 @@ export interface CodegenDialogProps {
+ const TARGETS: { id: CodegenTarget; title: string; text: string }[] = [
+   { id: 'quarkus', title: 'Quarkus', text: 'Microservizio REST: POST /rules/<key>/run con i CSV, risposta con esito, dati, scarti e quadrature.' },
+   { id: 'spark', title: 'Apache Spark', text: 'Job batch in Java sulle Column API: legge csv, parquet e dataset host (EBCDIC, COMP, COMP-3, COMP-2), scrive dati, scarti e uscite host.' },
++  { id: 'spark-sql', title: 'Spark SQL 3.5.3', text: 'La regola come script SQL di viste (funzioni native, niente UDF, cache e AQE per le prestazioni), eseguito da un job Java che legge gli input e applica la policy.' },
+ ];
+ 
+ const slug = (s: string) => s.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'regola';
+@@ -35,7 +36,7 @@ export function CodegenDialog({ yaml, specKey, sources, scenarios, copybooks, on
+   const [notice, setNotice] = useState<string | null>(null);
+   const dialog = useRef<HTMLDivElement>(null);
+ 
+-  const defaultArtifact = `${slug(specKey)}-${target === 'spark' ? 'spark' : 'service'}`;
++  const defaultArtifact = `${slug(specKey)}-${target === 'spark' ? 'spark' : target === 'spark-sql' ? 'spark-sql' : 'service'}`;
+   const pkgValid = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/.test(pkg);
+   const isEmpty = (v: Scenario['inputs'][string] | undefined) => !(typeof v === 'string' ? v : v?.content)?.trim();
+   const missing = scenarios.flatMap((sc) => sources.filter((s) => isEmpty(sc.inputs[s.name])).map((s) => `${s.name} (${sc.name})`));
+@@ -162,7 +163,7 @@ export function CodegenDialog({ yaml, specKey, sources, scenarios, copybooks, on
+           <div className={styles.result}>
+             <aside className={styles.tree} aria-label="File generati">
+               <p className={styles.summary}>
+-                {tree.length} file · {result.target === 'spark' ? 'Spark' : 'Quarkus'}
++                {tree.length} file · {result.target === 'spark' ? 'Spark' : result.target === 'spark-sql' ? 'Spark SQL' : 'Quarkus'}
+                 {result.runStatus && (
+                   <>
+                     {' '}
+diff --git a/packages/codegen/src/codegen.test.ts b/packages/codegen/src/codegen.test.ts
+index de2d063..5e9c93a 100644
+--- a/packages/codegen/src/codegen.test.ts
++++ b/packages/codegen/src/codegen.test.ts
+@@ -87,3 +87,31 @@ describe('zip', () => {
+     expect(z[end + 10]).toBe(2);
+   });
+ });
++
++describe('Spark SQL', () => {
++  const r = generate('spark-sql', EXAMPLE_SPEC, { packageName: 'it.banca.regole', fixtures, copybooks });
++  const base = 'src/main/java/it/banca/regole';
++  const sql = String(r.files['src/main/resources/sql/anagrafica.prodotto_cliente.sql']);
++
++  it('produce script SQL, job, test e pom per Spark 3.5.3', () => {
++    for (const f of ['pom.xml', `${base}/spark/AnagraficaProdottoClienteSqlJob.java`, `${base}/spark/S.java`, 'src/test/java/it/banca/regole/spark/AnagraficaProdottoClienteSqlJobTest.java'])
++      expect(Object.keys(r.files)).toContain(f);
++    expect(r.files['pom.xml']).toContain('<spark.version>3.5.3</spark.version>');
++    expect(r.files['pom.xml']).toContain('<scala.binary.version>2.12</scala.binary.version>');
++  });
++
++  it('usa solo SQL nativo, cache e viste per dati, scarti, conteggi e quadrature', () => {
++    expect(sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `src_cp` AS');
++    expect(sql).toContain('LEFT OUTER JOIN `src_prodotti` r');
++    expect(sql).toContain('CACHE LAZY TABLE `mb_clienti_prodotto`');
++    expect(sql).toContain('LATERAL VIEW POSEXPLODE(array(');
++    expect(sql).toContain('min_by(named_struct(');
++    expect(sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `chk_clienti_prodotto` AS');
++    expect(/\bS\.(ADD|SUB|MUL)\b/.test(sql)).toBe(false);
++    // la PIC è l'unica UDF
++    expect(sql).toContain("ml_pic(");
++    const job = String(r.files[`${base}/spark/AnagraficaProdottoClienteSqlJob.java`]);
++    expect(job).toContain('spark.udf().register("ml_pic"');
++    expect(job).toContain('conf.setIfMissing("spark.sql.adaptive.enabled", "true");');
++  });
++});
+diff --git a/packages/codegen/src/generate.ts b/packages/codegen/src/generate.ts
+index 02b088f..4bed05f 100644
+--- a/packages/codegen/src/generate.ts
++++ b/packages/codegen/src/generate.ts
+@@ -2,15 +2,16 @@ import { parseSpec } from '@mapping-lab/spec-model';
+ import type { CodegenOptions, CodegenResult } from './model';
+ import { generateQuarkus } from './quarkus/generate';
+ import { generateSpark } from './spark/generate';
++import { generateSparkSql } from './sparksql/generate';
+ 
+-export type CodegenTarget = 'quarkus' | 'spark';
++export type CodegenTarget = 'quarkus' | 'spark' | 'spark-sql';
+ 
+ /** Genera il progetto dal testo YAML. Rifiuta una regola con errori: va prima corretta e verificata. */
+ export function generate(target: CodegenTarget, specText: string, opts: Omit<CodegenOptions, 'specText'> = {}): CodegenResult {
+   const { spec, diagnostics } = parseSpec(specText);
+   const errors = diagnostics.filter((d) => d.severity === 'error');
+   if (!spec || errors.length) throw new Error(`La regola contiene ${errors.length} errori: correggila prima di generare il codice.`);
+-  const result = target === 'spark' ? generateSpark(spec, { ...opts, specText }) : generateQuarkus(spec, { ...opts, specText });
++  const result = target === 'spark' ? generateSpark(spec, { ...opts, specText }) : target === 'spark-sql' ? generateSparkSql(spec, { ...opts, specText }) : generateQuarkus(spec, { ...opts, specText });
+   if (opts.fixtures && opts.fixtures.expected.status === 'ERROR')
+     result.warnings.unshift('L’ultima esecuzione nel laboratorio è terminata con ERROR: i test generati si aspettano quell’esito.');
+   return result;
+diff --git a/packages/codegen/src/index.ts b/packages/codegen/src/index.ts
+index 5c9928f..b7c075b 100644
+--- a/packages/codegen/src/index.ts
++++ b/packages/codegen/src/index.ts
+@@ -1,5 +1,6 @@
+ export { generateQuarkus } from './quarkus/generate';
+ export { generateSpark } from './spark/generate';
++export { generateSparkSql, sparkSqlScript, SPARK_SQL_VERSION } from './sparksql/generate';
+ export { generate, type CodegenTarget } from './generate';
+ export { zipFiles } from './zip';
+ export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 4f598f0..3f6e780 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -49,7 +49,7 @@ export function generateSpark(spec: Spec, opts: CodegenOptions = {}): CodegenRes
+   return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
+ }
+ 
+-function pom(groupId: string, artifactId: string, spec: Spec, spark: string, java: number, mainClass: string) {
++export function pom(groupId: string, artifactId: string, spec: Spec, spark: string, java: number, mainClass: string, scala = '2.13') {
+   const hasHost = false; // i dataset host si leggono con il codec Java del progetto (Host.java)
+   void spec;
+   return `<?xml version="1.0" encoding="UTF-8"?>
+@@ -64,7 +64,7 @@ function pom(groupId: string, artifactId: string, spec: Spec, spark: string, jav
+     <maven.compiler.release>${java}</maven.compiler.release>
+     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+     <spark.version>${spark}</spark.version>
+-    <scala.binary.version>2.13</scala.binary.version>
++    <scala.binary.version>${scala}</scala.binary.version>
+     <junit.version>5.13.4</junit.version>
+   </properties>
+ 
+@@ -127,7 +127,7 @@ ${
+ `;
+ }
+ 
+-function sparkHelpers(pkg: string) {
++export function sparkHelpers(pkg: string) {
+   return String.raw`package __PKG__.spark;
+ 
+ import static org.apache.spark.sql.functions.*;
+@@ -675,7 +675,16 @@ function datasetAgg(_spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: s
+   return `S.value(${ds}, ${sparkAgg(call.name, isRows ? null : toSpark(arg, ctx), null).c})`;
+ }
+ 
+-function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], hl: ReturnType<typeof hostLayouts>) {
++export function jobTest(
++  spec: Spec,
++  pkg: string,
++  name: string,
++  scenarios: Scenario[],
++  hl: ReturnType<typeof hostLayouts>,
++  cls = `${name}Job`,
++  run = (inputs: string) => `${name}Job.transform(${inputs})`,
++  readFixtures = `${name}Job.readFixtures(spark, paths, seps)`,
++) {
+   const files = spec.sources.filter((s) => s.kind === 'file');
+   const c = new Code();
+   c.line(`package ${pkg}.spark;`).line();
+@@ -686,11 +695,11 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
+   c.line('import org.apache.spark.sql.Dataset;').line('import org.apache.spark.sql.Row;').line('import org.apache.spark.sql.SparkSession;');
+   c.line('import org.junit.jupiter.api.AfterAll;').line('import org.junit.jupiter.api.BeforeAll;').line('import org.junit.jupiter.api.Test;').line();
+   c.line('/** Test di regressione: un test per ogni scenario verificato nel laboratorio (confronto senza ordine). */');
+-  c.open(`class ${name}JobTest {`);
++  c.open(`class ${cls}Test {`);
+   c.line('private static SparkSession spark;').line();
+   c.line('@BeforeAll');
+   c.open('static void start() {');
+-  c.line('spark = SparkSession.builder().master("local[1]").appName("test").config("spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "1").getOrCreate();');
++  c.line('spark = SparkSession.builder().master("local[2]").appName("test").config("spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "2").getOrCreate();');
+   c.close().line();
+   c.line('@AfterAll');
+   c.open('static void stop() {').line('spark.stop();').close().line();
+@@ -712,11 +721,11 @@ function jobTest(spec: Spec, pkg: string, name: string, scenarios: Scenario[], h
+       c.line(`paths.put(${jstr(s.name)}, path(${jstr(`${slug}/inputs/${s.name}.${binary ? 'dat' : 'csv'}`)}));`);
+       if (!binary) c.line(`seps.put(${jstr(s.name)}, ${jstr(fixtureSeparator(spec, s.name, typeof v === 'string' ? v : (v?.content ?? '')))});`);
+     }
+-    c.line(`${name}Job.Result r = ${name}Job.transform(${name}Job.readFixtures(spark, paths, seps));`);
++    c.line(`${cls}.Result r = ${run(readFixtures)};`);
+     c.line(`assertEquals(JobTestSupport.read(${jstr(`${slug}/expected/status.txt`)}).trim(), r.status);`);
+     for (const t of sc.expected.targets) {
+       const tv = `t${pascal(t.name)}`;
+-      c.line(`${name}Job.TargetOutput ${tv} = r.targets.get(${jstr(t.name)});`);
++      c.line(`${cls}.TargetOutput ${tv} = r.targets.get(${jstr(t.name)});`);
+       c.line(`JobTestSupport.assertSameRows(${jstr(`${slug}/expected/${t.name}.csv`)}, ${tv}.data);`);
+       c.line(`assertEquals(${t.rejected.length}L, ${tv}.rejectedCount, "righe scartate");`);
+       t.reconcile.forEach((k, j) => c.line(`assertEquals(${k.passed}, ${tv}.checks.get(${j}).passed, ${jstr(k.check)} + " " + ${tv}.checks.get(${j}).terms);`));
+diff --git a/packages/codegen/src/sparksql/expr.ts b/packages/codegen/src/sparksql/expr.ts
+new file mode 100644
+index 0000000..00f2e3b
+--- /dev/null
++++ b/packages/codegen/src/sparksql/expr.ts
+@@ -0,0 +1,291 @@
++import { FUNCTIONS, type Expr } from '@mapping-lab/spec-model';
++
++/**
++ * Tipo SQL noto del valore, per scegliere la traduzione più economica:
++ * num = DECIMAL, bool = BOOLEAN, str = STRING (i valori letti dai file), any = tipo non noto.
++ */
++export type Kind = 'num' | 'bool' | 'str' | 'any';
++
++export interface Sql {
++  c: string;
++  k: Kind;
++  /** Letterale stringa: il testo (permette confronti senza conversioni). */
++  lit?: string;
++  /** Booleano mai null: non serve COALESCE. */
++  nn?: boolean;
++}
++
++export interface SqlCtx {
++  /** Colonna di una sorgente (`src.ns.campo`). */
++  src(ns: string, field: string): Sql;
++  /** Campo del target già calcolato. */
++  tgt(field: string): Sql;
++  /** Clausola OVER per le chiavi date (già tradotte); `ordered` per first/last. */
++  over(keys: string[], ordered: boolean): string;
++  warn(msg: string): void;
++}
++
++/** Decimale di lavoro: 20 cifre intere e 18 decimali, esatto come il laboratorio per somme e confronti. */
++export const DEC = 'DECIMAL(38,18)';
++/**
++ * Operandi di * e /: con DECIMAL(19,9) il prodotto resta DECIMAL(38,17) senza perdita di scala
++ * (con DECIMAL(38,18) Spark ridurrebbe il risultato a 6 decimali). Limite: 10 cifre intere.
++ */
++export const DEC_MUL = 'DECIMAL(19,9)';
++
++export const q = (name: string) => '`' + name.replace(/`/g, '``') + '`';
++export const sq = (s: string) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r') + "'";
++
++const NUM_RE = /^[+-]?([0-9]+([.,][0-9]*)?|[.,][0-9]+)([eE][+-]?[0-9]+)?$/;
++const numLit = (s: string) => {
++  const t = s.trim();
++  if (!NUM_RE.test(t)) return null;
++  const n = Number(t.includes('.') ? t : t.replace(',', '.'));
++  return Number.isFinite(n) ? n : null;
++};
++/** Letterale numerico SQL senza notazione esponenziale. */
++export const sqlNum = (n: number) => {
++  const s = String(n);
++  if (!/e/i.test(s)) return s;
++  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
++};
++
++/** Testo del valore. */
++export function str(x: Sql): string {
++  if (x.k === 'str') return x.c;
++  if (x.k === 'num') return fmtNum(x.c);
++  return `CAST(${x.c} AS STRING)`;
++}
++
++/** Numero canonico come testo: "2.500" → "2.5", "3.000" → "3" (come il laboratorio). */
++export function fmtNum(c: string): string {
++  const s = `CAST(${c} AS STRING)`;
++  // su una colonna: instr + TRIM (più veloce); su un'espressione: una sola valutazione con regexp_replace
++  if (/^(\w+\.)?`[^`]+`$/.test(c)) return `CASE WHEN instr(${s}, '.') > 0 THEN TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM ${s})) ELSE ${s} END`;
++  return `regexp_replace(regexp_replace(${s}, '([.][0-9]*[1-9])0+$', '$1'), '[.]0*$', '')`;
++}
++
++/** Valore come DECIMAL, null se non è un numero (accetta la virgola decimale). Mai un errore, anche in ANSI. */
++export function num(x: Sql): string {
++  if (x.k === 'num') return x.c;
++  if (x.k === 'bool') return `CAST(NULL AS ${DEC})`;
++  if (x.lit !== undefined) {
++    const n = numLit(x.lit);
++    return n === null ? `CAST(NULL AS ${DEC})` : `CAST(${sqlNum(n)} AS ${DEC})`;
++  }
++  return `TRY_CAST(replace(${x.k === 'str' ? x.c : `CAST(${x.c} AS STRING)`}, ',', '.') AS ${DEC})`;
++}
++
++/** Verità come nel laboratorio: booleani, numeri ≠ 0, stringhe diverse da "", "0", "false"; null = falso. */
++export function truthy(x: Sql): string {
++  if (x.k === 'bool' && x.nn) return x.c;
++  if (x.k === 'bool') return `COALESCE(${x.c}, false)`;
++  if (x.k === 'num') return `COALESCE(${x.c} <> 0, false)`;
++  return `COALESCE(lower(trim(${x.k === 'str' ? x.c : `CAST(${x.c} AS STRING)`})) NOT IN ('false', '0', ''), false)`;
++}
++
++/** Chiave di join, gruppo o distinct: i numeri si confrontano per valore ("01025" = "1025"), il resto come testo. */
++export function key(x: Sql): string {
++  if (x.k === 'bool') return `CAST(${x.c} AS STRING)`;
++  if (x.k === 'num') return `CAST(CAST(${x.c} AS DOUBLE) AS STRING)`;
++  const s = x.k === 'str' ? x.c : `CAST(${x.c} AS STRING)`;
++  return `COALESCE(CAST(TRY_CAST(replace(${s}, ',', '.') AS DOUBLE) AS STRING), ${s})`;
++}
++
++/** Uguaglianza del laboratorio: null = null vero, null = x falso; numerica se entrambi sono numeri. */
++export function eq(l: Sql, r: Sql): string {
++  if (l.c === 'NULL' || r.c === 'NULL') return `(${(l.c === 'NULL' ? r : l).c} IS NULL)`;
++  if (l.k === 'bool' && r.k === 'bool') return `(${l.c} <=> ${r.c})`;
++  const lit = l.lit !== undefined ? l : r.lit !== undefined ? r : null;
++  const other = lit === l ? r : l;
++  if (lit && other.lit === undefined) {
++    const n = numLit(lit.lit!);
++    // confronto con una costante: per valore se è un numero, altrimenti come testo
++    return n !== null ? `COALESCE(${num(other)} = ${sqlNum(n)}, false)` : `COALESCE(${str(other)} = ${lit.c}, false)`;
++  }
++  if (l.k === 'num' && r.k === 'num') return `(${l.c} <=> ${r.c})`;
++  if (l.k === 'num' || r.k === 'num') {
++    const [n, o] = l.k === 'num' ? [l, r] : [r, l];
++    return `((${n.c} IS NULL AND ${o.c} IS NULL) OR COALESCE(${n.c} = ${num(o)}, false))`;
++  }
++  const nl = num(l);
++  const nr = num(r);
++  return `((${l.c} IS NULL AND ${r.c} IS NULL) OR COALESCE(CASE WHEN ${nl} IS NOT NULL AND ${nr} IS NOT NULL THEN ${nl} = ${nr} ELSE ${str(l)} = ${str(r)} END, false))`;
++}
++
++/** <, <=, >, >=: numerico se entrambi sono numeri, altrimenti testuale; con un null è falso. */
++export function cmp(op: string, l: Sql, r: Sql): string {
++  const numeric = l.k === 'num' || r.k === 'num' || (l.lit !== undefined && numLit(l.lit) !== null) || (r.lit !== undefined && numLit(r.lit) !== null);
++  if (numeric) return `COALESCE(${num(l)} ${op} ${num(r)}, false)`;
++  const nl = num(l);
++  const nr = num(r);
++  return `COALESCE(CASE WHEN ${nl} IS NOT NULL AND ${nr} IS NOT NULL THEN ${nl} ${op} ${nr} ELSE ${str(l)} ${op} ${str(r)} END, false)`;
++}
++
++/** Aggregato SQL; `over` = clausola OVER (window) o null (GROUP BY / dataset intero). */
++export function aggSql(name: string, arg: Sql | null, over: ((ordered: boolean) => string) | null): Sql {
++  const w = (c: string, ordered = false) => (over ? `${c} ${over(ordered)}` : c);
++  switch (name) {
++    case 'count':
++      return { c: w(arg ? `count(${arg.c})` : 'count(*)'), k: 'num' };
++    case 'count_distinct':
++      return { c: over ? `coalesce(size(collect_set(${key(arg!)}) ${over(false)}), 0)` : `count(DISTINCT ${key(arg!)})`, k: 'num' };
++    case 'sum':
++    case 'avg':
++      return { c: w(`${name}(${num(arg!)})`), k: 'num' };
++    case 'min':
++    case 'max': {
++      // numerico se ci sono numeri, altrimenti testuale (come il laboratorio)
++      const n = w(`${name}(${num(arg!)})`);
++      return { c: `CASE WHEN ${n} IS NOT NULL THEN ${fmtNum(n)} ELSE ${w(`${name}(${str(arg!)})`)} END`, k: 'str' };
++    }
++    case 'first':
++    case 'last':
++      return { c: w(`${name}(${arg!.c})`, true), k: arg!.k };
++  }
++  throw new Error(`aggregato ${name} non supportato`);
++}
++
++/** Traduce un'espressione della regola in SQL Spark, senza UDF (salvo le funzioni PIC). */
++export function toSql(e: Expr, ctx: SqlCtx): Sql {
++  switch (e.type) {
++    case 'lit':
++      if (e.value === null) return { c: 'NULL', k: 'any' };
++      if (typeof e.value === 'string') return { c: sq(e.value), k: 'str', lit: e.value };
++      if (typeof e.value === 'number') return { c: `CAST(${sqlNum(e.value)} AS ${DEC})`, k: 'num' };
++      return { c: e.value ? 'true' : 'false', k: 'bool' };
++    case 'ref': {
++      const p = e.path;
++      if (p[p.length - 1] === '$rows') return { c: '1', k: 'num' };
++      if (p[0] === 'src') return ctx.src(p[1]!, p[2]!);
++      return ctx.tgt(p[0] === 'tgt' || p[0] === 'rej' ? p[1]! : p[0]!);
++    }
++    case 'unary': {
++      const a = toSql(e.arg, ctx);
++      return e.op === 'not' ? { c: `(NOT ${truthy(a)})`, k: 'bool', nn: true } : { c: `TRY_CAST(try_subtract(0, ${num(a)}) AS ${DEC})`, k: 'num' };
++    }
++    case 'bin': {
++      const l = toSql(e.left, ctx);
++      const r = toSql(e.right, ctx);
++      switch (e.op) {
++        case 'and':
++          return { c: `(${truthy(l)} AND ${truthy(r)})`, k: 'bool', nn: true };
++        case 'or':
++          return { c: `(${truthy(l)} OR ${truthy(r)})`, k: 'bool', nn: true };
++        case '=':
++          return { c: eq(l, r), k: 'bool', nn: true };
++        case '!=':
++          return { c: `(NOT ${eq(l, r)})`, k: 'bool', nn: true };
++        case '<':
++        case '<=':
++        case '>':
++        case '>=':
++          return { c: cmp(e.op, l, r), k: 'bool', nn: true };
++        // try_* e TRY_CAST: null invece di un errore anche con ANSI acceso (overflow, divisione per zero)
++        case '+':
++          return { c: `TRY_CAST(try_add(${num(l)}, ${num(r)}) AS ${DEC})`, k: 'num' };
++        case '-':
++          return { c: `TRY_CAST(try_subtract(${num(l)}, ${num(r)}) AS ${DEC})`, k: 'num' };
++        case '*':
++          return { c: `TRY_CAST(try_multiply(TRY_CAST(${num(l)} AS ${DEC_MUL}), TRY_CAST(${num(r)} AS ${DEC_MUL})) AS ${DEC})`, k: 'num' };
++        case '/':
++          return { c: `TRY_CAST(try_divide(TRY_CAST(${num(l)} AS ${DEC_MUL}), TRY_CAST(${num(r)} AS ${DEC_MUL})) AS ${DEC})`, k: 'num' };
++        case '%': {
++          const d = num(r);
++          return { c: `CASE WHEN ${d} = 0 THEN NULL ELSE TRY_CAST(${num(l)} % ${d} AS ${DEC}) END`, k: 'num' };
++        }
++      }
++      throw new Error(`operatore ${(e as { op: string }).op} non supportato`);
++    }
++    case 'call':
++      return call(e, ctx);
++  }
++}
++
++function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
++  const info = FUNCTIONS[e.name];
++  if (info?.kind === 'window') {
++    const agg = e.args[0] as Extract<Expr, { type: 'call' }>;
++    const grp = e.args[1] as Extract<Expr, { type: 'call' }> | undefined;
++    const keys = (grp?.args ?? []).map((g) => key(toSql(g, ctx)));
++    const arg = agg.args[0]!;
++    const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';
++    return aggSql(agg.name, isRows ? null : toSql(arg, ctx), (ordered) => ctx.over(keys, ordered));
++  }
++  if (info?.kind === 'aggregate') throw new Error(`aggregato ${e.name} fuori da window`);
++  const a = e.args.map((x) => toSql(x, ctx));
++  const [x, y, z] = a;
++  switch (e.name) {
++    case 'map':
++    case 'fixed':
++      return x!;
++    case 'condition': {
++      const same = y!.k === z!.k && y!.k !== 'any';
++      return { c: `CASE WHEN ${truthy(x!)} THEN ${same ? y!.c : str(y!)} ELSE ${same ? z!.c : str(z!)} END`, k: same ? y!.k : 'str', nn: same && !!y!.nn && !!z!.nn };
++    }
++    case 'lower':
++    case 'upper':
++    case 'trim':
++      return { c: `${e.name}(${str(x!)})`, k: 'str' };
++    case 'concat':
++      return { c: `concat(${a.map((v) => (v.lit !== undefined ? v.c : `COALESCE(${str(v)}, '')`)).join(', ')})`, k: 'str' };
++    case 'substr': {
++      const start = e.args[1]!.type === 'lit' && typeof (e.args[1] as { value: unknown }).value === 'number' ? String(Math.max(1, Math.trunc((e.args[1] as { value: number }).value))) : `GREATEST(CAST(${num(y!)} AS INT), 1)`;
++      if (!z) return { c: `substring(${str(x!)}, ${start})`, k: 'str' };
++      const len = e.args[2]!.type === 'lit' && typeof (e.args[2] as { value: unknown }).value === 'number' ? String(Math.trunc((e.args[2] as { value: number }).value)) : `CAST(${num(z)} AS INT)`;
++      return { c: `substring(${str(x!)}, ${start}, ${len})`, k: 'str' };
++    }
++    case 'replace':
++      return { c: `replace(${str(x!)}, ${str(y!)}, ${str(z!)})`, k: 'str' };
++    case 'coalesce': {
++      const same = a.every((v) => v.k === a[0]!.k) && a[0]!.k !== 'any';
++      return { c: `coalesce(${a.map((v) => (same ? v.c : str(v))).join(', ')})`, k: same ? a[0]!.k : 'str' };
++    }
++    case 'to_number':
++      return { c: num(x!), k: 'num' };
++    case 'to_string':
++      return { c: str(x!), k: 'str' };
++    case 'round': {
++      const d = e.args[1];
++      let digits = 0;
++      if (d && d.type === 'lit' && typeof d.value === 'number') digits = Math.trunc(d.value);
++      else if (d) ctx.warn('round(): in Spark SQL i decimali devono essere un numero costante, uso 0');
++      return { c: `round(${num(x!)}, ${digits})`, k: 'num' };
++    }
++    case 'abs':
++      return { c: `abs(${num(x!)})`, k: 'num' };
++    case 'len':
++      return { c: `CAST(length(${str(x!)}) AS ${DEC})`, k: 'num' };
++    case 'not_null':
++      return { c: `(${x!.c} IS NOT NULL)`, k: 'bool', nn: true };
++    case 'is_null':
++      return { c: `(${x!.c} IS NULL)`, k: 'bool', nn: true };
++    case 'not_empty':
++      return { c: `COALESCE(trim(${str(x!)}) <> '', false)`, k: 'bool', nn: true };
++    case 'is_number':
++      return { c: `(${num(x!)} IS NOT NULL)`, k: 'bool', nn: true };
++    case 'in':
++      return { c: `(${a.slice(1).map((v) => eq(x!, v)).join(' OR ')})`, k: 'bool', nn: true };
++    case 'matches': {
++      const re = e.args[1];
++      if (!(re && re.type === 'lit' && typeof re.value === 'string')) {
++        ctx.warn('matches(): in Spark SQL l’espressione regolare deve essere una stringa costante');
++        return { c: 'false', k: 'bool' };
++      }
++      return { c: `COALESCE(${str(x!)} RLIKE ${sq(re.value)}, false)`, k: 'bool', nn: true };
++    }
++    case 'between':
++      return { c: `(${cmp('>=', x!, y!)} AND ${cmp('<=', x!, z!)})`, k: 'bool', nn: true };
++    case 'pic':
++    case 'round_pic':
++    case 'implied':
++    case 'fits_pic': {
++      const p = e.args[1];
++      if (!(p && p.type === 'lit' && typeof p.value === 'string')) throw new Error(`${e.name}: la PIC deve essere una stringa costante`);
++      ctx.warn(`${e.name}(): calcolata con una UDF Java (ml_${e.name}): esatta come il laboratorio, ma più lenta delle funzioni native`);
++      const xs = x!.k === 'num' ? fmtNum(x!.c) : str(x!);
++      return { c: `ml_${e.name}(${xs}, ${sq(p.value)})`, k: e.name === 'fits_pic' ? 'bool' : 'str' };
++    }
++  }
++  throw new Error(`funzione ${e.name} non traducibile in Spark SQL`);
++}
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+new file mode 100644
+index 0000000..efea811
+--- /dev/null
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -0,0 +1,834 @@
++import { columnsOf } from '@mapping-lab/cobol';
++import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
++import { hostLayouts, layoutsJava } from '../hostgen';
++import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
++import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles } from '../model';
++import { fixtureFiles } from '../quarkus/generate';
++import { quarkusRuntime } from '../quarkus/runtime';
++import { jobTest, pom, sparkHelpers } from '../spark/generate';
++import { aggSql, DEC, DEC_MUL, key, q, sq, str, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
++
++/** Versione di Spark del progetto Spark SQL. */
++export const SPARK_SQL_VERSION = '3.5.3';
++
++const MAX_CACHE = "OPTIONS ('storageLevel' 'MEMORY_AND_DISK')";
++
++type Call = Extract<Expr, { type: 'call' }>;
++
++/** Una query della quadratura: il valore di ogni aggregato è una colonna `qN` della vista `chk_<target>`. */
++interface CheckPlan {
++  check: string;
++  ast: Expr;
++  terms: Map<Call, string>;
++}
++
++interface TargetPlan {
++  name: string;
++  rejected: string;
++  checks: CheckPlan[];
++}
++
++export interface SqlScript {
++  sql: string;
++  targets: TargetPlan[];
++  udfs: Set<string>;
++}
++
++/**
++ * Genera un progetto Spark SQL (Spark 3.5.3): la regola diventa uno script SQL di viste temporanee, eseguito da un job Java
++ * che legge gli input, applica la policy e scrive dati e scarti.
++ */
++export function generateSparkSql(spec: Spec, opts: CodegenOptions = {}): CodegenResult {
++  const pkg = opts.packageName ?? DEFAULTS.packageName;
++  const name = pascal(spec.key);
++  const artifactId = opts.artifactId ?? `${spec.key.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-spark-sql`;
++  const groupId = opts.groupId ?? DEFAULTS.groupId;
++  const warnings: string[] = [];
++  const pdir = `src/main/java/${pkg.replace(/\./g, '/')}`;
++  const tdir = `src/test/java/${pkg.replace(/\./g, '/')}`;
++  const runtime = quarkusRuntime(pkg);
++  const pick = (f: string) => Object.entries(runtime).find(([k]) => k.endsWith(`/${f}`))!;
++  const hl = hostLayouts(spec, opts.copybooks);
++  const refs = [...hl.inputs.values(), ...hl.outputs.values()];
++  const script = sparkSqlScript(spec, opts, warnings);
++  const sqlPath = `sql/${spec.key}.sql`;
++
++  const files: GeneratedFiles = {
++    'pom.xml': pom(groupId, artifactId, spec, opts.sparkVersion ?? SPARK_SQL_VERSION, opts.javaVersion ?? 17, `${pkg}.spark.${name}SqlJob`, '2.12'),
++    '.gitignore': 'target/\n.idea/\n*.iml\n.vscode/\nspark-warehouse/\nmetastore_db/\n',
++    [pick('F.java')[0]]: pick('F.java')[1],
++    [pick('Csv.java')[0]]: pick('Csv.java')[1],
++    [pick('Pic.java')[0]]: pick('Pic.java')[1],
++    [pick('Host.java')[0]]: pick('Host.java')[1],
++    [`${pdir}/spark/S.java`]: sparkHelpers(pkg),
++    [`src/main/resources/${sqlPath}`]: script.sql,
++    [`${pdir}/spark/${name}SqlJob.java`]: sqlJob(spec, pkg, name, sqlPath, script, hl),
++  };
++  if (refs.length) files[`${pdir}/spark/${name}Layouts.java`] = layoutsJava(`${pkg}.spark`, `${name}Layouts`, refs);
++  if (opts.specText) files[`src/main/resources/rules/${spec.key}.yaml`] = opts.specText;
++  const scenarios = scenariosOf(opts);
++  if (scenarios.length) {
++    Object.assign(files, fixtureFiles(spec, scenarios));
++    files[`${tdir}/spark/${name}SqlJobTest.java`] = jobTest(spec, pkg, name, scenarios, hl, `${name}SqlJob`, (inputs) => `${name}SqlJob.transform(spark, ${inputs})`, `${name}SqlJob.readFixtures(spark, paths, seps)`);
++  } else warnings.push('Nessun dato di prova: il progetto è generato senza test. Esegui la regola nel laboratorio prima di generare per includerli.');
++  if (spec.mapping.some((m) => m.fields.some((f) => /[*/]/.test(f.expr))))
++    warnings.push(`Spark SQL: * e / lavorano in ${DEC_MUL} (fino a 10 cifre intere e 9 decimali per operando, risultato esatto fino a 17 decimali); oltre, il valore diventa null.`);
++  warnings.push('Spark SQL: first/last e la scelta tra righe a pari merito seguono l’ordine di lettura, che dopo join e shuffle non è garantito; le divisioni hanno meno decimali del laboratorio.');
++  files['README.md'] = readme(spec, name, artifactId, pkg, sqlPath, scenarios.length > 0);
++  return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
++}
++
++// ───────────────────────────── script SQL ─────────────────────────────
++
++/** Colonne note degli input: dal copybook o dall'intestazione dei dati di prova. */
++function knownColumns(spec: Spec, opts: CodegenOptions): Map<string, string[]> {
++  const out = new Map<string, string[]>();
++  let hl: ReturnType<typeof hostLayouts> | null = null;
++  try {
++    hl = hostLayouts(spec, opts.copybooks);
++  } catch {
++    hl = null;
++  }
++  const scenarios = scenariosOf(opts);
++  for (const s of spec.sources) {
++    if (s.kind !== 'file') continue;
++    const lay = hl?.inputs.get(s.name);
++    if (lay) {
++      out.set(s.name, columnsOf(lay.layout));
++      continue;
++    }
++    for (const sc of scenarios) {
++      const v = sc.inputs[s.name];
++      const text = typeof v === 'string' ? v : v && v.format !== 'binary' ? v.content : '';
++      if (!text) continue;
++      const first = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
++      const sep = fixtureSeparator(spec, s.name, text);
++      out.set(
++        s.name,
++        first.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1')),
++      );
++      break;
++    }
++  }
++  return out;
++}
++
++/** Tutte le chiamate di aggregato fuori da window. */
++function aggregates(e: Expr): Call[] {
++  const out: Call[] = [];
++  const visit = (n: Expr) => {
++    if (n.type === 'call') {
++      if (FUNCTIONS[n.name]?.kind === 'window') return;
++      if (FUNCTIONS[n.name]?.kind === 'aggregate') {
++        out.push(n);
++        return;
++      }
++      n.args.forEach(visit);
++    } else if (n.type === 'bin') {
++      visit(n.left);
++      visit(n.right);
++    } else if (n.type === 'unary') visit(n.arg);
++  };
++  visit(e);
++  return out;
++}
++
++const usesCall = (e: Expr, names: string[]) => {
++  let found = false;
++  walkExpr(e, (n) => {
++    if (n.type === 'call' && names.includes(n.name)) found = true;
++  });
++  return found;
++};
++
++/** Riferimenti ai campi del target (tgt.x o x). */
++function tgtRefs(e: Expr): string[] {
++  const out: string[] = [];
++  walkExpr(e, (n) => {
++    if (n.type === 'ref' && n.path[0] !== 'src' && n.path[n.path.length - 1] !== '$rows') out.push(n.path[0] === 'tgt' || n.path[0] === 'rej' ? n.path[1]! : n.path[0]!);
++  });
++  return out;
++}
++
++/** Campi di un passo divisi per livelli: un campo va dopo quelli da cui dipende (proiezioni annidate, poi fuse da Catalyst). */
++function levels<T extends { name: string }>(fields: T[], deps: (f: T) => string[]): T[][] {
++  const lv = new Map<string, number>();
++  const names = new Set(fields.map((f) => f.name));
++  for (const f of fields) {
++    const own = deps(f).filter((d) => names.has(d) && d !== f.name && lv.has(d));
++    lv.set(f.name, own.length ? Math.max(...own.map((d) => lv.get(d)!)) + 1 : 0);
++  }
++  const out: T[][] = [];
++  for (const f of fields) (out[lv.get(f.name)!] ??= []).push(f);
++  return out.filter(Boolean);
++}
++
++/** SELECT annidate: ogni livello aggiunge le sue colonne a quelle del precedente. */
++function nest(from: string, layers0: string[][], where?: string): string {
++  const layers = layers0.map((l) => l.map((x) => x.replace(/\n/g, '\n       ')));
++  let sql = `SELECT *${layers[0]?.length ? ',\n       ' + layers[0].join(',\n       ') : ''}\nFROM ${from}${where ? `\nWHERE ${where}` : ''}`;
++  for (let i = 1; i < layers.length; i++) sql = `SELECT *,\n       ${layers[i]!.join(',\n       ')}\nFROM (\n${indent(sql)}\n) l${i}`;
++  return sql;
++}
++
++const indent = (s: string, n = 2) => s.replace(/^(?=.)/gm, ' '.repeat(n));
++
++/** Lo script SQL della regola. */
++export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: string[]): SqlScript {
++  const out: string[] = [];
++  const udfs = new Set<string>();
++  const known = knownColumns(spec, opts);
++  /** Colonne (ns__campo) di ogni vista di sorgente, con il tipo. */
++  const views = new Map<string, Map<string, Kind>>();
++  const colOf = (ns: string, f: string) => `${ns}__${f}`;
++  const stmt = (comment: string, sql: string) => out.push(`-- ${comment}\n${sql};`);
++  const warn = (w: string) => warnings.push(`Spark SQL: ${w}`);
++  const srcView = (n: string) => q(`src_${n}`);
++
++  // Consumatori di ogni sorgente: chi è letto più volte si tiene in cache (una sola lettura e un solo calcolo).
++  const consumers = new Map<string, number>();
++  const use = (n: string) => consumers.set(n, (consumers.get(n) ?? 0) + 1);
++  for (const s of spec.sources) {
++    if (s.kind === 'join') {
++      use(s.left);
++      use(s.right);
++    } else if (s.kind === 'distinct') use(s.source);
++  }
++  for (const m of spec.mapping) use(m.source);
++  for (const a of spec.addRows) use(a.source);
++  for (const r of spec.reconcile)
++    for (const chk of r.checks)
++      for (const a of aggregates(parseExpr(chk))) {
++        const ds = datasetOf(a);
++        if (ds.kind === 'src') use(ds.name);
++      }
++
++  // Ordine di lettura (first/last, keep): ogni input porta il suo progressivo __seq__<input>, che attraversa join e distinct.
++  const targetNeedsSeq = (tn: string) =>
++    spec.reduce.some((r) => r.target === tn && r.keep.trim() !== '') ||
++    spec.mapping.some((m) => m.target === tn && m.fields.some((f) => usesCall(parseExpr(f.expr), ['first', 'last']))) ||
++    spec.reduce.some((r) => r.target === tn && r.aggregate.some((a) => /^(first|last)\(/.test(a.expr.trim())));
++  const needSeq = spec.targets.some((t) => targetNeedsSeq(t.name));
++  const seqOf = (src: string) => namespacesOf(src, spec.sources).filter((n) => spec.sources.some((x) => x.name === n && x.kind !== 'join')).map((n) => `__seq__${n}`);
++  const LONG_MAX = '9223372036854775807';
++
++  const srcCtx = (cols: Map<string, Kind>, extra: (c: string, k: Kind) => Sql = (c, k) => ({ c: q(c), k })): SqlCtx => ({
++    src: (ns, f) => {
++      const c = colOf(ns, f);
++      if (cols.has(c)) return extra(c, cols.get(c)!);
++      if (known.has(ns) || views.has(ns)) {
++        warn(`colonna src.${ns}.${f} non presente nei dati noti: vale null`);
++        return { c: 'CAST(NULL AS STRING)', k: 'str' };
++      }
++      return extra(c, 'str');
++    },
++    tgt: (f) => {
++      warn(`riferimento a ${f} fuori da un mapping: vale null`);
++      return { c: 'CAST(NULL AS STRING)', k: 'str' };
++    },
++    over: () => '',
++    warn,
++  });
++
++  /** Campi calcolati di una sorgente: proiezioni annidate per dipendenza. */
++  const computed = (s: Source, from: string, cols: Map<string, Kind>): string => {
++    if (!s.fields?.length) return `SELECT * FROM ${from}`;
++    const parsed = s.fields.map((f) => ({ ...f, ast: parseExpr(f.expr) }));
++    const lv = levels(parsed, (f) => {
++      const d: string[] = [];
++      walkExpr(f.ast, (n) => {
++        if (n.type === 'ref' && n.path[0] === 'src' && n.path[1] === s.name) d.push(n.path[2]!);
++      });
++      return d;
++    });
++    const layers = lv.map((fs) =>
++      fs.map((f) => {
++        const v = toSql(f.ast, srcCtx(cols));
++        collectUdfs(f.ast, udfs);
++        cols.set(colOf(s.name, f.name), v.k);
++        return `-- ${f.expr.replace(/\s+/g, ' ')}\n${v.c} AS ${q(colOf(s.name, f.name))}`;
++      }),
++    );
++    return nest(from, layers);
++  };
++
++  out.push(
++    [
++      `-- Regola ${spec.key} ${spec.version} in Spark SQL (Spark ${SPARK_SQL_VERSION}), generata da Mapping Lab.`,
++      '-- Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.',
++      '--',
++      '-- Il job registra gli input come viste in_<sorgente>, con le colonne <sorgente>__<colonna> (tutte STRING),',
++      '-- poi esegue le istruzioni in ordine. Per ogni target restano le viste:',
++      '--   tgt_<target>  dati validi       rej_<target>  scarti con motivi_scarto',
++      '--   met_<target>  righe mappate e scartate (una riga)   chk_<target>  valori delle quadrature (una riga)',
++      '--',
++      '-- Scelte per le prestazioni:',
++      '--   * solo funzioni native (Catalyst + whole-stage codegen): nessuna UDF salvo le funzioni PIC;',
++      '--   * numeri in DECIMAL esatto con TRY_CAST (mai errori, anche con ANSI attivo);',
++      '--   * join su chiavi normalizzate: equi-join hash/sort-merge, broadcast deciso da AQE;',
++      '--   * le viste lette da più passi e il risultato di ogni mapping restano in cache (MEMORY_AND_DISK):',
++      '--     dati, scarti e conteggi si ricavano da un solo calcolo;',
++      '--   * window senza ORDER BY (frame = gruppo intero) salvo first/last; reduce con GROUP BY + min_by/max_by',
++      '--     (aggregazione parziale prima dello shuffle) invece di row_number.',
++      '',
++    ].join('\n'),
++  );
++
++  // ── sorgenti
++  for (const s of spec.sources) {
++    const cols = new Map<string, Kind>();
++    if (s.kind === 'file') {
++      for (const c of known.get(s.name) ?? []) cols.set(colOf(s.name, c), 'str');
++      views.set(s.name, cols);
++      const from = needSeq ? `(SELECT *, monotonically_increasing_id() AS __seq__${s.name} FROM ${q(`in_${s.name}`)}) i` : q(`in_${s.name}`);
++      stmt(`sorgente ${s.name} (${s.type}${s.type === 'host' && s.copybook ? `, ${s.copybook}` : ''})`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, from, cols)}`);
++      if (!known.has(s.name)) warn(`colonne di ${s.name} non note (nessun copybook né dato di prova): i riferimenti non si verificano`);
++    } else if (s.kind === 'join') {
++      const L = views.get(s.left)!;
++      const R = views.get(s.right)!;
++      const LN = namespacesOf(s.left, spec.sources);
++      const RN = namespacesOf(s.right, spec.sources);
++      const side = (f: string, cols: Map<string, Kind>, ns: string[], alias: string): Sql => {
++        const dot = f.indexOf('.');
++        let c: string;
++        if (dot > 0) c = colOf(f.slice(0, dot), f.slice(dot + 1));
++        else {
++          const hit = ns.find((n) => cols.has(colOf(n, f)));
++          if (!hit) warn(`join ${s.name}: colonna ${f} non trovata tra ${ns.join(', ')}; uso ${ns[0]}`);
++          c = colOf(hit ?? ns[0]!, f);
++        }
++        return { c: `${alias}.${q(c)}`, k: cols.get(c) ?? 'str' };
++      };
++      const on = s.on.map((o) => `${key(side(o.left, L, LN, 'l'))} = ${key(side(o.right, R, RN, 'r'))}`);
++      const how = { inner: 'INNER JOIN', left: 'LEFT OUTER JOIN', right: 'RIGHT OUTER JOIN', full: 'FULL OUTER JOIN' }[s.how];
++      for (const [c, k] of [...L, ...R]) cols.set(c, k);
++      views.set(s.name, cols);
++      const join = `(\n  SELECT l.*, r.*\n  FROM ${srcView(s.left)} l\n  ${how} ${srcView(s.right)} r\n    ON ${on.join('\n   AND ')}\n) j`;
++      stmt(`join ${s.name} = ${s.left} ${s.how.toUpperCase()} JOIN ${s.right}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, join, cols)}`);
++    } else {
++      const S = views.get(s.source)!;
++      const SN = namespacesOf(s.source, spec.sources);
++      const items = s.by.map((b) => {
++        const dot = b.indexOf('.');
++        const col = dot > 0 ? b.slice(dot + 1) : b;
++        const from = dot > 0 ? colOf(b.slice(0, dot), col) : colOf(SN.find((n) => S.has(colOf(n, col))) ?? SN[0]!, col);
++        const k = S.get(from) ?? 'str';
++        cols.set(colOf(s.name, col), k);
++        return { sel: `any_value(${q(from)}) AS ${q(colOf(s.name, col))}`, grp: key({ c: q(from), k }) };
++      });
++      views.set(s.name, cols);
++      const dseq = needSeq ? [`min(${seqOf(s.source)[0] ?? 'CAST(NULL AS BIGINT)'}) AS __seq__${s.name}`] : [];
++      const distinct = `(\n  SELECT ${[...items.map((i) => i.sel), ...dseq].join(', ')}\n  FROM ${srcView(s.source)}\n  GROUP BY ${items.map((i) => i.grp).join(', ')}\n) d`;
++      stmt(`distinct ${s.name}: una riga per [${s.by.join(', ')}] di ${s.source}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, distinct, cols)}`);
++    }
++    if ((consumers.get(s.name) ?? 0) > 1) stmt(`${s.name} è letta da ${consumers.get(s.name)} passi: in cache`, `CACHE LAZY TABLE ${srcView(s.name)} ${MAX_CACHE}`);
++  }
++
++  // ── target
++  const targets: TargetPlan[] = [];
++  for (const t of spec.targets) {
++    const plan = columnPlan(spec, t.name);
++    const blocks = spec.mapping.filter((m) => m.target === t.name);
++    const seq = targetNeedsSeq(t.name);
++    let seqCols = seq ? ['__seq'] : [];
++    // __seq = (blocco, progressivi degli input della sorgente): stesso tipo in tutti i blocchi per la UNION
++    const width = Math.max(1, ...blocks.map((m) => seqOf(m.source).length), ...spec.addRows.filter((a) => a.target === t.name).map((a) => seqOf(a.source).length));
++    const seqExpr = (block: number, src: string | null) => {
++      const sc = src ? seqOf(src) : [];
++      return `named_struct('b', ${block}${Array.from({ length: width }, (_, i) => `, 's${i}', ${sc[i] ? `coalesce(${sc[i]}, ${LONG_MAX})` : 'CAST(NULL AS BIGINT)'}`).join('')})`;
++    };
++    const cols = plan.afterMapping;
++    out.push(`\n-- ═══════════════ target ${t.name} ═══════════════`);
++
++    // mapping: un blocco per vista; campi per livelli, poi le validazioni e i valori in uscita come testo
++    blocks.forEach((m, i) => {
++      const fieldKinds = new Map<string, Kind>();
++      const scols = views.get(m.source)!;
++      const ctx: SqlCtx = {
++        ...srcCtx(scols),
++        tgt: (f) => (fieldKinds.has(f) ? { c: q(f), k: fieldKinds.get(f)! } : { c: 'CAST(NULL AS STRING)', k: 'str' }),
++        over: (keys, ordered) => {
++          const part = keys.length ? `PARTITION BY ${keys.join(', ')}` : '';
++          if (!ordered) return `OVER (${part})`;
++          return `OVER (${part}${part ? ' ' : ''}ORDER BY __seq ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)`;
++        },
++      };
++      const parsed = m.fields.map((f) => ({ ...f, ast: parseExpr(f.expr) }));
++      for (const f of parsed) collectUdfs(f.ast, udfs);
++      const lv = levels(parsed, (f) => tgtRefs(f.ast));
++      const layers = lv.map((fs) =>
++        fs.map((f) => {
++          const v = toSql(f.ast, ctx);
++          fieldKinds.set(f.name, v.k);
++          return `-- ${f.name}: ${f.expr.replace(/\s+/g, ' ')}\n${v.c} AS ${q(f.name)}`;
++        }),
++      );
++      const oks = m.validatePost.map((v, j) => {
++        const ast = parseExpr(v);
++        collectUdfs(ast, udfs);
++        return `-- validate_post: ${v.replace(/\s+/g, ' ')}\n${truthy(toSql(ast, ctx))} AS __ok${j}`;
++      });
++      if (oks.length) layers.push(oks);
++      const where = m.where ? truthy(toSql(parseExpr(m.where), srcCtx(scols))) : undefined;
++      const from = seq ? `(SELECT *, ${seqExpr(i, m.source)} AS __seq FROM ${srcView(m.source)}) s` : srcView(m.source);
++      const inner = nest(from, layers, where);
++      const outCols = cols.map((c) => (fieldKinds.has(c) ? `${str({ c: q(c), k: fieldKinds.get(c)! })} AS ${q(c)}` : `CAST(NULL AS STRING) AS ${q(c)}`));
++      const ok = m.validatePost.length ? m.validatePost.map((_, j) => `__ok${j}`).join(' AND ') : 'true';
++      const why = m.validatePost.length ? `concat_ws('; ', ${m.validatePost.map((v, j) => `CASE WHEN NOT __ok${j} THEN ${sq(`${v} non soddisfatta`)} END`).join(', ')})` : 'CAST(NULL AS STRING)';
++      stmt(
++        `mapping ${m.source} → ${t.name}${m.where ? ` (where ${m.where.replace(/\s+/g, ' ')})` : ''}`,
++        `CREATE OR REPLACE TEMPORARY VIEW ${q(`m_${t.name}_${i + 1}`)} AS\nSELECT ${[...outCols, `${ok} AS __ok`, `${why} AS __motivi`, ...seqCols].join(',\n       ')}\nFROM (\n${indent(inner)}\n) b`,
++      );
++    });
++    const all = [...cols.map(q), '__ok', '__motivi', ...seqCols].join(', ');
++    stmt(
++      `righe mappate di ${t.name} (valide e scartate): calcolate una volta, poi lette da dati, scarti e conteggi`,
++      `CREATE OR REPLACE TEMPORARY VIEW ${q(`mb_${t.name}`)} AS\n${blocks.length ? blocks.map((_, i) => `SELECT ${all} FROM ${q(`m_${t.name}_${i + 1}`)}`).join('\nUNION ALL\n') : `SELECT ${[...cols.map((c) => `CAST(NULL AS STRING) AS ${q(c)}`), 'true AS __ok', 'CAST(NULL AS STRING) AS __motivi', ...(seq ? [`${seqExpr(0, null)} AS __seq`] : [])].join(', ')} WHERE false`}`,
++    );
++    stmt(`in cache: evita di ricalcolare join e mapping per dati, scarti e conteggi`, `CACHE LAZY TABLE ${q(`mb_${t.name}`)} ${MAX_CACHE}`);
++    stmt(`conteggi di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${q(`met_${t.name}`)} AS\nSELECT count(*) AS mapped, count_if(NOT __ok) AS rejected FROM ${q(`mb_${t.name}`)}`);
++    stmt(
++      `scarti di ${t.name}`,
++      `CREATE OR REPLACE TEMPORARY VIEW ${q(`rej_${t.name}`)} AS\nSELECT ${[...cols.map(q), '__motivi AS motivi_scarto'].join(', ')}\nFROM ${q(`mb_${t.name}`)}\nWHERE NOT __ok`,
++    );
++
++    let prev = q(`v_${t.name}_0`);
++    let current = [...cols];
++    stmt(`righe valide di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${prev} AS\nSELECT ${[...current.map(q), ...seqCols].join(', ')} FROM ${q(`mb_${t.name}`)} WHERE __ok`);
++    let step = 0;
++    const next = () => q(`v_${t.name}_${++step}`);
++
++    for (const e of plan.expand) {
++      const b = e.block;
++      const p = `__p${seqCols.length}`;
++      const v = next();
++      let sql: string;
++      const sel = e.after.map((c) => (c === b.into ? `__v AS ${q(c)}` : q(c)));
++      const keep = seq ? [...seqCols, p] : [];
++      if (b.how === 'unpivot') {
++        const filters = b.skipNull ? '\nWHERE __v IS NOT NULL' : '';
++        sql = `SELECT ${[...sel, ...keep].join(', ')}\nFROM ${prev}\nLATERAL VIEW POSEXPLODE(array(${b.columns.map((c) => `CAST(${q(c)} AS STRING)`).join(', ')})) e AS ${p}, __v${filters}`;
++      } else {
++        const filters = [`(__v IS NULL OR __v <> '')`, ...(b.skipNull ? ['__v IS NOT NULL'] : [])].join(' AND ');
++        sql = `SELECT ${[...sel, ...keep].join(', ')}\nFROM (\n  SELECT *, trim(__v0) AS __v\n  FROM ${prev}\n  LATERAL VIEW OUTER POSEXPLODE(split(${q(b.columns[0]!)}, ${sq(`\\Q${b.separator}\\E`)})) e AS ${p}, __v0\n) x\nWHERE ${filters}`;
++      }
++      stmt(`expand ${b.how} [${b.columns.join(', ')}] → ${b.into}`, `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${sql}`);
++      prev = v;
++      current = e.after;
++      if (seq) seqCols = keep;
++    }
++
++    for (const r of plan.reduce) {
++      const b = r.block;
++      const v = next();
++      const aggNames = new Set(b.aggregate.map((a) => a.name));
++      const kept = r.after.filter((c) => !aggNames.has(c));
++      const struct = `named_struct(${[...kept, ...seqCols].map((c) => `${sq(c)}, ${q(c)}`).join(', ')})`;
++      const seqKey = seqCols.length ? `named_struct(${seqCols.map((c) => `${sq(c)}, ${c}`).join(', ')})` : null;
++      const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());
++      let pickRow: string;
++      if (km) {
++        const f = { c: q(km[2]!), k: 'str' as Kind };
++        const n = `TRY_CAST(replace(${f.c}, ',', '.') AS ${DEC})`;
++        // numero, poi testo; i null in fondo; a parità la prima riga letta.
++        // min: min_by su una chiave composta; max: il segno non si può invertire sul testo, quindi
++        // la riga si sceglie con row_number nel gruppo e si tiene con any_value (una sola per gruppo).
++        if (km[1]!.toLowerCase() === 'min') pickRow = `min_by(${struct}, named_struct('a', ${n} IS NULL, 'b', ${n}, 'c', ${f.c} IS NULL, 'd', ${f.c}${seqKey ? `, 'e', ${seqKey}` : ''}))`;
++        else {
++          const ranked = next();
++          stmt(
++            `reduce ${t.name}: riga con ${b.keep} in ogni gruppo`,
++            `CREATE OR REPLACE TEMPORARY VIEW ${ranked} AS\nSELECT *, row_number() OVER (PARTITION BY ${b.groupBy.map((g) => key({ c: q(g), k: 'str' })).join(', ')} ORDER BY ${n} DESC NULLS LAST, ${f.c} DESC NULLS LAST${seqCols.length ? `, ${seqCols.join(', ')}` : ''}) AS __rn\nFROM ${prev}`,
++          );
++          prev = ranked;
++          pickRow = `max_by(${struct}, CASE WHEN __rn = 1 THEN 1 ELSE 0 END)`;
++        }
++      } else if (b.keep.trim() === 'last') pickRow = seqKey ? `max_by(${struct}, ${seqKey})` : `any_value(${struct})`;
++      else pickRow = seqKey ? `min_by(${struct}, ${seqKey})` : `any_value(${struct})`;
++      const tctx: SqlCtx = { ...srcCtx(new Map()), tgt: (f) => ({ c: q(f), k: 'str' }), over: () => '' };
++      const aggs = b.aggregate.map((a) => {
++        const c = parseExpr(a.expr) as Call;
++        const arg = c.args[0]!;
++        const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';
++        // first/last nel gruppo seguono l'ordine di lettura: min_by/max_by sul progressivo
++        if ((c.name === 'first' || c.name === 'last') && seqKey) return `${c.name === 'first' ? 'min_by' : 'max_by'}(${toSql(arg, tctx).c}, ${seqKey}) AS ${q(a.name)}`;
++        const s = aggSql(c.name, isRows ? null : toSql(arg, tctx), null);
++        return `${str(s)} AS ${q(a.name)}`;
++      });
++      const sel = r.after.map((c) => (aggNames.has(c) ? q(c) : `__r.${q(c)} AS ${q(c)}`));
++      const sql = `SELECT ${[...sel, ...seqCols.map((c) => `__r.${c} AS ${c}`)].join(', ')}\nFROM (\n  SELECT ${[`${pickRow} AS __r`, ...aggs].join(',\n         ')}\n  FROM ${prev}\n  GROUP BY ${b.groupBy.map((g) => key({ c: q(g), k: 'str' })).join(', ')}\n) g`;
++      stmt(`reduce per [${b.groupBy.join(', ')}], keep ${b.keep}`, `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${sql}`);
++      prev = v;
++      current = r.after;
++    }
++
++    for (const a of plan.addRows) {
++      const b = a.block;
++      const v = next();
++      const actx = srcCtx(views.get(b.source)!);
++      const vals = new Map(
++        b.fields.map((f) => {
++          const ast = parseExpr(f.expr);
++          collectUdfs(ast, udfs);
++          return [f.name, str(toSql(ast, actx))];
++        }),
++      );
++      const left = `SELECT ${[...a.after.map((c) => (current.includes(c) ? q(c) : `CAST(NULL AS STRING) AS ${q(c)}`)), ...seqCols].join(', ')} FROM ${prev}`;
++      const right = `SELECT ${[...a.after.map((c) => `${vals.get(c) ?? 'CAST(NULL AS STRING)'} AS ${q(c)}`), ...seqCols.map((c) => (c === '__seq' ? `${seqExpr(1000 + blocks.length, b.source)} AS __seq` : `CAST(NULL AS INT) AS ${c}`))].join(', ')} FROM ${srcView(b.source)}`;
++      stmt(`add_rows da ${b.source}`, `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${left}\nUNION ALL\n${right}`);
++      prev = v;
++      current = a.after;
++    }
++
++    // quadrature: un'unica riga con tutti gli aggregati, una scansione per dataset
++    const checks: CheckPlan[] = [];
++    const perDs = new Map<string, { from: string; cols: string[] }>();
++    let n = 0;
++    const tgtView = q(`tgt_${t.name}`);
++    for (const chk of spec.reconcile.filter((x) => x.target === t.name).flatMap((x) => x.checks)) {
++      const ast = parseExpr(chk);
++      const terms = new Map<Call, string>();
++      for (const call of aggregates(ast)) {
++        const ds = datasetOf(call);
++        const from = ds.kind === 'src' ? srcView(ds.name) : ds.kind === 'rej' ? q(`rej_${t.name}`) : tgtView;
++        const actx: SqlCtx =
++          ds.kind === 'src'
++            ? srcCtx(views.get(ds.name)!)
++            : { ...srcCtx(new Map()), tgt: (f) => ({ c: q(f), k: 'str' }), over: () => '' };
++        const arg = call.args[0]!;
++        const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';
++        const id = `q${n++}`;
++        const v = aggSql(call.name, isRows ? null : toSql(arg, actx), null);
++        const slot = perDs.get(from) ?? { from, cols: [] };
++        slot.cols.push(`-- ${printExpr(call)}\n${str(v)} AS ${id}`);
++        perDs.set(from, slot);
++        terms.set(call, id);
++      }
++      checks.push({ check: chk, ast, terms });
++    }
++    stmt(`dati di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${tgtView} AS\nSELECT ${current.map(q).join(', ')} FROM ${prev}`);
++    const readsTgt = [...perDs.keys()].includes(tgtView) || t.output.format === 'host';
++    if (readsTgt) stmt(`${t.name} è letto anche da quadrature o uscita host: in cache`, `CACHE LAZY TABLE ${tgtView} ${MAX_CACHE}`);
++    if (perDs.size)
++      stmt(
++        `quadrature di ${t.name}`,
++        `CREATE OR REPLACE TEMPORARY VIEW ${q(`chk_${t.name}`)} AS\nSELECT *\nFROM ${[...perDs.values()].map((d, i) => `(\n  SELECT ${d.cols.join(',\n         ')}\n  FROM ${d.from}\n) a${i}`).join('\nCROSS JOIN ')}`,
++      );
++    targets.push({ name: t.name, rejected: t.rejected, checks });
++  }
++  return { sql: out.join('\n\n') + '\n', targets, udfs };
++}
++
++const PIC_FUNCTIONS = ['pic', 'round_pic', 'implied', 'fits_pic'];
++function collectUdfs(e: Expr, udfs: Set<string>) {
++  walkExpr(e, (n) => {
++    if (n.type === 'call' && PIC_FUNCTIONS.includes(n.name)) udfs.add(n.name);
++  });
++}
++
++/** Dataset su cui calcolare un aggregato di quadratura. */
++function datasetOf(call: Call): { kind: 'src' | 'tgt' | 'rej'; name: string } {
++  let ds: { kind: 'src' | 'tgt' | 'rej'; name: string } = { kind: 'tgt', name: '' };
++  walkExpr(call.args[0]!, (n) => {
++    if (n.type !== 'ref') return;
++    if (n.path[0] === 'src') ds = { kind: 'src', name: n.path[1]! };
++    else if (n.path[0] === 'rej') ds = { kind: 'rej', name: '' };
++  });
++  return ds;
++}
++
++// ───────────────────────────── job Java ─────────────────────────────
++
++function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: SqlScript, hl: ReturnType<typeof hostLayouts>): string {
++  const c = new Code();
++  const files = spec.sources.filter((s) => s.kind === 'file');
++  c.line(`package ${pkg}.spark;`).line();
++  c.line(`import ${pkg}.runtime.F;`);
++  if (script.udfs.size) c.line(`import ${pkg}.runtime.Pic;`);
++  c.line('import java.io.IOException;').line('import java.io.InputStream;').line('import java.io.UncheckedIOException;').line('import java.nio.charset.StandardCharsets;');
++  c.line('import java.util.ArrayList;').line('import java.util.LinkedHashMap;').line('import java.util.List;').line('import java.util.Map;');
++  c.line('import org.apache.spark.SparkConf;').line('import org.apache.spark.sql.Dataset;').line('import org.apache.spark.sql.Row;').line('import org.apache.spark.sql.SparkSession;');
++  if (script.udfs.size) c.line('import org.apache.spark.sql.api.java.UDF2;').line('import org.apache.spark.sql.types.DataTypes;');
++  c.line();
++  c.line('/**').line(` * Regola ${spec.key} ${spec.version} in Spark SQL (script ${sqlPath}), generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' *');
++  c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar \\`);
++  for (const s of files) c.line(` *       --input ${s.name}=<percorso> \\`);
++  c.line(' *       --output <cartella> [--format parquet|csv] [--no-cache]').line(' */');
++  c.open(`public final class ${name}SqlJob {`);
++  c.line(`public static final String KEY = ${jstr(spec.key)};`).line(`public static final String VERSION = ${jstr(spec.version)};`).line(`public static final String SCRIPT = ${jstr(`/${sqlPath}`)};`).line();
++  c.line(`private ${name}SqlJob() {`).line('}').line();
++
++  c.line('/** Quadratura con i valori calcolati. */');
++  c.open('public static final class Check {');
++  c.line('public final String check;').line('public boolean passed;').line('public String error;').line('public final Map<String, Object> terms = new LinkedHashMap<>();');
++  c.open('Check(String check) {').line('this.check = check;').close();
++  c.open('Object term(String expr, Object value) {').line('terms.put(expr, value);').line('return value;').close();
++  c.close().line();
++  c.open('public static final class TargetOutput {');
++  c.line('public final String name;').line('public final String rejectedName;').line('public Dataset<Row> data;').line('public Dataset<Row> rejected;');
++  c.line('public long mapped;').line('public long rejectedCount;').line('public long encodeErrors;').line(`public ${pkg}.runtime.Host.Encoded hostOutput;`).line('public final List<Check> checks = new ArrayList<>();').line('public boolean passed;').line('public final List<String> reasons = new ArrayList<>();');
++  c.open('TargetOutput(String name, String rejectedName) {').line('this.name = name;').line('this.rejectedName = rejectedName;').close();
++  c.close().line();
++  c.open('public static final class Result {');
++  c.line('/** ACCEPTED o REJECTED. */').line('public String status;').line('public final Map<String, TargetOutput> targets = new LinkedHashMap<>();');
++  c.close().line();
++
++  // configurazione
++  c.line('/**');
++  c.line(' * Impostazioni per le prestazioni, applicate solo se non già date (spark-submit --conf vince sempre):');
++  c.line(' * AQE con fusione delle partizioni piccole, join sbilanciate e broadcast decisi a runtime, Kryo, ANSI spento');
++  c.line(' * (lo script usa comunque solo TRY_CAST e try_divide, quindi non fallisce su valori non numerici).');
++  c.line(' */');
++  c.open('public static SparkConf defaults(SparkConf conf) {');
++  const conf: [string, string][] = [
++    ['spark.sql.adaptive.enabled', 'true'],
++    ['spark.sql.adaptive.coalescePartitions.enabled', 'true'],
++    ['spark.sql.adaptive.skewJoin.enabled', 'true'],
++    ['spark.sql.adaptive.localShuffleReader.enabled', 'true'],
++    ['spark.sql.autoBroadcastJoinThreshold', '64MB'],
++    ['spark.sql.adaptive.autoBroadcastJoinThreshold', '64MB'],
++    ['spark.sql.ansi.enabled', 'false'],
++    ['spark.serializer', 'org.apache.spark.serializer.KryoSerializer'],
++    ['spark.sql.parquet.compression.codec', 'zstd'],
++    ['spark.sql.files.maxPartitionBytes', '256MB'],
++  ];
++  for (const [k, v] of conf) c.line(`conf.setIfMissing(${jstr(k)}, ${jstr(v)});`);
++  c.line('return conf;');
++  c.close().line();
++
++  // lettura
++  c.line('/** Legge gli input nel formato di produzione dichiarato nella regola (CSV senza inferenza dello schema: tutto STRING). */');
++  c.open('public static Map<String, Dataset<Row>> read(SparkSession spark, Map<String, String> paths) {');
++  c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
++  for (const s of files) {
++    if (s.type === 'csv') c.line(`m.put(${jstr(s.name)}, spark.read().option("header", "true").option("sep", ${jstr(s.separator)}).option("inferSchema", "false").csv(paths.get(${jstr(s.name)})));`);
++    else if (s.type === 'parquet') c.line(`m.put(${jstr(s.name)}, spark.read().parquet(paths.get(${jstr(s.name)})));`);
++    else if (s.type === 'json') c.line(`m.put(${jstr(s.name)}, spark.read().json(paths.get(${jstr(s.name)})));`);
++    else {
++      const k = `${name}Layouts.${hl.inputs.get(s.name)!.constant}`;
++      c.line(`m.put(${jstr(s.name)}, S.readHost(spark, paths.get(${jstr(s.name)}), ${k}, ${k}_OPTS));`);
++    }
++  }
++  c.line('return m;');
++  c.close().line();
++  c.line('/** Legge i dati di prova: i file .dat come dataset host, gli altri come CSV con il loro separatore. */');
++  c.open('public static Map<String, Dataset<Row>> readFixtures(SparkSession spark, Map<String, String> paths, Map<String, String> separators) {');
++  c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
++  c.open('paths.forEach((k, p) -> {');
++  const hostIns = [...hl.inputs.entries()];
++  if (hostIns.length) {
++    c.open('if (p.endsWith(".dat")) {');
++    c.line('switch (k) {');
++    for (const [src, ref] of hostIns) c.line(`    case ${jstr(src)} -> m.put(k, S.readHost(spark, p, ${name}Layouts.${ref.constant}, ${name}Layouts.${ref.constant}_OPTS));`);
++    c.line('    default -> throw new IllegalArgumentException("nessun tracciato host per " + k);');
++    c.line('}');
++    c.line('return;');
++    c.close();
++  }
++  c.line('m.put(k, spark.read().option("header", "true").option("sep", separators.getOrDefault(k, ",")).option("inferSchema", "false").csv(p));');
++  c.close('});');
++  c.line('return m;');
++  c.close().line();
++
++  // script
++  c.line('/** Istruzioni dello script: separate da ";" a fine riga, fuori da stringhe e commenti. */');
++  c.open('public static List<String> statements() {');
++  c.open(`try (InputStream in = ${name}SqlJob.class.getResourceAsStream(SCRIPT)) {`);
++  c.line('String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);');
++  c.line('List<String> out = new ArrayList<>();').line('StringBuilder cur = new StringBuilder();').line('boolean quote = false, tick = false;');
++  c.open('for (int i = 0; i < sql.length(); i++) {');
++  c.line('char ch = sql.charAt(i);');
++  c.open("if (!quote && !tick && ch == '-' && i + 1 < sql.length() && sql.charAt(i + 1) == '-') {");
++  c.line("while (i < sql.length() && sql.charAt(i) != '\\n') i++;").line("cur.append('\\n');").line('continue;');
++  c.close();
++  c.line("if (quote && ch == '\\\\' && i + 1 < sql.length()) {").line('    cur.append(ch).append(sql.charAt(++i));').line('    continue;').line('}');
++  c.line("if (ch == '\\'' && !tick) quote = !quote;").line("else if (ch == '`' && !quote) tick = !tick;");
++  c.open("if (ch == ';' && !quote && !tick) {");
++  c.line('if (!cur.toString().isBlank()) out.add(cur.toString().trim());').line('cur.setLength(0);');
++  c.mid('} else {').line('cur.append(ch);');
++  c.close();
++  c.close();
++  c.line('if (!cur.toString().isBlank()) out.add(cur.toString().trim());').line('return out;');
++  c.mid('} catch (IOException e) {').line('throw new UncheckedIOException(e);');
++  c.close();
++  c.close().line();
++
++  if (script.udfs.size) {
++    c.line('/** Funzioni PIC del laboratorio (UDF Java): esatte, ma più lente delle funzioni native. */');
++    c.open('static void registerUdfs(SparkSession spark) {');
++    const reg: Record<string, string> = {
++      pic: 'F.toStr(Pic.toPic(x, p, false))',
++      round_pic: 'F.toStr(Pic.toPic(x, p, true))',
++      implied: 'F.toStr(Pic.implied(x, p))',
++    };
++    for (const u of script.udfs) {
++      if (u === 'fits_pic') c.line('spark.udf().register("ml_fits_pic", (UDF2<String, String, Boolean>) (x, p) -> Pic.fitsPic(x, p), DataTypes.BooleanType);');
++      else if (reg[u]) c.line(`spark.udf().register(${jstr(`ml_${u}`)}, (UDF2<String, String, String>) (x, p) -> { try { return x == null ? null : ${reg[u]}; } catch (F.EvalException e) { return null; } }, DataTypes.StringType);`);
++    }
++    c.close().line();
++  }
++
++  // trasformazione
++  c.line('/** Applica la regola: registra gli input, esegue lo script, calcola conteggi, quadrature e policy. */');
++  c.open('public static Result transform(SparkSession spark, Map<String, Dataset<Row>> inputs) {');
++  c.line('return transform(spark, inputs, true);');
++  c.close().line();
++  c.open('public static Result transform(SparkSession spark, Map<String, Dataset<Row>> inputs, boolean cache) {');
++  if (script.udfs.size) c.line('registerUdfs(spark);');
++  c.line('spark.catalog().clearCache(); // la cache di un\'esecuzione precedente nella stessa sessione non serve più');
++  c.line('inputs.forEach((k, df) -> S.prefix(df, k).createOrReplaceTempView("in_" + k));');
++  c.open('for (String st : statements()) {');
++  c.line('if (!cache && st.startsWith("CACHE ")) continue;');
++  c.line('spark.sql(st);');
++  c.close();
++  c.line('Result res = new Result();');
++  for (const t of script.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(spark));`);
++  c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
++  c.line('return res;');
++  c.close();
++
++  for (const t of script.targets) {
++    c.line();
++    c.open(`private static TargetOutput target${pascal(t.name)}(SparkSession spark) {`);
++    c.line(`TargetOutput out = new TargetOutput(${jstr(t.name)}, ${jstr(t.rejected)});`);
++    c.line(`out.data = spark.table(${jstr(`tgt_${t.name}`)});`).line(`out.rejected = spark.table(${jstr(`rej_${t.name}`)});`);
++    c.line(`Row met = spark.table(${jstr(`met_${t.name}`)}).first();`);
++    c.line('out.mapped = met.getLong(0);').line('out.rejectedCount = met.getLong(1);');
++    const hout = hl.outputs.get(t.name);
++    if (hout) {
++      c.line(`// uscita host (${hout.layout.name}, ${hout.layout.recordLength} byte, ${hout.host.encoding}): codificata sul driver con Host.java`);
++      c.line(`out.hostOutput = S.writeHost(out.data, ${name}Layouts.${hout.constant}, ${name}Layouts.${hout.constant}_OPTS);`);
++      c.line('out.encodeErrors = out.hostOutput.errors().size();');
++    }
++    if (t.checks.length) {
++      c.line().line('// quadrature: tutti gli aggregati in una riga');
++      c.line(`Row qr = spark.table(${jstr(`chk_${t.name}`)}).first();`);
++      c.line('Map<String, Object> q = new LinkedHashMap<>();');
++      c.line('for (String col : qr.schema().fieldNames()) q.put(col, qr.isNullAt(qr.fieldIndex(col)) ? null : qr.get(qr.fieldIndex(col)));');
++      for (const chk of t.checks) {
++        const aggCtx: JavaCtx = { src: () => 'null', tgt: () => 'null', aggregate: (call) => `chk.term(${jstr(printExpr(call))}, q.get(${jstr(chk.terms.get(call) ?? '')}))` };
++        const ast = chk.ast;
++        c.open('{');
++        c.line(`Check chk = new Check(${jstr(chk.check)});`);
++        c.open('try {');
++        if (ast.type === 'bin' && ['=', '!=', '<', '<=', '>', '>='].includes(ast.op)) {
++          c.line(`Object left = ${toJava(ast.left, aggCtx)};`).line(`Object right = ${toJava(ast.right, aggCtx)};`);
++          if (ast.left.type !== 'call') c.line(`chk.term(${jstr(printExpr(ast.left))}, left);`);
++          if (ast.right.type !== 'call') c.line(`chk.term(${jstr(printExpr(ast.right))}, right);`);
++          const ref = (n: string): Expr => ({ type: 'ref', path: [n], pos: 0 });
++          c.line(`chk.passed = F.truthy(${toJava({ ...ast, left: ref('left'), right: ref('right') }, { src: () => 'null', tgt: (f) => f })});`);
++        } else c.line(`chk.passed = F.truthy(${toJava(ast, aggCtx)});`);
++        c.mid('} catch (RuntimeException e) {');
++        c.line('chk.passed = false;').line('chk.error = e.getMessage();');
++        c.close();
++        c.line('out.checks.add(chk);');
++        c.close();
++      }
++    }
++    const p = spec.policy;
++    c.line().line('// policy');
++    c.line('long valid = out.mapped - out.rejectedCount;');
++    c.line('out.rejectedCount += out.encodeErrors;');
++    if (p.acceptance === 'threshold') {
++      c.line(`boolean rowsOk = out.mapped == 0 || (double) valid / out.mapped >= ${jnum(p.minRate)};`);
++      c.line(`out.reasons.add(String.format(java.util.Locale.ROOT, "righe valide %d/%d (soglia %.1f%%)", valid, out.mapped, ${jnum(p.minRate * 100)}));`);
++    } else if (p.acceptance === 'strict') c.line('boolean rowsOk = out.rejectedCount == 0;').line('out.reasons.add("righe scartate: " + out.rejectedCount);');
++    else c.line('boolean rowsOk = true;');
++    c.line('boolean checksOk = out.checks.stream().allMatch(x -> x.passed);');
++    c.line('if (!checksOk) out.reasons.add("quadrature fallite");');
++    c.line('if (out.encodeErrors > 0) out.reasons.add(out.encodeErrors + " righe non entrano nel tracciato host di uscita");');
++    c.line(`out.passed = rowsOk && ${p.reconcile === 'block' ? 'checksOk' : 'true'} && out.encodeErrors == 0;`);
++    c.line('return out;');
++    c.close();
++  }
++
++  // main
++  c.line();
++  c.line('/** Uso: --input <sorgente>=<percorso> … --output <cartella> [--format parquet|csv] [--no-cache]. Uscita 0 = accettato, 1 = rifiutato. */');
++  c.open('public static void main(String[] args) {');
++  c.line('Map<String, String> paths = new LinkedHashMap<>();').line('String output = null;').line('String format = "parquet";').line('boolean cache = true;');
++  c.open('for (int i = 0; i < args.length; i++) {');
++  c.open('if (args[i].equals("--input") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('paths.put(kv[0], kv[1]);');
++  c.mid('} else if (args[i].equals("--output") && i + 1 < args.length) {').line('output = args[++i];');
++  c.mid('} else if (args[i].equals("--format") && i + 1 < args.length) {').line('format = args[++i];');
++  c.mid('} else if (args[i].equals("--no-cache")) {').line('cache = false;');
++  c.close();
++  c.close();
++  c.line('SparkSession spark = SparkSession.builder().appName(KEY).config(defaults(new SparkConf())).getOrCreate();');
++  c.line('Result res = transform(spark, read(spark, paths), cache);');
++  c.open('for (TargetOutput t : res.targets.values()) {');
++  c.open('if (output != null) {');
++  c.open('if (format.equals("csv")) {');
++  c.line('t.data.write().mode("overwrite").option("header", "true").csv(output + "/" + t.name);');
++  c.line('t.rejected.write().mode("overwrite").option("header", "true").csv(output + "/" + t.rejectedName);');
++  c.mid('} else {');
++  c.line('t.data.write().mode("overwrite").parquet(output + "/" + t.name);');
++  c.line('t.rejected.write().mode("overwrite").parquet(output + "/" + t.rejectedName);');
++  c.close();
++  c.line('if (t.hostOutput != null) S.saveBytes(output + "/" + t.name + ".dat", t.hostOutput.bytes());');
++  c.close();
++  c.line('System.out.println(t.name + ": " + (t.passed ? "accettato" : "rifiutato") + " " + t.reasons + ", righe mappate " + t.mapped);');
++  c.line('for (Check k : t.checks) System.out.println("  " + (k.passed ? "OK " : "KO ") + k.check + " " + k.terms + (k.error == null ? "" : " " + k.error));');
++  c.close();
++  c.line('System.out.println(KEY + " " + VERSION + ": " + res.status);');
++  c.line('spark.catalog().clearCache();');
++  c.line('spark.stop();');
++  c.line('System.exit(res.status.equals("ACCEPTED") ? 0 : 1);');
++  c.close();
++  c.close();
++  return c.toString();
++}
++
++function readme(spec: Spec, name: string, artifactId: string, pkg: string, sqlPath: string, withTests: boolean) {
++  const files = spec.sources.filter((s) => s.kind === 'file');
++  return `# ${artifactId}
++
++Regola \`${spec.key}\` ${spec.version} in **Spark SQL** per Apache Spark ${SPARK_SQL_VERSION} (Scala 2.12, Java 17), generata da **Mapping Lab**.
++La logica è tutta nello script [\`src/main/resources/${sqlPath}\`](src/main/resources/${sqlPath}): viste temporanee
++leggibili e verificabili; il job Java legge gli input, esegue lo script, applica la policy e scrive i risultati.
++
++## Build e test
++
++\`\`\`bash
++mvn test       # ${withTests ? 'Spark in locale sui dati verificati nel laboratorio' : 'nessun test generato'}
++mvn package    # target/${artifactId}-*.jar (Spark escluso: è "provided")
++\`\`\`
++
++## Esecuzione
++
++\`\`\`bash
++spark-submit --class ${pkg}.spark.${name}SqlJob target/${artifactId}-*.jar \\
++${files.map((s) => `  --input ${s.name}=<percorso ${s.kind === 'file' ? s.type : ''}> \\`).join('\n')}
++  --output <cartella> [--format parquet|csv] [--no-cache]
++\`\`\`
++
++Per ogni target scrive dati e scarti (Parquet zstd, o CSV con \`--format csv\`), stampa quadrature e policy ed esce
++con 0 (accettato) o 1 (rifiutato).
++
++## Prestazioni
++
++- **Solo funzioni native**: tutto passa da Catalyst e dal whole-stage codegen; l'unica UDF possibile è per le
++  funzioni PIC (\`pic\`, \`round_pic\`, \`implied\`, \`fits_pic\`).
++- **Numeri esatti senza costi di parsing ripetuti**: \`TRY_CAST(... AS ${DEC})\` (mai errori anche con ANSI acceso);
++  * e / in \`${DEC_MUL}\` per non perdere decimali.
++- **Join**: equi-join su chiavi normalizzate (i numeri si confrontano per valore, come nel laboratorio); con AQE
++  Spark sceglie a runtime broadcast o sort-merge e divide le partizioni sbilanciate.
++- **Un solo calcolo per target**: il risultato dei mapping (\`mb_<target>\`) resta in cache MEMORY_AND_DISK e da lì
++  si ricavano dati, scarti e conteggi; anche le sorgenti lette da più passi restano in cache. \`--no-cache\` la spegne
++  (utile se la memoria del cluster è poca e i passi sono semplici).
++- **Window** senza ORDER BY (il frame è il gruppo intero) salvo first/last; **reduce** con GROUP BY e
++  \`min_by\`/\`max_by\`: aggregazione parziale prima dello shuffle invece di \`row_number()\` su tutte le righe.
++- **Quadrature** in una sola riga: un'unica scansione per dataset con tutti gli aggregati.
++- Impostazioni applicate se non date con \`--conf\`: AQE (coalesce, skew join, local shuffle reader), soglia di
++  broadcast 64MB, Kryo, ANSI spento, Parquet zstd, partizioni di lettura da 256MB.
++
++## Corrispondenza con il laboratorio
++
++- Le colonne degli input diventano \`<input>__<colonna>\`: \`src.clienti.id\` è \`clienti__id\` nella vista \`src_clienti\`.
++- I valori in uscita sono testo, i numeri senza zeri inutili (\`2.50\` → \`2.5\`), come nel laboratorio.
++- Differenze note: * e / lavorano con al massimo 10 cifre intere per operando (oltre il risultato è null) e le
++  divisioni hanno meno decimali; first/last e la scelta tra righe a pari merito seguono l'ordine di lettura, che
++  dopo join e shuffle non è garantito; \`distinct\` tiene un valore qualsiasi tra quelli con la stessa chiave
++  ("1" e "1.0").
++`;
++}
+-- 
+2.43.0
+
+
+From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 17:47:34 +0100
+Subject: [PATCH 15/16] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+ =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
+ =?UTF-8?q?=20Spark=20SQL?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ README.md                                     |  34 +++++-
+ .../pages/lab/components/palette/snippets.ts  |  10 ++
+ .../pages/lab/components/results/phases.ts    |   1 +
+ apps/web/src/pages/lab/yaml/insert.ts         |   2 +-
+ packages/codegen/src/model.ts                 |   3 +-
+ packages/codegen/src/quarkus/generate.ts      |   6 +
+ packages/codegen/src/quarkus/runtime.ts       |  94 +++++++++++++++
+ packages/codegen/src/spark/generate.ts        |   8 ++
+ packages/codegen/src/sparksql/expr.ts         |  76 ++++++++++++
+ packages/codegen/src/sparksql/generate.ts     |  16 ++-
+ packages/rule-engine/src/engine.test.ts       |  57 +++++++++
+ packages/rule-engine/src/engine.ts            |  32 +++++
+ packages/rule-engine/src/timeline.ts          | 114 ++++++++++++++++++
+ packages/rule-engine/src/types.ts             |   2 +-
+ packages/spec-model/src/parse.ts              |  21 +++-
+ packages/spec-model/src/types.ts              |  19 +++
+ packages/spec-model/src/validate.ts           |  19 +++
+ 17 files changed, 504 insertions(+), 10 deletions(-)
+ create mode 100644 packages/rule-engine/src/timeline.ts
+
+diff --git a/README.md b/README.md
+index 82aad33..8f75b4d 100644
+--- a/README.md
++++ b/README.md
+@@ -380,12 +380,13 @@ L’esempio completo si carica nel laboratorio con **Esempio**
+    che vedono tutte le righe del blocco. Un campo può usare quelli definiti prima.
+ 3. **validate_post**: le righe che non soddisfano una regola vanno nel dataset `rejected`, con il motivo.
+ 4. **expand**: `unpivot` (N colonne → N righe) o `split` (una colonna con separatore → N righe).
+-5. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
++5. **timeline**: periodi di validità contigui per gruppo, la priorità più alta vince dove si sovrappongono.
++6. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
+    (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
+    Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
+-6. **add_rows**: accoda righe calcolate da un’altra sorgente.
+-7. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+-8. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
++7. **add_rows**: accoda righe calcolate da un’altra sorgente.
++8. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
++9. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+    `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
+ 
+ ### Espressioni
+@@ -454,6 +455,31 @@ deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della n
+ In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
+ le loro chiavi distinte) si usa `distinct`.
+ 
++### Linea temporale di validità (`timeline`)
++
++Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui
++senza sovrapposizioni** per ogni gruppo. Dove più righe valgono nello stesso giorno vince quella con `priority` più
++alta (a parità l'inizio più recente, poi la prima letta); finita una deroga torna a valere lo standard. `merge` fonde
++i periodi attigui con gli stessi valori, così i cambi di data dovuti ad altre righe non frammentano la linea.
++
++```yaml
++mapping:                                 # lo standard con priorità 1, le deroghe con priorità 2
++  - { target: validita, source: standard, fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(1), valore: … } }
++  - { target: validita, source: deroghe,  fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(2), valore: … } }
++timeline:
++  - target: validita
++    group_by: [rapporto, condizione]
++    from: data_inizio                    # vuota = da sempre
++    to: data_fine                        # vuota o 9999-12-31 = per sempre
++    priority: priorita
++    merge: [origine, valore]
++```
++
++Standard dal 01/01 per sempre e deroga dal 01/03 al 31/03 → standard 01/01–28/02, deroga 01/03–31/03, standard
++dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorate (e segnalate), i periodi che nessuna
++riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
++progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index b5a664f..3b8208c 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -149,6 +149,16 @@ export const BLOCKS: PaletteItem[] = [
+   group_by: [chiave]
+   keep: min(valore)
+   maintain: [chiave]
++`,
++  },
++  {
++    kind: 'block', id: 'timeline', section: 'timeline', label: 'Linea temporale', doc: 'Periodi di validità contigui per gruppo: dove due righe si sovrappongono vale quella con priorità più alta (es. la deroga sullo standard); finita la deroga torna lo standard. Date AAAA-MM-GG.',
++    snippet: `- target: nuovo_target
++  group_by: [rapporto, condizione]
++  from: data_inizio                     # AAAA-MM-GG, vuota = da sempre
++  to: data_fine                         # inclusa; vuota o 9999-12-31 = per sempre
++  priority: priorita                    # più alto vince (es. deroga 2, standard 1)
++  merge: [valore]                       # periodi attigui con valori uguali diventano uno
+ `,
+   },
+   {
+diff --git a/apps/web/src/pages/lab/components/results/phases.ts b/apps/web/src/pages/lab/components/results/phases.ts
+index 27550df..0981d7f 100644
+--- a/apps/web/src/pages/lab/components/results/phases.ts
++++ b/apps/web/src/pages/lab/components/results/phases.ts
+@@ -6,6 +6,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
+   mapping: 'mapping',
+   validate: 'validazione',
+   expand: 'expand',
++  timeline: 'timeline',
+   reduce: 'reduce',
+   add_rows: 'add_rows',
+   reconcile: 'quadratura',
+diff --git a/apps/web/src/pages/lab/yaml/insert.ts b/apps/web/src/pages/lab/yaml/insert.ts
+index a2c244a..02bfc91 100644
+--- a/apps/web/src/pages/lab/yaml/insert.ts
++++ b/apps/web/src/pages/lab/yaml/insert.ts
+@@ -3,7 +3,7 @@
+  * I blocchi strutturali vanno sempre nella loro sezione; campi ed espressioni dove li lasci.
+  */
+ 
+-export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
++export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
+ 
+ export interface InsertResult {
+   text: string;
+diff --git a/packages/codegen/src/model.ts b/packages/codegen/src/model.ts
+index c13c045..0e602c2 100644
+--- a/packages/codegen/src/model.ts
++++ b/packages/codegen/src/model.ts
+@@ -102,6 +102,7 @@ export function columnPlan(spec: Spec, target: string) {
+       current = next;
+       return { block: e, before, after: next };
+     });
++  const timeline = spec.timeline.filter((x) => x.target === target).map((t) => ({ block: t, columns: [...current] }));
+   const reduce = spec.reduce
+     .filter((x) => x.target === target)
+     .map((r) => {
+@@ -119,7 +120,7 @@ export function columnPlan(spec: Spec, target: string) {
+       current = next;
+       return { block: a, after: next };
+     });
+-  return { afterMapping, expand, reduce, addRows, final: current };
++  return { afterMapping, expand, timeline, reduce, addRows, final: current };
+ }
+ 
+ /** Il nome è una join? (per src.<join>.<campo>). */
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index a0d7939..9c6bd1f 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -311,6 +311,12 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+       else c.line(`rows = Ops.split(rows, ${jstr(b.columns[0]!)}, ${jstr(b.separator)}, ${jstr(b.into)}, ${list(b.drop)}, ${b.skipNull});`);
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`);
++      c.line(`rows = Ops.timeline(rows, ${list(b.groupBy)}, ${jstr(b.from)}, ${jstr(b.to)}, ${b.priority ? jstr(b.priority) : 'null'}, ${list(b.merge)});`);
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());
+diff --git a/packages/codegen/src/quarkus/runtime.ts b/packages/codegen/src/quarkus/runtime.ts
+index e3b88be..65e3bb6 100644
+--- a/packages/codegen/src/quarkus/runtime.ts
++++ b/packages/codegen/src/quarkus/runtime.ts
+@@ -769,6 +769,100 @@ public final class Ops {
+         return out;
+     }
+ 
++    private record Span(Map<String, Object> row, long from, long to, Double prio, int seq) {
++    }
++
++    private static final long NEVER = Long.MIN_VALUE;
++    private static final long FOREVER = Long.MAX_VALUE;
++
++    /** Giorno epoch di una data AAAA-MM-GG (anche con l'ora dopo); null se vuota; eccezione se non valida. */
++    private static Long day(Object v) {
++        if (v == null) return null;
++        String s = F.toStr(v).trim();
++        if (s.isEmpty()) return null;
++        if (s.length() < 10 || !s.substring(0, 10).matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException(s);
++        return java.time.LocalDate.parse(s.substring(0, 10)).toEpochDay();
++    }
++
++    /**
++     * Linea temporale di validità per gruppo: segmenti contigui senza sovrapposizioni. In ogni giorno vale la riga
++     * con priorità più alta, a parità quella iniziata più di recente, poi la prima letta. Come il laboratorio.
++     */
++    public static List<Map<String, Object>> timeline(List<Map<String, Object>> rows, List<String> groupBy, String from, String to, String priority,
++            List<String> merge) {
++        Map<String, List<Span>> groups = new LinkedHashMap<>();
++        int seq = 0;
++        for (Map<String, Object> r : rows) {
++            seq++;
++            long f, t;
++            try {
++                Long fd = day(r.get(from));
++                Long td = day(r.get(to));
++                f = fd == null ? NEVER : fd;
++                String tv = r.get(to) == null ? "" : F.toStr(r.get(to)).trim();
++                t = td == null || (tv.length() >= 10 && tv.substring(0, 10).compareTo("9999-12-31") >= 0) ? FOREVER : td;
++            } catch (RuntimeException e) {
++                continue;
++            }
++            if (f > t) continue;
++            Double p = priority == null ? Double.valueOf(0) : F.toNum(r.get(priority));
++            List<Object> k = new ArrayList<>();
++            for (String g : groupBy) k.add(r.get(g));
++            groups.computeIfAbsent(F.key(k), x -> new ArrayList<>()).add(new Span(r, f, t, p, seq));
++        }
++        List<Map<String, Object>> out = new ArrayList<>();
++        for (List<Span> members : groups.values()) {
++            java.util.TreeSet<Long> cuts = new java.util.TreeSet<>();
++            for (Span m : members) {
++                cuts.add(m.from());
++                if (m.to() != FOREVER) cuts.add(m.to() + 1);
++            }
++            List<Long> cs = new ArrayList<>(cuts);
++            List<Object[]> segs = new ArrayList<>(); // {start, end, winner}
++            for (int i = 0; i < cs.size(); i++) {
++                long start = cs.get(i);
++                long end = i + 1 < cs.size() ? cs.get(i + 1) - 1 : FOREVER;
++                Span win = null;
++                for (Span m : members) {
++                    if (m.from() > start || start > m.to()) continue;
++                    if (win == null || better(m, win)) win = m;
++                }
++                if (win == null) continue;
++                Object[] last = segs.isEmpty() ? null : segs.get(segs.size() - 1);
++                if (last != null && (long) last[1] != FOREVER && (long) last[1] + 1 == start && same((Span) last[2], win, merge)) last[1] = end;
++                else segs.add(new Object[] {start, end, win});
++            }
++            for (Object[] sg : segs) {
++                Span w = (Span) sg[2];
++                Map<String, Object> v = new LinkedHashMap<>(w.row());
++                long start = (long) sg[0], end = (long) sg[1];
++                v.put(from, start == NEVER ? w.row().get(from) : java.time.LocalDate.ofEpochDay(start).toString());
++                v.put(to, end == FOREVER ? w.row().get(to) : java.time.LocalDate.ofEpochDay(end).toString());
++                out.add(v);
++            }
++        }
++        return out;
++    }
++
++    private static boolean better(Span a, Span b) {
++        int c = cmpPrio(a.prio(), b.prio());
++        if (c != 0) return c > 0;
++        if (a.from() != b.from()) return a.from() > b.from();
++        return a.seq() < b.seq();
++    }
++
++    private static int cmpPrio(Double a, Double b) {
++        if (a == null) return b == null ? 0 : -1;
++        if (b == null) return 1;
++        return a.compareTo(b);
++    }
++
++    private static boolean same(Span a, Span b, List<String> merge) {
++        if (merge.isEmpty()) return a == b;
++        for (String c : merge) if (!F.key(a.row().get(c)).equals(F.key(b.row().get(c)))) return false;
++        return true;
++    }
++
+     /** Allinea ogni riga all'elenco di colonne (null dove manca). */
+     public static void align(List<Map<String, Object>> rows, List<String> columns) {
+         for (int i = 0; i < rows.size(); i++) {
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 3f6e780..d53e95b 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -1,3 +1,4 @@
++import { q, timelineSql } from '../sparksql/expr';
+ import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+@@ -530,6 +531,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+       seq = [...seq, p];
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}] da ${b.from} a ${b.to}: stessa query del generatore Spark SQL`);
++      c.line(`d.createOrReplaceTempView(${jstr(`__tl_${t.name}`)});`);
++      c.line(`d = d.sparkSession().sql(${jstr(timelineSql(q(`__tl_${t.name}`), tl.columns, b, seq, seq.length ? `named_struct(${seq.map((x) => `'${x}', -v.${x}`).join(', ')})` : undefined))});`);
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());
+diff --git a/packages/codegen/src/sparksql/expr.ts b/packages/codegen/src/sparksql/expr.ts
+index 00f2e3b..563bba7 100644
+--- a/packages/codegen/src/sparksql/expr.ts
++++ b/packages/codegen/src/sparksql/expr.ts
+@@ -289,3 +289,79 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
+   }
+   throw new Error(`funzione ${e.name} non traducibile in Spark SQL`);
+ }
++
++/** Giorni dal 1970 usati come "da sempre" e "per sempre" nella linea temporale. */
++const NEVER = '-1000000000';
++const FOREVER = '1000000000';
++
++/**
++ * Linea temporale di validità in Spark SQL (stessa semantica del laboratorio), da una vista con le colonne `cols`.
++ * Passi: giorni di cambio per gruppo (inizi e giorni dopo le fini) → segmenti con lead() → per ogni segmento la riga
++ * vincente (equi-join sul gruppo + intervallo, max_by su priorità, inizio più recente, prima letta) → segmenti consecutivi
++ * uguali fusi (gaps and islands). Tutte le finestre e i GROUP BY usano le stesse chiavi del gruppo: AQE riusa le partizioni.
++ */
++export function timelineSql(
++  input: string,
++  cols: string[],
++  b: { groupBy: string[]; from: string; to: string; priority?: string; merge: string[] },
++  extra: string[] = [],
++  /** A parità vince la prima letta: chiave crescente per le righe lette prima (default: l'ordine della vista). */
++  firstRead = '-v.__id',
++): string {
++  const g = b.groupBy.map((_, i) => `__g${i}`);
++  const gkeys = b.groupBy.map((c, i) => `${key({ c: q(c), k: 'str' })} AS __g${i}`);
++  const d = (c: string) => `substr(trim(CAST(${q(c)} AS STRING)), 1, 10)`;
++  const empty = (c: string) => `(${q(c)} IS NULL OR trim(CAST(${q(c)} AS STRING)) = '')`;
++  const day = (c: string) => `datediff(CAST(try_to_timestamp(${d(c)}, 'yyyy-MM-dd') AS DATE), DATE'1970-01-01')`;
++  const prio = b.priority ? `TRY_CAST(replace(CAST(${q(b.priority)} AS STRING), ',', '.') AS ${DEC})` : `CAST(0 AS ${DEC})`;
++  const struct = `named_struct(${[...cols, ...extra].map((c) => `${sq(c)}, ${q(c)}`).join(', ')}, '__id', __id)`;
++  const part = `PARTITION BY ${g.join(', ')}`;
++  const mergeKey = b.merge.length ? `named_struct(${b.merge.map((c, i) => `'m${i}', ${key({ c: `__w.${q(c)}`, k: 'str' })}`).join(', ')})` : '__w.__id';
++  const out = cols.map((c) =>
++    c === b.from
++      ? `CASE WHEN __s = ${NEVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__s AS INT)) AS STRING) END AS ${q(c)}`
++      : c === b.to
++        ? `CASE WHEN __e = ${FOREVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__e AS INT)) AS STRING) END AS ${q(c)}`
++        : `__w.${q(c)} AS ${q(c)}`,
++  );
++  return `WITH r AS (
++  SELECT *, monotonically_increasing_id() AS __id, ${gkeys.join(', ')},
++         CASE WHEN ${empty(b.from)} THEN ${NEVER} ELSE ${day(b.from)} END AS __f,
++         CASE WHEN ${empty(b.to)} OR ${d(b.to)} >= '9999-12-31' THEN ${FOREVER} ELSE ${day(b.to)} END AS __t,
++         ${prio} AS __p
++  FROM ${input}
++),
++v AS (
++  -- righe con date valide (AAAA-MM-GG) e inizio non dopo la fine
++  SELECT * FROM r WHERE __f IS NOT NULL AND __t IS NOT NULL AND __f <= __t
++),
++c AS (
++  -- giorni di cambio: ogni inizio e il giorno dopo ogni fine
++  SELECT DISTINCT ${g.join(', ')}, __x AS __s
++  FROM v LATERAL VIEW explode(array(__f, CASE WHEN __t = ${FOREVER} THEN NULL ELSE __t + 1 END)) e AS __x
++  WHERE __x IS NOT NULL
++),
++s AS (
++  SELECT ${g.join(', ')}, __s, coalesce(lead(__s) OVER (${part} ORDER BY __s) - 1, ${FOREVER}) AS __e FROM c
++),
++w AS (
++  -- riga vincente di ogni segmento: priorità più alta, poi inizio più recente, poi la prima letta
++  SELECT ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e,
++         max_by(${struct}, named_struct('a', v.__p IS NOT NULL, 'b', v.__p, 'c', v.__f, 'd', ${firstRead})) AS __w
++  FROM s JOIN v ON ${g.map((x) => `s.${x} = v.${x}`).join(' AND ')} AND v.__f <= s.__s AND s.__s <= v.__t
++  GROUP BY ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e
++),
++m AS (
++  -- un nuovo tratto quando il segmento non è attaccato al precedente o cambia ciò che conta
++  SELECT *, CASE WHEN lag(__e) OVER (${part} ORDER BY __s) + 1 = __s AND lag(${mergeKey}) OVER (${part} ORDER BY __s) <=> ${mergeKey} THEN 0 ELSE 1 END AS __new
++  FROM w
++),
++i AS (
++  SELECT *, sum(__new) OVER (${part} ORDER BY __s ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS __isl FROM m
++),
++seg AS (
++  SELECT min(__s) AS __s, max(__e) AS __e, min_by(__w, __s) AS __w FROM i GROUP BY ${g.join(', ')}, __isl
++)
++SELECT ${[...out, ...extra.map((c) => `__w.${q(c)} AS ${q(c)}`)].join(',\n       ')}
++FROM seg`;
++}
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index efea811..fb0003a 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -6,7 +6,7 @@ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
+-import { aggSql, DEC, DEC_MUL, key, q, sq, str, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
++import { aggSql, DEC, DEC_MUL, key, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+ 
+ /** Versione di Spark del progetto Spark SQL. */
+ export const SPARK_SQL_VERSION = '3.5.3';
+@@ -205,6 +205,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+ 
+   // Ordine di lettura (first/last, keep): ogni input porta il suo progressivo __seq__<input>, che attraversa join e distinct.
+   const targetNeedsSeq = (tn: string) =>
++    spec.timeline.some((x) => x.target === tn) ||
+     spec.reduce.some((r) => r.target === tn && r.keep.trim() !== '') ||
+     spec.mapping.some((m) => m.target === tn && m.fields.some((f) => usesCall(parseExpr(f.expr), ['first', 'last']))) ||
+     spec.reduce.some((r) => r.target === tn && r.aggregate.some((a) => /^(first|last)\(/.test(a.expr.trim())));
+@@ -337,7 +338,8 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       const sc = src ? seqOf(src) : [];
+       return `named_struct('b', ${block}${Array.from({ length: width }, (_, i) => `, 's${i}', ${sc[i] ? `coalesce(${sc[i]}, ${LONG_MAX})` : 'CAST(NULL AS BIGINT)'}`).join('')})`;
+     };
+-    const cols = plan.afterMapping;
++    // un target senza mapping ha comunque una colonna: una SELECT senza colonne non è SQL valido
++    const cols = plan.afterMapping.length ? plan.afterMapping : ['__vuoto'];
+     out.push(`\n-- ═══════════════ target ${t.name} ═══════════════`);
+ 
+     // mapping: un blocco per vista; campi per livelli, poi le validazioni e i valori in uscita come testo
+@@ -418,6 +420,16 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       if (seq) seqCols = keep;
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      const v = next();
++      stmt(
++        `linea temporale di ${t.name} per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`,
++        `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${timelineSql(prev, current, b, seqCols, `named_struct('b', -v.__seq.b${Array.from({ length: width }, (_, i) => `, 's${i}', -v.__seq.s${i}`).join('')}${seqCols.slice(1).map((c) => `, '${c}', -v.${c}`).join('')})`)}`,
++      );
++      prev = v;
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const v = next();
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index c4214b6..28c4f9b 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -440,4 +440,61 @@ mapping:
+     const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rapporto}${x.values.cond}=${x.values.valore}`);
+     expect(rows).toEqual(['R1A=9', 'R1B=8', 'R1C=3', 'R2A=7', 'R2B=2', 'R2C=3']);
+   });
++
++  it('timeline: standard, poi la deroga nel suo periodo, poi di nuovo lo standard; senza buchi né sovrapposizioni', () => {
++    const spec = `key: t
++version: 1
++sources:
++  input:
++    - name: std
++      type: csv
++    - name: der
++      type: csv
++targets:
++  - schema: v@1
++mapping:
++  - target: v
++    source: std
++    fields:
++      rap: map(src.std.rap)
++      dal: map(src.std.dal)
++      al: map(src.std.al)
++      origine: fixed("STANDARD")
++      prio: fixed(1)
++      valore: map(src.std.valore)
++  - target: v
++    source: der
++    fields:
++      rap: map(src.der.rap)
++      dal: map(src.der.dal)
++      al: map(src.der.al)
++      origine: fixed("DEROGA")
++      prio: fixed(2)
++      valore: map(src.der.valore)
++timeline:
++  - target: v
++    group_by: [rap]
++    from: dal
++    to: al
++    priority: prio
++    merge: [origine, valore]
++`;
++    const r = runSpec(spec, {
++      std: 'rap,dal,al,valore\nR1,2026-01-01,9999-12-31,10\nR2,2026-01-01,2026-06-30,5\nR2,2026-07-01,,6\n',
++      der: 'rap,dal,al,valore\nR1,2026-03-01,2026-03-31,7\nR1,2026-03-15,2026-04-10,8\nR2,2026-06-01,2026-07-15,9\nR3,2026-01-01,2026-01-31,1\nR1,data,2026-01-01,0\n',
++    });
++    const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rap} ${x.values.dal}→${x.values.al ?? ''} ${x.values.origine} ${x.values.valore}`);
++    expect(rows).toEqual([
++      'R1 2026-01-01→2026-02-28 STANDARD 10',
++      'R1 2026-03-01→2026-03-14 DEROGA 7',
++      'R1 2026-03-15→2026-04-10 DEROGA 8',
++      'R1 2026-04-11→9999-12-31 STANDARD 10',
++      'R2 2026-01-01→2026-05-31 STANDARD 5',
++      'R2 2026-06-01→2026-07-15 DEROGA 9',
++      'R2 2026-07-16→ STANDARD 6',
++      'R3 2026-01-01→2026-01-31 DEROGA 1',
++    ]);
++    const st = r.steps.find((x) => x.phase === 'timeline')!;
++    expect(st.notes.join(' ')).toContain('1 riga ignorata');
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 70f9a0b..9301626 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -18,6 +18,7 @@ import {
+   type Value,
+ } from '@mapping-lab/spec-model';
+ import { detectSeparator, parseCsv, parseJsonTable, toCsv, type Table } from './csv';
++import { timeline } from './timeline';
+ import { aggregateValues, evaluate, EvalError, isRowsArg, type CallExpr, type EvalContext } from './evaluate';
+ import type {
+   CheckResult,
+@@ -444,6 +445,37 @@ class Run {
+       );
+     }
+ 
++    for (const tl of spec.timeline.filter((x) => x.target === t.name)) {
++      this.step(
++        'timeline',
++        `Linea temporale ${t.name} per [${tl.groupBy.join(', ')}], da ${tl.from} a ${tl.to}${tl.priority ? `, priorità ${tl.priority}` : ''}`,
++        (st) => {
++          st.rowsIn = rows.length;
++          const res = timeline(rows, tl);
++          for (const seg of res.segments) {
++            const src = traces.get(seg.row.id) ?? { id: seg.row.id, origin: [], fields: {}, history: [] };
++            const tr = seg.id === seg.row.id ? src : cloneTrace(src);
++            tr.id = seg.id;
++            tr.fields[tl.from] = { expr: `timeline(${tl.from})`, value: seg.values[tl.from] ?? null, inputs: [{ ref: tl.from, value: seg.row.values[tl.from] ?? null }] };
++            tr.fields[tl.to] = { expr: `timeline(${tl.to})`, value: seg.values[tl.to] ?? null, inputs: [{ ref: tl.to, value: seg.row.values[tl.to] ?? null }] };
++            tr.history.push({
++              phase: 'timeline',
++              text: `segmento ${fmt(seg.values[tl.from] ?? null)} → ${fmt(seg.values[tl.to] ?? null)} da ${seg.row.id}${seg.beaten.length ? `; prevale su ${seg.beaten.join(', ')}` : ''}`,
++            });
++            traces.set(seg.id, tr);
++          }
++          rows = res.segments.map((x) => ({ id: x.id, values: x.values }));
++          st.rowsOut = rows.length;
++          st.notes.push(`${plural(st.rowsIn, 'riga', 'righe')} in ${plural(res.groups, 'gruppo', 'gruppi')} → ${plural(rows.length, 'segmento', 'segmenti')} senza sovrapposizioni`);
++          if (res.overlaps) st.notes.push(`${plural(res.overlaps, 'segmento', 'segmenti')} con più righe valide nello stesso periodo: vince la priorità più alta, poi l'inizio più recente`);
++          if (res.gaps) this.mark(st, 'warning', `${plural(res.gaps, 'buco', 'buchi')} nella linea temporale: periodi tra due segmenti che nessuna riga copre`);
++          if (res.invalid) this.mark(st, 'warning', `${plural(res.invalid, 'riga ignorata', 'righe ignorate')}: date non nel formato AAAA-MM-GG o inizio dopo la fine`);
++          st.snapshot = this.snapshot(`timeline:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
++        },
++        t.name,
++      );
++    }
++
+     for (const red of spec.reduce.filter((x) => x.target === t.name)) {
+       this.step(
+         'reduce',
+diff --git a/packages/rule-engine/src/timeline.ts b/packages/rule-engine/src/timeline.ts
+new file mode 100644
+index 0000000..d664d5b
+--- /dev/null
++++ b/packages/rule-engine/src/timeline.ts
+@@ -0,0 +1,114 @@
++import type { TimelineBlock, Value } from '@mapping-lab/spec-model';
++import { keyOf, toNum } from './values';
++
++interface Row {
++  id: string;
++  values: Record<string, Value>;
++}
++
++export interface Segment {
++  id: string;
++  values: Record<string, Value>;
++  /** Riga che vale nel segmento. */
++  row: Row;
++  /** Altre righe valide nello stesso periodo, battute dalla priorità. */
++  beaten: string[];
++}
++
++export interface TimelineResult {
++  segments: Segment[];
++  groups: number;
++  gaps: number;
++  overlaps: number;
++  invalid: number;
++}
++
++const DAY = 86_400_000;
++/** "Per sempre": fine 9999-12-31 (o vuota). */
++export const END_OF_TIME = '9999-12-31';
++
++/** Giorno (dal 1970) di una data AAAA-MM-GG, anche con l'ora dopo; null se vuota; NaN se non valida. */
++export function dayOf(v: Value): number | null {
++  if (v === null || v === undefined) return null;
++  const s = String(v).trim();
++  if (!s) return null;
++  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
++  if (!m) return Number.NaN;
++  const y = Number(m[1]);
++  const mo = Number(m[2]);
++  const d = Number(m[3]);
++  const t = Date.UTC(y, mo - 1, d);
++  const back = new Date(t);
++  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return Number.NaN;
++  return Math.round(t / DAY);
++}
++
++export const dateOf = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
++
++/**
++ * Linea temporale di validità per gruppo: segmenti contigui e senza sovrapposizioni. In ogni giorno vale la riga con
++ * priorità più alta; a parità quella con l'inizio più recente, poi la prima letta. Un solo passaggio per gruppo sui
++ * cambi di data (inizi e giorni dopo le fini): costo O(n log n) nel numero di righe del gruppo.
++ */
++export function timeline(rows: Row[], tl: TimelineBlock): TimelineResult {
++  const groups = new Map<string, { row: Row; from: number; to: number; prio: number; seq: number }[]>();
++  let invalid = 0;
++  rows.forEach((r, seq) => {
++    const f = dayOf(r.values[tl.from] ?? null);
++    const tv = r.values[tl.to] ?? null;
++    const t = dayOf(tv);
++    const from = f === null ? -Infinity : f;
++    const to = t === null || String(tv).trim().slice(0, 10) >= END_OF_TIME ? Infinity : t;
++    if (Number.isNaN(from) || Number.isNaN(to) || from > to) {
++      invalid++;
++      return;
++    }
++    const p = tl.priority ? toNum(r.values[tl.priority] ?? null) : 0;
++    const k = tl.groupBy.map((g) => keyOf(r.values[g] ?? null)).join('\u0001');
++    const g = groups.get(k);
++    const item = { row: r, from, to, prio: p ?? -Infinity, seq };
++    if (g) g.push(item);
++    else groups.set(k, [item]);
++  });
++
++  const segments: Segment[] = [];
++  const used = new Map<string, number>();
++  let gaps = 0;
++  let overlaps = 0;
++  for (const members of groups.values()) {
++    const cuts = [...new Set(members.flatMap((m) => [m.from, m.to + 1]))].filter((x) => x !== Infinity).sort((a, b) => a - b);
++    type Seg = { start: number; end: number; win: (typeof members)[number]; beaten: string[] };
++    const segs: Seg[] = [];
++    for (let i = 0; i < cuts.length; i++) {
++      const start = cuts[i]!;
++      const end = i + 1 < cuts.length ? cuts[i + 1]! - 1 : Infinity;
++      const cover = members.filter((m) => m.from <= start && start <= m.to);
++      if (!cover.length) continue;
++      let win = cover[0]!;
++      for (const m of cover) if (m.prio > win.prio || (m.prio === win.prio && (m.from > win.from || (m.from === win.from && m.seq < win.seq)))) win = m;
++      if (cover.length > 1) overlaps++;
++      segs.push({ start, end, win, beaten: cover.filter((m) => m !== win).map((m) => m.row.id) });
++    }
++    // segmenti consecutivi uguali → uno solo
++    const same = (a: Seg, b: Seg) =>
++      a.end !== Infinity && a.end + 1 === b.start && (tl.merge.length ? tl.merge.every((c) => keyOf(a.win.row.values[c] ?? null) === keyOf(b.win.row.values[c] ?? null)) : a.win === b.win);
++    const merged: Seg[] = [];
++    for (const s of segs) {
++      const last = merged[merged.length - 1];
++      if (last && same(last, s)) {
++        last.end = s.end;
++        last.beaten = [...new Set([...last.beaten, ...s.beaten])];
++      } else merged.push({ ...s, beaten: [...s.beaten] });
++    }
++    for (let i = 1; i < merged.length; i++) if (merged[i - 1]!.end !== Infinity && merged[i - 1]!.end + 1 < merged[i]!.start) gaps++;
++    for (const s of merged) {
++      const n = (used.get(s.win.row.id) ?? 0) + 1;
++      used.set(s.win.row.id, n);
++      const values = { ...s.win.row.values };
++      values[tl.from] = s.start === -Infinity ? (s.win.row.values[tl.from] ?? null) : dateOf(s.start);
++      values[tl.to] = s.end === Infinity ? (s.win.row.values[tl.to] ?? null) : dateOf(s.end);
++      segments.push({ id: n === 1 ? s.win.row.id : `${s.win.row.id}~${n}`, values, row: s.win.row, beaten: s.beaten });
++    }
++  }
++  return { segments, groups: groups.size, gaps, overlaps, invalid };
++}
+diff --git a/packages/rule-engine/src/types.ts b/packages/rule-engine/src/types.ts
+index 230756f..3c0a372 100644
+--- a/packages/rule-engine/src/types.ts
++++ b/packages/rule-engine/src/types.ts
+@@ -1,6 +1,6 @@
+ import type { Diagnostic, Value } from '@mapping-lab/spec-model';
+ 
+-export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
++export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
+ export type StepStatus = 'ok' | 'warning' | 'error';
+ export type RunStatus = 'ACCEPTED' | 'REJECTED' | 'INVALID' | 'ERROR';
+ 
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 798a33d..260070a 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -6,6 +6,7 @@ import type {
+   OutputDef,
+   ParseOptions,
+   Diagnostic,
++  TimelineBlock,
+   DistinctSource,
+   ExpandBlock,
+   FieldDef,
+@@ -105,7 +106,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     return { spec: null, diagnostics: sink.items };
+   }
+ 
+-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'reduce', 'add_rows', 'reconcile', 'policy']);
++  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'reconcile', 'policy']);
+   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
+ 
+   const key = str(root.key) ?? '';
+@@ -119,6 +120,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     mapping: readMapping(root.mapping, sink),
+     expand: readExpand(root.expand, sink),
+     reduce: readReduce(root.reduce, sink),
++    timeline: readTimeline(root.timeline),
+     addRows: readAddRows(root.add_rows, sink),
+     reconcile: readReconcile(root.reconcile, sink),
+     policy: readPolicy(root.policy, sink),
+@@ -332,6 +334,23 @@ function readReduce(raw: unknown, sink: DiagnosticSink): ReduceBlock[] {
+   });
+ }
+ 
++function readTimeline(raw: unknown): TimelineBlock[] {
++  return asList(raw).flatMap((item) => {
++    if (!isObj(item)) return [];
++    const priority = str(item.priority);
++    return [
++      {
++        target: str(item.target) ?? '',
++        groupBy: strList(item.group_by),
++        from: str(item.from) ?? '',
++        to: str(item.to) ?? '',
++        ...(priority ? { priority } : {}),
++        merge: strList(item.merge),
++      } satisfies TimelineBlock,
++    ];
++  });
++}
++
+ function readAddRows(raw: unknown, sink: DiagnosticSink): AddRowsBlock[] {
+   return asList(raw).flatMap((item, i) => {
+     if (!isObj(item)) return [];
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index 6b7314a..98607ca 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -121,6 +121,24 @@ export interface ReduceBlock {
+   aggregate: FieldDef[];
+ }
+ 
++/**
++ * Linea temporale di validità: in ogni gruppo le righe sono intervalli [from, to] (date AAAA-MM-GG, estremi inclusi);
++ * il risultato sono segmenti contigui senza sovrapposizioni, dove in ogni giorno vale la riga con priorità più alta
++ * (a parità quella iniziata più di recente, poi la prima letta). I giorni che nessuna riga copre restano buchi.
++ */
++export interface TimelineBlock {
++  target: string;
++  groupBy: string[];
++  /** Campo con la data di inizio (AAAA-MM-GG; vuoto = da sempre). */
++  from: string;
++  /** Campo con la data di fine, inclusa (vuoto o 9999-12-31 = per sempre). */
++  to: string;
++  /** Campo numerico di priorità: più alto vince. Facoltativo (tutte uguali). */
++  priority?: string;
++  /** Segmenti consecutivi con questi campi uguali diventano uno solo; vuoto = solo se vince la stessa riga. */
++  merge: string[];
++}
++
+ export interface AddRowsBlock {
+   target: string;
+   source: string;
+@@ -148,6 +166,7 @@ export interface Spec {
+   mapping: MappingBlock[];
+   expand: ExpandBlock[];
+   reduce: ReduceBlock[];
++  timeline: TimelineBlock[];
+   addRows: AddRowsBlock[];
+   reconcile: ReconcileBlock[];
+   policy: Policy;
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index c0a06f6..b1f6ce1 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -268,6 +268,25 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+     if (e.into) fields.add(e.into);
+   });
+ 
++  spec.timeline.forEach((tl, i) => {
++    const p: PathSeg[] = ['timeline', i];
++    checkTarget(tl.target, p);
++    const fields = fieldsFor(tl.target);
++    if (!tl.groupBy.length) sink.error([...p, 'group_by'], 'indica i campi del gruppo (es. rapporto e condizione)');
++    const need = (c: string | undefined, key: string) => {
++      if (!c) sink.error([...p, key], `manca "${key}": il campo con la data`);
++      else if (!fields.has(c)) sink.error([...p, key], `campo "${c}" non presente nel target`);
++    };
++    need(tl.from, 'from');
++    need(tl.to, 'to');
++    if (tl.priority && !fields.has(tl.priority)) sink.error([...p, 'priority'], `campo "${tl.priority}" non presente nel target`);
++    for (const [k, list] of [['group_by', tl.groupBy], ['merge', tl.merge]] as const)
++      list.forEach((c) => {
++        if (!fields.has(c)) sink.error([...p, k], `campo "${c}" non presente nel target`);
++      });
++    if (tl.groupBy.includes(tl.from) || tl.groupBy.includes(tl.to)) sink.error([...p, 'group_by'], 'le date non possono far parte del gruppo');
++  });
++
+   spec.reduce.forEach((r, i) => {
+     const p: PathSeg[] = ['reduce', i];
+     checkTarget(r.target, p);
+-- 
+2.43.0
+
+
+From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 18:56:02 +0100
+Subject: [PATCH 16/16] feat(web): vista Spark SQL della regola accanto allo
+ YAML
+
+---
+ README.md                                     |   2 +
+ apps/web/src/pages/lab/LabPage.module.css     |  37 +++
+ apps/web/src/pages/lab/LabPage.tsx            |  51 +++-
+ .../components/sql-view/SqlView.module.css    | 238 ++++++++++++++++++
+ .../pages/lab/components/sql-view/SqlView.tsx | 175 +++++++++++++
+ packages/codegen/src/index.ts                 |   2 +-
+ packages/codegen/src/sparksql/generate.ts     |  10 +-
+ 7 files changed, 504 insertions(+), 11 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+ create mode 100644 apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+
+diff --git a/README.md b/README.md
+index 8f75b4d..b10b0eb 100644
+--- a/README.md
++++ b/README.md
+@@ -570,6 +570,8 @@ e conta per la policy.
+   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
+ - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
+   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
++- **YAML / Spark SQL**: in alto a sinistra si passa dalla regola YAML allo script Spark SQL che ne viene generato,
++  aggiornato a ogni modifica (sola lettura), con indice delle viste, ricerca, copia e download del `.sql`.
+ - **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
+   ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
+   Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;
+diff --git a/apps/web/src/pages/lab/LabPage.module.css b/apps/web/src/pages/lab/LabPage.module.css
+index 475f6f1..7faf5c0 100644
+--- a/apps/web/src/pages/lab/LabPage.module.css
++++ b/apps/web/src/pages/lab/LabPage.module.css
+@@ -298,3 +298,40 @@
+   color: #cbd5e1;
+   font-weight: 400;
+ }
++
++.editorRow[hidden] {
++  display: none;
++}
++
++.viewSwitch {
++  display: inline-flex;
++  padding: 2px;
++  border: 1px solid var(--color-border);
++  border-radius: 8px;
++  background: var(--color-surface);
++}
++
++.viewTab {
++  padding: 3px 10px;
++  font: inherit;
++  font-size: 0.75rem;
++  font-weight: 600;
++  letter-spacing: 0.02em;
++  border: 0;
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-muted);
++  cursor: pointer;
++  white-space: nowrap;
++}
++
++.viewTab[aria-selected='true'] {
++  background: var(--color-elevated);
++  color: var(--color-primary-text);
++  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
++}
++
++.viewTab:focus-visible {
++  outline: 2px solid var(--color-primary, #4f46e5);
++  outline-offset: 1px;
++}
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index 5c4d605..b54069a 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -12,6 +12,7 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
+ import { browserStore, serverStore } from './hooks/ruleStore';
+ import { Toolbar } from './components/toolbar/Toolbar';
+ import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
++import { SqlView } from './components/sql-view/SqlView';
+ import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
+ import { Splitter } from './components/layout/Splitter';
+ import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
+@@ -42,6 +43,22 @@ export function LabPage() {
+       });
+   };
+   const layout = useLayout();
++  // Vista della regola: lo YAML (modificabile) o lo Spark SQL generato da esso (sola lettura)
++  const [view, setView] = useState<'yaml' | 'sql'>(() => {
++    try {
++      return localStorage.getItem('mapping-lab:editor-view') === 'sql' ? 'sql' : 'yaml';
++    } catch {
++      return 'yaml';
++    }
++  });
++  const [sqlIndex, setSqlIndex] = useState(true);
++  useEffect(() => {
++    try {
++      localStorage.setItem('mapping-lab:editor-view', view);
++    } catch {
++      // nessuna persistenza
++    }
++  }, [view]);
+   const L = layout.layout;
+   const palette = L.palette;
+   const [notice, setNotice] = useState<string | null>(null);
+@@ -184,28 +201,44 @@ export function LabPage() {
+         {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
+         <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
+           <div className={styles.paneHeader}>
+-            <h2>Regola YAML</h2>
++            <div className={styles.viewSwitch} role="tablist" aria-label="Vista della regola">
++              <button type="button" role="tab" aria-selected={view === 'yaml'} className={styles.viewTab} onClick={() => setView('yaml')} title="Regola YAML (modificabile)">
++                YAML
++              </button>
++              <button type="button" role="tab" aria-selected={view === 'sql'} className={styles.viewTab} onClick={() => setView('sql')} title="Spark SQL generato dalla regola, aggiornato a ogni modifica (sola lettura)">
++                Spark SQL
++              </button>
++            </div>
+             <span className={styles.badges}>
+               {errors > 0 && <span className={styles.badgeError}>{errors} errori</span>}
+               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
+               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
+             </span>
+-            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
+-              <IconSidebar /> Palette
+-            </button>
++            {view === 'yaml' ? (
++              <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
++                <IconSidebar /> Palette
++              </button>
++            ) : (
++              <button type="button" className={styles.linkish} onClick={() => setSqlIndex((v) => !v)} aria-pressed={sqlIndex} title={sqlIndex ? 'Nascondi l’indice delle viste' : 'Mostra l’indice delle viste dello script'}>
++                <IconSidebar /> Indice
++              </button>
++            )}
+             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
+               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
+             </button>
+-            <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+-              Funzioni
+-            </button>
++            {view === 'yaml' && (
++              <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
++                Funzioni
++              </button>
++            )}
+             <PaneControls pane="editor" layout={layout} />
+           </div>
+-          {help && <FunctionHelp onClose={() => setHelp(false)} />}
+-          <div className={styles.editorRow}>
++          {help && view === 'yaml' && <FunctionHelp onClose={() => setHelp(false)} />}
++          <div className={styles.editorRow} hidden={view !== 'yaml'}>
+             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
+             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
+           </div>
++          {view === 'sql' && <SqlView spec={errors ? null : (lab.parsed.spec ?? null)} copybooks={lab.copybooks} inputs={lab.inputs} showIndex={sqlIndex} errors={errors} />}
+           {lab.datasetNotice ? (
+             <p className={styles.notice} role="status">
+               {lab.datasetNotice.text}
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.module.css b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+new file mode 100644
+index 0000000..249d102
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+@@ -0,0 +1,238 @@
++.wrap {
++  display: flex;
++  flex-direction: column;
++  flex: 1;
++  min-height: 0;
++  background: var(--color-elevated);
++}
++
++.bar {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  padding: 6px 10px;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--color-surface);
++}
++
++.meta {
++  flex: 1;
++  min-width: 0;
++  font-size: 0.75rem;
++  color: var(--color-muted);
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++
++.updating {
++  color: var(--color-primary-text);
++}
++
++.action,
++.warnButton {
++  padding: 3px 10px;
++  font: inherit;
++  font-size: 0.75rem;
++  border: 1px solid var(--color-border);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  cursor: pointer;
++}
++
++.action:hover,
++.warnButton:hover {
++  background: var(--slate-100);
++}
++
++.warnButton {
++  border-color: var(--amber-300, #fcd34d);
++  background: var(--amber-50, #fffbeb);
++  color: var(--amber-900, #78350f);
++}
++
++.warnings {
++  margin: 0;
++  padding: 8px 12px 8px 28px;
++  max-height: 140px;
++  overflow: auto;
++  font-size: 0.75rem;
++  line-height: 1.45;
++  border-bottom: 1px solid var(--color-border);
++  background: var(--amber-50, #fffbeb);
++  color: var(--amber-900, #78350f);
++}
++
++.body {
++  display: flex;
++  flex: 1;
++  min-height: 0;
++}
++
++.index {
++  display: flex;
++  flex-direction: column;
++  flex: 0 0 210px;
++  min-height: 0;
++  border-right: 1px solid var(--color-border);
++  background: var(--color-surface);
++}
++
++.search {
++  margin: 8px;
++  padding: 5px 8px;
++  font: inherit;
++  font-size: 0.8125rem;
++  border: 1px solid var(--color-border);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++}
++
++.index ol {
++  flex: 1;
++  margin: 0;
++  padding: 0 0 8px;
++  overflow: auto;
++  list-style: none;
++}
++
++.entry {
++  display: flex;
++  flex-direction: column;
++  gap: 1px;
++  width: 100%;
++  padding: 5px 10px 5px 12px;
++  border: 0;
++  border-left: 3px solid transparent;
++  background: transparent;
++  color: var(--color-text);
++  text-align: left;
++  cursor: pointer;
++}
++
++.entry:hover {
++  background: var(--slate-100);
++}
++
++.entryCurrent {
++  background: var(--slate-100);
++}
++
++.source {
++  border-left-color: var(--sky-500, #0ea5e9);
++}
++
++.target {
++  border-left-color: var(--green-600, #16a34a);
++}
++
++.other {
++  border-left-color: var(--violet-500, #8b5cf6);
++}
++
++.cached {
++  margin-left: 6px;
++  padding: 0 5px;
++  font-size: 0.625rem;
++  font-weight: 600;
++  border-radius: 4px;
++  background: var(--slate-100);
++  color: var(--color-muted);
++  vertical-align: 1px;
++}
++
++.entryView {
++  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
++  font-size: 0.75rem;
++  font-weight: 600;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.entryText {
++  font-size: 0.6875rem;
++  color: var(--color-muted);
++  display: -webkit-box;
++  -webkit-line-clamp: 2;
++  -webkit-box-orient: vertical;
++  overflow: hidden;
++}
++
++.code {
++  flex: 1;
++  min-width: 0;
++  overflow: auto;
++  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
++  font-size: 12.5px;
++  line-height: 19px;
++}
++
++.code pre {
++  margin: 0;
++  padding: 8px 0;
++  min-width: max-content;
++}
++
++.line {
++  display: flex;
++}
++
++.lineCurrent {
++  background: color-mix(in srgb, var(--color-primary, #4f46e5) 7%, transparent);
++}
++
++.no {
++  position: sticky;
++  left: 0;
++  flex: 0 0 52px;
++  padding-right: 10px;
++  text-align: right;
++  color: var(--slate-400);
++  background: var(--color-surface);
++  border-right: 1px solid var(--color-border);
++  user-select: none;
++}
++
++.text {
++  padding: 0 14px;
++  white-space: pre;
++  color: var(--color-text);
++}
++
++.comment {
++  color: var(--slate-400);
++  font-style: italic;
++}
++
++.string {
++  color: var(--green-700);
++}
++
++.ident {
++  color: var(--teal-700);
++}
++
++.number {
++  color: var(--orange-700);
++}
++
++.keyword {
++  color: var(--indigo-700);
++  font-weight: 600;
++}
++
++.func {
++  color: var(--violet-700);
++}
++
++.empty {
++  flex: 1;
++  display: grid;
++  place-items: center;
++  padding: 24px;
++  text-align: center;
++  color: var(--color-muted);
++}
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+new file mode 100644
+index 0000000..a03f198
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+@@ -0,0 +1,175 @@
++import { previewSparkSql, SPARK_SQL_VERSION } from '@mapping-lab/codegen';
++import type { InputData, Spec } from '@mapping-lab/spec-model';
++import { Fragment, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
++import styles from './SqlView.module.css';
++
++const KEYWORDS = new Set(
++  'select from where group by order partition over as and or not null is in case when then else end join inner left right full outer on with union all distinct create replace temporary view cache lazy table options lateral explode posexplode array cross rows between unbounded preceding following current row true false cast try_cast like rlike asc desc nulls last first'.split(' '),
++);
++const FUNCS = /^(count|count_if|sum|avg|min|max|min_by|max_by|any_value|coalesce|concat|concat_ws|substring|substr|replace|trim|lower|upper|length|instr|round|abs|named_struct|collect_set|size|lead|lag|row_number|monotonically_increasing_id|try_add|try_subtract|try_multiply|try_divide|datediff|date_add|try_to_timestamp|split|regexp_replace|greatest|least|ml_\w+)$/i;
++
++/** Colora una riga di SQL: commenti, stringhe, identificatori, parole chiave, funzioni, numeri. */
++function highlight(line: string): ReactNode[] {
++  const out: ReactNode[] = [];
++  const re = /(--.*$)|('(?:\\.|[^'\\])*')|(`(?:``|[^`])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+|.)/g;
++  let m: RegExpExecArray | null;
++  let i = 0;
++  while ((m = re.exec(line))) {
++    const [t] = m;
++    if (m[1]) out.push(<span key={i++} className={styles.comment}>{t}</span>);
++    else if (m[2]) out.push(<span key={i++} className={styles.string}>{t}</span>);
++    else if (m[3]) out.push(<span key={i++} className={styles.ident}>{t}</span>);
++    else if (m[4]) out.push(<span key={i++} className={styles.number}>{t}</span>);
++    else if (m[5]) {
++      const rest = line.slice(re.lastIndex);
++      if (KEYWORDS.has(t.toLowerCase())) out.push(<span key={i++} className={styles.keyword}>{t}</span>);
++      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push(<span key={i++} className={styles.func}>{t}</span>);
++      else out.push(<Fragment key={i++}>{t}</Fragment>);
++    } else out.push(<Fragment key={i++}>{t}</Fragment>);
++  }
++  return out;
++}
++
++interface Entry {
++  line: number;
++  view: string;
++  text: string;
++  kind: 'source' | 'target' | 'other';
++  cached?: boolean;
++}
++
++/** Indice dello script: una voce per istruzione, con il commento che la precede. */
++function index(lines: string[]): Entry[] {
++  const out: Entry[] = [];
++  lines.forEach((l, i) => {
++    const m = /^(?:CREATE OR REPLACE TEMPORARY VIEW|CACHE LAZY TABLE) `([^`]+)`/.exec(l);
++    if (!m) return;
++    const view = m[1]!;
++    if (l.startsWith('CACHE')) {
++      // la cache è un dettaglio della vista: un segno sulla sua voce, non una voce a sé
++      const v = out.find((e) => e.view === view);
++      if (v) v.cached = true;
++      return;
++    }
++    const prev = lines[i - 1] ?? '';
++    const text = prev.startsWith('-- ') ? prev.slice(3) : view;
++    const kind = view.startsWith('src_') ? 'source' : /^(tgt|rej|met|chk)_/.test(view) ? 'target' : 'other';
++    out.push({ line: prev.startsWith('-- ') ? i - 1 : i, view, text, kind });
++  });
++  return out;
++}
++
++/**
++ * Lo script Spark SQL della regola, rigenerato a ogni modifica dello YAML (in sola lettura).
++ * Le colonne degli input si prendono dai copybook e dai dati di prova dello scenario attivo.
++ */
++export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: Spec | null; copybooks: Record<string, string>; inputs: Record<string, InputData>; showIndex: boolean; errors: number }) {
++  const deferredSpec = useDeferredValue(spec);
++  const preview = useMemo(() => {
++    if (!deferredSpec) return null;
++    try {
++      return { ...previewSparkSql(deferredSpec, { copybooks, inputs }), error: null as string | null };
++    } catch (e) {
++      return { sql: '', warnings: [], error: e instanceof Error ? e.message : String(e) };
++    }
++  }, [deferredSpec, copybooks, inputs]);
++  const lines = useMemo(() => (preview?.sql ?? '').replace(/\n$/, '').split('\n'), [preview]);
++  const entries = useMemo(() => index(lines), [lines]);
++  const [filter, setFilter] = useState('');
++  const [copied, setCopied] = useState(false);
++  const [showWarnings, setShowWarnings] = useState(false);
++  const [current, setCurrent] = useState<number | null>(null);
++  const scroller = useRef<HTMLDivElement>(null);
++
++  const jump = (line: number) => {
++    setCurrent(line);
++    const el = scroller.current?.querySelector<HTMLElement>(`[data-line="${line}"]`);
++    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
++  };
++  const copy = async () => {
++    try {
++      await navigator.clipboard.writeText(preview?.sql ?? '');
++      setCopied(true);
++      setTimeout(() => setCopied(false), 1500);
++    } catch {
++      // appunti non disponibili
++    }
++  };
++  const download = () => {
++    const blob = new Blob([preview?.sql ?? ''], { type: 'application/sql' });
++    const a = document.createElement('a');
++    a.href = URL.createObjectURL(blob);
++    a.download = `${spec?.key ?? 'regola'}.sql`;
++    a.click();
++    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
++  };
++
++  if (!spec || !preview)
++    return (
++      <div className={styles.empty} role="status">
++        {errors ? `La regola ha ${errors === 1 ? 'un errore' : `${errors} errori`}: correggili nello YAML per vedere lo Spark SQL.` : 'Scrivi una regola per vedere lo Spark SQL.'}
++      </div>
++    );
++  if (preview.error) return <div className={styles.empty} role="alert">Spark SQL non generabile: {preview.error}</div>;
++
++  const f = filter.trim().toLowerCase();
++  const shown = f ? entries.filter((e) => e.text.toLowerCase().includes(f) || e.view.toLowerCase().includes(f)) : entries;
++  return (
++    <div className={styles.wrap}>
++      <div className={styles.bar}>
++        <span className={styles.meta}>
++          Spark {SPARK_SQL_VERSION} · {entries.length} viste · {lines.length} righe · sola lettura
++          {spec !== deferredSpec && <span className={styles.updating}> · aggiornamento…</span>}
++        </span>
++        {preview.warnings.length > 0 && (
++          <button type="button" className={styles.warnButton} onClick={() => setShowWarnings((v) => !v)} aria-expanded={showWarnings}>
++            {preview.warnings.length} {preview.warnings.length === 1 ? 'nota' : 'note'}
++          </button>
++        )}
++        <button type="button" className={styles.action} onClick={() => void copy()}>
++          {copied ? 'Copiato ✓' : 'Copia'}
++        </button>
++        <button type="button" className={styles.action} onClick={download}>
++          Scarica .sql
++        </button>
++      </div>
++      {showWarnings && (
++        <ul className={styles.warnings}>
++          {preview.warnings.map((w) => (
++            <li key={w}>{w.replace(/^Spark SQL: /, '')}</li>
++          ))}
++        </ul>
++      )}
++      <div className={styles.body}>
++        {showIndex && (
++          <nav className={styles.index} aria-label="Indice dello script">
++            <input className={styles.search} type="search" placeholder="Cerca una vista…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Cerca una vista" />
++            <ol>
++              {shown.map((e) => (
++                <li key={`${e.line}-${e.view}`}>
++                  <button type="button" className={`${styles.entry} ${styles[e.kind]} ${current === e.line ? styles.entryCurrent : ''}`} onClick={() => jump(e.line)} title={e.view}>
++                    <span className={styles.entryView}>
++                      {e.view}
++                      {e.cached && <span className={styles.cached} title="Tenuta in cache (MEMORY_AND_DISK): letta da più passi, calcolata una volta">cache</span>}
++                    </span>
++                    <span className={styles.entryText}>{e.text}</span>
++                  </button>
++                </li>
++              ))}
++            </ol>
++          </nav>
++        )}
++        <div className={styles.code} ref={scroller} tabIndex={0} aria-label="Script Spark SQL">
++          <pre>
++            {lines.map((l, i) => (
++              <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
++                <span className={styles.no}>{i + 1}</span>
++                <span className={styles.text}>{highlight(l)}</span>
++              </div>
++            ))}
++          </pre>
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/packages/codegen/src/index.ts b/packages/codegen/src/index.ts
+index b7c075b..bed98dc 100644
+--- a/packages/codegen/src/index.ts
++++ b/packages/codegen/src/index.ts
+@@ -1,6 +1,6 @@
+ export { generateQuarkus } from './quarkus/generate';
+ export { generateSpark } from './spark/generate';
+-export { generateSparkSql, sparkSqlScript, SPARK_SQL_VERSION } from './sparksql/generate';
++export { generateSparkSql, previewSparkSql, sparkSqlScript, SPARK_SQL_VERSION } from './sparksql/generate';
+ export { generate, type CodegenTarget } from './generate';
+ export { zipFiles } from './zip';
+ export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index fb0003a..8e046a0 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -2,7 +2,7 @@ import { columnsOf } from '@mapping-lab/cobol';
+ import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
+ import { hostLayouts, layoutsJava } from '../hostgen';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+-import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles } from '../model';
++import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
+@@ -78,6 +78,14 @@ export function generateSparkSql(spec: Spec, opts: CodegenOptions = {}): Codegen
+   return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
+ }
+ 
++/** Anteprima dello script Spark SQL per il laboratorio: le colonne degli input si prendono dai dati di prova indicati. */
++export function previewSparkSql(spec: Spec, opts: { copybooks?: Record<string, string>; inputs?: Scenario['inputs'] } = {}): { sql: string; warnings: string[] } {
++  const warnings: string[] = [];
++  const scenarios: Scenario[] = opts.inputs ? [{ name: 'anteprima', inputs: opts.inputs, expected: undefined as never }] : [];
++  const { sql } = sparkSqlScript(spec, { copybooks: opts.copybooks, scenarios }, warnings);
++  return { sql, warnings: [...new Set(warnings)] };
++}
++
+ // ───────────────────────────── script SQL ─────────────────────────────
+ 
+ /** Colonne note degli input: dal copybook o dall'intestazione dei dati di prova. */
 -- 
 2.43.0
 

@@ -570,6 +570,8 @@ e conta per la policy.
   e propone un copybook per foglio, con le descrizioni come commenti e il controllo del totale del record.
 - **Dati di prova legati alle sorgenti**: eliminando una sorgente dal YAML si eliminano i suoi dati in tutti gli
   scenari (con «Annulla»); rinominandola, i dati la seguono; se torna (taglia e incolla) tornano anche i dati.
+- **YAML / Spark SQL**: in alto a sinistra si passa dalla regola YAML allo script Spark SQL che ne viene generato,
+  aggiornato a ogni modifica (sola lettura), con indice delle viste, ricerca, copia e download del `.sql`.
 - **Disposizione delle sezioni**: i separatori fra regola, dati e risultati si trascinano (doppio clic per
   ripristinarli); ogni sezione si riduce a una barra (–) o va a tutto schermo (⤢, oppure Alt+1 regola, Alt+2 dati,
   Alt+3 risultati; Esc per tornare). Palette ed elenco dei passi si nascondono dai pulsanti «Palette» e «Passi»;

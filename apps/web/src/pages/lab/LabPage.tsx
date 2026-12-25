@@ -12,6 +12,7 @@ import { ScenarioBar } from './components/scenarios/ScenarioBar';
 import { browserStore, serverStore } from './hooks/ruleStore';
 import { Toolbar } from './components/toolbar/Toolbar';
 import { YamlEditor, type DropPoint, type YamlEditorHandle } from './components/yaml-editor/YamlEditor';
+import { SqlView } from './components/sql-view/SqlView';
 import { CollapsedBar, IconSidebar, PaneControls } from './components/layout/PaneControls';
 import { Splitter } from './components/layout/Splitter';
 import { DEFAULT_LAYOUT, useLayout, type Pane } from './hooks/useLayout';
@@ -42,6 +43,22 @@ export function LabPage() {
       });
   };
   const layout = useLayout();
+  // Vista della regola: lo YAML (modificabile) o lo Spark SQL generato da esso (sola lettura)
+  const [view, setView] = useState<'yaml' | 'sql'>(() => {
+    try {
+      return localStorage.getItem('mapping-lab:editor-view') === 'sql' ? 'sql' : 'yaml';
+    } catch {
+      return 'yaml';
+    }
+  });
+  const [sqlIndex, setSqlIndex] = useState(true);
+  useEffect(() => {
+    try {
+      localStorage.setItem('mapping-lab:editor-view', view);
+    } catch {
+      // nessuna persistenza
+    }
+  }, [view]);
   const L = layout.layout;
   const palette = L.palette;
   const [notice, setNotice] = useState<string | null>(null);
@@ -184,28 +201,44 @@ export function LabPage() {
         {!f && L.collapsed.editor && <CollapsedBar pane="editor" layout={layout} vertical />}
         <section className={styles.editorPane} aria-label="Regola" hidden={!show.editor}>
           <div className={styles.paneHeader}>
-            <h2>Regola YAML</h2>
+            <div className={styles.viewSwitch} role="tablist" aria-label="Vista della regola">
+              <button type="button" role="tab" aria-selected={view === 'yaml'} className={styles.viewTab} onClick={() => setView('yaml')} title="Regola YAML (modificabile)">
+                YAML
+              </button>
+              <button type="button" role="tab" aria-selected={view === 'sql'} className={styles.viewTab} onClick={() => setView('sql')} title="Spark SQL generato dalla regola, aggiornato a ogni modifica (sola lettura)">
+                Spark SQL
+              </button>
+            </div>
             <span className={styles.badges}>
               {errors > 0 && <span className={styles.badgeError}>{errors} errori</span>}
               {warnings > 0 && <span className={styles.badgeWarning}>{warnings} avvisi</span>}
               {!diagnostics.length && <span className={styles.badgeOk}>valida</span>}
             </span>
-            <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
-              <IconSidebar /> Palette
-            </button>
+            {view === 'yaml' ? (
+              <button type="button" className={styles.linkish} onClick={layout.togglePalette} aria-pressed={palette} title={palette ? 'Nascondi la palette' : "Mostra la palette: blocchi, campi e funzioni da trascinare nell'editor"}>
+                <IconSidebar /> Palette
+              </button>
+            ) : (
+              <button type="button" className={styles.linkish} onClick={() => setSqlIndex((v) => !v)} aria-pressed={sqlIndex} title={sqlIndex ? 'Nascondi l’indice delle viste' : 'Mostra l’indice delle viste dello script'}>
+                <IconSidebar /> Indice
+              </button>
+            )}
             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
             </button>
-            <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
-              Funzioni
-            </button>
+            {view === 'yaml' && (
+              <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+                Funzioni
+              </button>
+            )}
             <PaneControls pane="editor" layout={layout} />
           </div>
-          {help && <FunctionHelp onClose={() => setHelp(false)} />}
-          <div className={styles.editorRow}>
+          {help && view === 'yaml' && <FunctionHelp onClose={() => setHelp(false)} />}
+          <div className={styles.editorRow} hidden={view !== 'yaml'}>
             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
           </div>
+          {view === 'sql' && <SqlView spec={errors ? null : (lab.parsed.spec ?? null)} copybooks={lab.copybooks} inputs={lab.inputs} showIndex={sqlIndex} errors={errors} />}
           {lab.datasetNotice ? (
             <p className={styles.notice} role="status">
               {lab.datasetNotice.text}

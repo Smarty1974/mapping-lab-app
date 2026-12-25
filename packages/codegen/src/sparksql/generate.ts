@@ -2,7 +2,7 @@ import { columnsOf } from '@mapping-lab/cobol';
 import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
 import { hostLayouts, layoutsJava } from '../hostgen';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
-import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles } from '../model';
+import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
 import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
 import { jobTest, pom, sparkHelpers } from '../spark/generate';
@@ -76,6 +76,14 @@ export function generateSparkSql(spec: Spec, opts: CodegenOptions = {}): Codegen
   warnings.push('Spark SQL: first/last e la scelta tra righe a pari merito seguono l’ordine di lettura, che dopo join e shuffle non è garantito; le divisioni hanno meno decimali del laboratorio.');
   files['README.md'] = readme(spec, name, artifactId, pkg, sqlPath, scenarios.length > 0);
   return { files, warnings: [...new Set(warnings)], testCommand: 'mvn test' };
+}
+
+/** Anteprima dello script Spark SQL per il laboratorio: le colonne degli input si prendono dai dati di prova indicati. */
+export function previewSparkSql(spec: Spec, opts: { copybooks?: Record<string, string>; inputs?: Scenario['inputs'] } = {}): { sql: string; warnings: string[] } {
+  const warnings: string[] = [];
+  const scenarios: Scenario[] = opts.inputs ? [{ name: 'anteprima', inputs: opts.inputs, expected: undefined as never }] : [];
+  const { sql } = sparkSqlScript(spec, { copybooks: opts.copybooks, scenarios }, warnings);
+  return { sql, warnings: [...new Set(warnings)] };
 }
 
 // ───────────────────────────── script SQL ─────────────────────────────
