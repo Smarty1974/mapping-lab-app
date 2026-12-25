@@ -268,6 +268,25 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
     if (e.into) fields.add(e.into);
   });
 
+  spec.timeline.forEach((tl, i) => {
+    const p: PathSeg[] = ['timeline', i];
+    checkTarget(tl.target, p);
+    const fields = fieldsFor(tl.target);
+    if (!tl.groupBy.length) sink.error([...p, 'group_by'], 'indica i campi del gruppo (es. rapporto e condizione)');
+    const need = (c: string | undefined, key: string) => {
+      if (!c) sink.error([...p, key], `manca "${key}": il campo con la data`);
+      else if (!fields.has(c)) sink.error([...p, key], `campo "${c}" non presente nel target`);
+    };
+    need(tl.from, 'from');
+    need(tl.to, 'to');
+    if (tl.priority && !fields.has(tl.priority)) sink.error([...p, 'priority'], `campo "${tl.priority}" non presente nel target`);
+    for (const [k, list] of [['group_by', tl.groupBy], ['merge', tl.merge]] as const)
+      list.forEach((c) => {
+        if (!fields.has(c)) sink.error([...p, k], `campo "${c}" non presente nel target`);
+      });
+    if (tl.groupBy.includes(tl.from) || tl.groupBy.includes(tl.to)) sink.error([...p, 'group_by'], 'le date non possono far parte del gruppo');
+  });
+
   spec.reduce.forEach((r, i) => {
     const p: PathSeg[] = ['reduce', i];
     checkTarget(r.target, p);

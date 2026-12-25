@@ -121,6 +121,24 @@ export interface ReduceBlock {
   aggregate: FieldDef[];
 }
 
+/**
+ * Linea temporale di validità: in ogni gruppo le righe sono intervalli [from, to] (date AAAA-MM-GG, estremi inclusi);
+ * il risultato sono segmenti contigui senza sovrapposizioni, dove in ogni giorno vale la riga con priorità più alta
+ * (a parità quella iniziata più di recente, poi la prima letta). I giorni che nessuna riga copre restano buchi.
+ */
+export interface TimelineBlock {
+  target: string;
+  groupBy: string[];
+  /** Campo con la data di inizio (AAAA-MM-GG; vuoto = da sempre). */
+  from: string;
+  /** Campo con la data di fine, inclusa (vuoto o 9999-12-31 = per sempre). */
+  to: string;
+  /** Campo numerico di priorità: più alto vince. Facoltativo (tutte uguali). */
+  priority?: string;
+  /** Segmenti consecutivi con questi campi uguali diventano uno solo; vuoto = solo se vince la stessa riga. */
+  merge: string[];
+}
+
 export interface AddRowsBlock {
   target: string;
   source: string;
@@ -148,6 +166,7 @@ export interface Spec {
   mapping: MappingBlock[];
   expand: ExpandBlock[];
   reduce: ReduceBlock[];
+  timeline: TimelineBlock[];
   addRows: AddRowsBlock[];
   reconcile: ReconcileBlock[];
   policy: Policy;

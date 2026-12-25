@@ -3,7 +3,7 @@
  * I blocchi strutturali vanno sempre nella loro sezione; campi ed espressioni dove li lasci.
  */
 
-export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
+export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
 
 export interface InsertResult {
   text: string;

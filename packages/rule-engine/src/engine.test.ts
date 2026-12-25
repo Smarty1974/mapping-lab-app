@@ -440,4 +440,61 @@ mapping:
     const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rapporto}${x.values.cond}=${x.values.valore}`);
     expect(rows).toEqual(['R1A=9', 'R1B=8', 'R1C=3', 'R2A=7', 'R2B=2', 'R2C=3']);
   });
+
+  it('timeline: standard, poi la deroga nel suo periodo, poi di nuovo lo standard; senza buchi né sovrapposizioni', () => {
+    const spec = `key: t
+version: 1
+sources:
+  input:
+    - name: std
+      type: csv
+    - name: der
+      type: csv
+targets:
+  - schema: v@1
+mapping:
+  - target: v
+    source: std
+    fields:
+      rap: map(src.std.rap)
+      dal: map(src.std.dal)
+      al: map(src.std.al)
+      origine: fixed("STANDARD")
+      prio: fixed(1)
+      valore: map(src.std.valore)
+  - target: v
+    source: der
+    fields:
+      rap: map(src.der.rap)
+      dal: map(src.der.dal)
+      al: map(src.der.al)
+      origine: fixed("DEROGA")
+      prio: fixed(2)
+      valore: map(src.der.valore)
+timeline:
+  - target: v
+    group_by: [rap]
+    from: dal
+    to: al
+    priority: prio
+    merge: [origine, valore]
+`;
+    const r = runSpec(spec, {
+      std: 'rap,dal,al,valore\nR1,2026-01-01,9999-12-31,10\nR2,2026-01-01,2026-06-30,5\nR2,2026-07-01,,6\n',
+      der: 'rap,dal,al,valore\nR1,2026-03-01,2026-03-31,7\nR1,2026-03-15,2026-04-10,8\nR2,2026-06-01,2026-07-15,9\nR3,2026-01-01,2026-01-31,1\nR1,data,2026-01-01,0\n',
+    });
+    const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rap} ${x.values.dal}→${x.values.al ?? ''} ${x.values.origine} ${x.values.valore}`);
+    expect(rows).toEqual([
+      'R1 2026-01-01→2026-02-28 STANDARD 10',
+      'R1 2026-03-01→2026-03-14 DEROGA 7',
+      'R1 2026-03-15→2026-04-10 DEROGA 8',
+      'R1 2026-04-11→9999-12-31 STANDARD 10',
+      'R2 2026-01-01→2026-05-31 STANDARD 5',
+      'R2 2026-06-01→2026-07-15 DEROGA 9',
+      'R2 2026-07-16→ STANDARD 6',
+      'R3 2026-01-01→2026-01-31 DEROGA 1',
+    ]);
+    const st = r.steps.find((x) => x.phase === 'timeline')!;
+    expect(st.notes.join(' ')).toContain('1 riga ignorata');
+  });
 });

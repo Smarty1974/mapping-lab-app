@@ -289,3 +289,79 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
   }
   throw new Error(`funzione ${e.name} non traducibile in Spark SQL`);
 }
+
+/** Giorni dal 1970 usati come "da sempre" e "per sempre" nella linea temporale. */
+const NEVER = '-1000000000';
+const FOREVER = '1000000000';
+
+/**
+ * Linea temporale di validità in Spark SQL (stessa semantica del laboratorio), da una vista con le colonne `cols`.
+ * Passi: giorni di cambio per gruppo (inizi e giorni dopo le fini) → segmenti con lead() → per ogni segmento la riga
+ * vincente (equi-join sul gruppo + intervallo, max_by su priorità, inizio più recente, prima letta) → segmenti consecutivi
+ * uguali fusi (gaps and islands). Tutte le finestre e i GROUP BY usano le stesse chiavi del gruppo: AQE riusa le partizioni.
+ */
+export function timelineSql(
+  input: string,
+  cols: string[],
+  b: { groupBy: string[]; from: string; to: string; priority?: string; merge: string[] },
+  extra: string[] = [],
+  /** A parità vince la prima letta: chiave crescente per le righe lette prima (default: l'ordine della vista). */
+  firstRead = '-v.__id',
+): string {
+  const g = b.groupBy.map((_, i) => `__g${i}`);
+  const gkeys = b.groupBy.map((c, i) => `${key({ c: q(c), k: 'str' })} AS __g${i}`);
+  const d = (c: string) => `substr(trim(CAST(${q(c)} AS STRING)), 1, 10)`;
+  const empty = (c: string) => `(${q(c)} IS NULL OR trim(CAST(${q(c)} AS STRING)) = '')`;
+  const day = (c: string) => `datediff(CAST(try_to_timestamp(${d(c)}, 'yyyy-MM-dd') AS DATE), DATE'1970-01-01')`;
+  const prio = b.priority ? `TRY_CAST(replace(CAST(${q(b.priority)} AS STRING), ',', '.') AS ${DEC})` : `CAST(0 AS ${DEC})`;
+  const struct = `named_struct(${[...cols, ...extra].map((c) => `${sq(c)}, ${q(c)}`).join(', ')}, '__id', __id)`;
+  const part = `PARTITION BY ${g.join(', ')}`;
+  const mergeKey = b.merge.length ? `named_struct(${b.merge.map((c, i) => `'m${i}', ${key({ c: `__w.${q(c)}`, k: 'str' })}`).join(', ')})` : '__w.__id';
+  const out = cols.map((c) =>
+    c === b.from
+      ? `CASE WHEN __s = ${NEVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__s AS INT)) AS STRING) END AS ${q(c)}`
+      : c === b.to
+        ? `CASE WHEN __e = ${FOREVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__e AS INT)) AS STRING) END AS ${q(c)}`
+        : `__w.${q(c)} AS ${q(c)}`,
+  );
+  return `WITH r AS (
+  SELECT *, monotonically_increasing_id() AS __id, ${gkeys.join(', ')},
+         CASE WHEN ${empty(b.from)} THEN ${NEVER} ELSE ${day(b.from)} END AS __f,
+         CASE WHEN ${empty(b.to)} OR ${d(b.to)} >= '9999-12-31' THEN ${FOREVER} ELSE ${day(b.to)} END AS __t,
+         ${prio} AS __p
+  FROM ${input}
+),
+v AS (
+  -- righe con date valide (AAAA-MM-GG) e inizio non dopo la fine
+  SELECT * FROM r WHERE __f IS NOT NULL AND __t IS NOT NULL AND __f <= __t
+),
+c AS (
+  -- giorni di cambio: ogni inizio e il giorno dopo ogni fine
+  SELECT DISTINCT ${g.join(', ')}, __x AS __s
+  FROM v LATERAL VIEW explode(array(__f, CASE WHEN __t = ${FOREVER} THEN NULL ELSE __t + 1 END)) e AS __x
+  WHERE __x IS NOT NULL
+),
+s AS (
+  SELECT ${g.join(', ')}, __s, coalesce(lead(__s) OVER (${part} ORDER BY __s) - 1, ${FOREVER}) AS __e FROM c
+),
+w AS (
+  -- riga vincente di ogni segmento: priorità più alta, poi inizio più recente, poi la prima letta
+  SELECT ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e,
+         max_by(${struct}, named_struct('a', v.__p IS NOT NULL, 'b', v.__p, 'c', v.__f, 'd', ${firstRead})) AS __w
+  FROM s JOIN v ON ${g.map((x) => `s.${x} = v.${x}`).join(' AND ')} AND v.__f <= s.__s AND s.__s <= v.__t
+  GROUP BY ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e
+),
+m AS (
+  -- un nuovo tratto quando il segmento non è attaccato al precedente o cambia ciò che conta
+  SELECT *, CASE WHEN lag(__e) OVER (${part} ORDER BY __s) + 1 = __s AND lag(${mergeKey}) OVER (${part} ORDER BY __s) <=> ${mergeKey} THEN 0 ELSE 1 END AS __new
+  FROM w
+),
+i AS (
+  SELECT *, sum(__new) OVER (${part} ORDER BY __s ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS __isl FROM m
+),
+seg AS (
+  SELECT min(__s) AS __s, max(__e) AS __e, min_by(__w, __s) AS __w FROM i GROUP BY ${g.join(', ')}, __isl
+)
+SELECT ${[...out, ...extra.map((c) => `__w.${q(c)} AS ${q(c)}`)].join(',\n       ')}
+FROM seg`;
+}

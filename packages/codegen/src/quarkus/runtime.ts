@@ -769,6 +769,100 @@ public final class Ops {
         return out;
     }
 
+    private record Span(Map<String, Object> row, long from, long to, Double prio, int seq) {
+    }
+
+    private static final long NEVER = Long.MIN_VALUE;
+    private static final long FOREVER = Long.MAX_VALUE;
+
+    /** Giorno epoch di una data AAAA-MM-GG (anche con l'ora dopo); null se vuota; eccezione se non valida. */
+    private static Long day(Object v) {
+        if (v == null) return null;
+        String s = F.toStr(v).trim();
+        if (s.isEmpty()) return null;
+        if (s.length() < 10 || !s.substring(0, 10).matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException(s);
+        return java.time.LocalDate.parse(s.substring(0, 10)).toEpochDay();
+    }
+
+    /**
+     * Linea temporale di validità per gruppo: segmenti contigui senza sovrapposizioni. In ogni giorno vale la riga
+     * con priorità più alta, a parità quella iniziata più di recente, poi la prima letta. Come il laboratorio.
+     */
+    public static List<Map<String, Object>> timeline(List<Map<String, Object>> rows, List<String> groupBy, String from, String to, String priority,
+            List<String> merge) {
+        Map<String, List<Span>> groups = new LinkedHashMap<>();
+        int seq = 0;
+        for (Map<String, Object> r : rows) {
+            seq++;
+            long f, t;
+            try {
+                Long fd = day(r.get(from));
+                Long td = day(r.get(to));
+                f = fd == null ? NEVER : fd;
+                String tv = r.get(to) == null ? "" : F.toStr(r.get(to)).trim();
+                t = td == null || (tv.length() >= 10 && tv.substring(0, 10).compareTo("9999-12-31") >= 0) ? FOREVER : td;
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (f > t) continue;
+            Double p = priority == null ? Double.valueOf(0) : F.toNum(r.get(priority));
+            List<Object> k = new ArrayList<>();
+            for (String g : groupBy) k.add(r.get(g));
+            groups.computeIfAbsent(F.key(k), x -> new ArrayList<>()).add(new Span(r, f, t, p, seq));
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (List<Span> members : groups.values()) {
+            java.util.TreeSet<Long> cuts = new java.util.TreeSet<>();
+            for (Span m : members) {
+                cuts.add(m.from());
+                if (m.to() != FOREVER) cuts.add(m.to() + 1);
+            }
+            List<Long> cs = new ArrayList<>(cuts);
+            List<Object[]> segs = new ArrayList<>(); // {start, end, winner}
+            for (int i = 0; i < cs.size(); i++) {
+                long start = cs.get(i);
+                long end = i + 1 < cs.size() ? cs.get(i + 1) - 1 : FOREVER;
+                Span win = null;
+                for (Span m : members) {
+                    if (m.from() > start || start > m.to()) continue;
+                    if (win == null || better(m, win)) win = m;
+                }
+                if (win == null) continue;
+                Object[] last = segs.isEmpty() ? null : segs.get(segs.size() - 1);
+                if (last != null && (long) last[1] != FOREVER && (long) last[1] + 1 == start && same((Span) last[2], win, merge)) last[1] = end;
+                else segs.add(new Object[] {start, end, win});
+            }
+            for (Object[] sg : segs) {
+                Span w = (Span) sg[2];
+                Map<String, Object> v = new LinkedHashMap<>(w.row());
+                long start = (long) sg[0], end = (long) sg[1];
+                v.put(from, start == NEVER ? w.row().get(from) : java.time.LocalDate.ofEpochDay(start).toString());
+                v.put(to, end == FOREVER ? w.row().get(to) : java.time.LocalDate.ofEpochDay(end).toString());
+                out.add(v);
+            }
+        }
+        return out;
+    }
+
+    private static boolean better(Span a, Span b) {
+        int c = cmpPrio(a.prio(), b.prio());
+        if (c != 0) return c > 0;
+        if (a.from() != b.from()) return a.from() > b.from();
+        return a.seq() < b.seq();
+    }
+
+    private static int cmpPrio(Double a, Double b) {
+        if (a == null) return b == null ? 0 : -1;
+        if (b == null) return 1;
+        return a.compareTo(b);
+    }
+
+    private static boolean same(Span a, Span b, List<String> merge) {
+        if (merge.isEmpty()) return a == b;
+        for (String c : merge) if (!F.key(a.row().get(c)).equals(F.key(b.row().get(c)))) return false;
+        return true;
+    }
+
     /** Allinea ogni riga all'elenco di colonne (null dove manca). */
     public static void align(List<Map<String, Object>> rows, List<String> columns) {
         for (int i = 0; i < rows.size(); i++) {

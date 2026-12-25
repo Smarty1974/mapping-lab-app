@@ -6,7 +6,7 @@ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type
 import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
 import { jobTest, pom, sparkHelpers } from '../spark/generate';
-import { aggSql, DEC, DEC_MUL, key, q, sq, str, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+import { aggSql, DEC, DEC_MUL, key, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
 
 /** Versione di Spark del progetto Spark SQL. */
 export const SPARK_SQL_VERSION = '3.5.3';
@@ -205,6 +205,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
 
   // Ordine di lettura (first/last, keep): ogni input porta il suo progressivo __seq__<input>, che attraversa join e distinct.
   const targetNeedsSeq = (tn: string) =>
+    spec.timeline.some((x) => x.target === tn) ||
     spec.reduce.some((r) => r.target === tn && r.keep.trim() !== '') ||
     spec.mapping.some((m) => m.target === tn && m.fields.some((f) => usesCall(parseExpr(f.expr), ['first', 'last']))) ||
     spec.reduce.some((r) => r.target === tn && r.aggregate.some((a) => /^(first|last)\(/.test(a.expr.trim())));
@@ -337,7 +338,8 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       const sc = src ? seqOf(src) : [];
       return `named_struct('b', ${block}${Array.from({ length: width }, (_, i) => `, 's${i}', ${sc[i] ? `coalesce(${sc[i]}, ${LONG_MAX})` : 'CAST(NULL AS BIGINT)'}`).join('')})`;
     };
-    const cols = plan.afterMapping;
+    // un target senza mapping ha comunque una colonna: una SELECT senza colonne non è SQL valido
+    const cols = plan.afterMapping.length ? plan.afterMapping : ['__vuoto'];
     out.push(`\n-- ═══════════════ target ${t.name} ═══════════════`);
 
     // mapping: un blocco per vista; campi per livelli, poi le validazioni e i valori in uscita come testo
@@ -416,6 +418,16 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       prev = v;
       current = e.after;
       if (seq) seqCols = keep;
+    }
+
+    for (const tl of plan.timeline) {
+      const b = tl.block;
+      const v = next();
+      stmt(
+        `linea temporale di ${t.name} per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`,
+        `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${timelineSql(prev, current, b, seqCols, `named_struct('b', -v.__seq.b${Array.from({ length: width }, (_, i) => `, 's${i}', -v.__seq.s${i}`).join('')}${seqCols.slice(1).map((c) => `, '${c}', -v.${c}`).join('')})`)}`,
+      );
+      prev = v;
     }
 
     for (const r of plan.reduce) {

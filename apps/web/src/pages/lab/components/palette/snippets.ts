@@ -152,6 +152,16 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
+    kind: 'block', id: 'timeline', section: 'timeline', label: 'Linea temporale', doc: 'Periodi di validità contigui per gruppo: dove due righe si sovrappongono vale quella con priorità più alta (es. la deroga sullo standard); finita la deroga torna lo standard. Date AAAA-MM-GG.',
+    snippet: `- target: nuovo_target
+  group_by: [rapporto, condizione]
+  from: data_inizio                     # AAAA-MM-GG, vuota = da sempre
+  to: data_fine                         # inclusa; vuota o 9999-12-31 = per sempre
+  priority: priorita                    # più alto vince (es. deroga 2, standard 1)
+  merge: [valore]                       # periodi attigui con valori uguali diventano uno
+`,
+  },
+  {
     kind: 'block', id: 'add-rows', section: 'add_rows', label: 'Add rows', doc: 'Aggiunge righe da un\'altra sorgente.',
     snippet: `- target: nuovo_target
   source: sorgente

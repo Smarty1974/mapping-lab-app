@@ -102,6 +102,7 @@ export function columnPlan(spec: Spec, target: string) {
       current = next;
       return { block: e, before, after: next };
     });
+  const timeline = spec.timeline.filter((x) => x.target === target).map((t) => ({ block: t, columns: [...current] }));
   const reduce = spec.reduce
     .filter((x) => x.target === target)
     .map((r) => {
@@ -119,7 +120,7 @@ export function columnPlan(spec: Spec, target: string) {
       current = next;
       return { block: a, after: next };
     });
-  return { afterMapping, expand, reduce, addRows, final: current };
+  return { afterMapping, expand, timeline, reduce, addRows, final: current };
 }
 
 /** Il nome è una join? (per src.<join>.<campo>). */

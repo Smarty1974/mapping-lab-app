@@ -6,6 +6,7 @@ import type {
   OutputDef,
   ParseOptions,
   Diagnostic,
+  TimelineBlock,
   DistinctSource,
   ExpandBlock,
   FieldDef,
@@ -105,7 +106,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     return { spec: null, diagnostics: sink.items };
   }
 
-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'reduce', 'add_rows', 'reconcile', 'policy']);
+  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'reconcile', 'policy']);
   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
 
   const key = str(root.key) ?? '';
@@ -119,6 +120,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     mapping: readMapping(root.mapping, sink),
     expand: readExpand(root.expand, sink),
     reduce: readReduce(root.reduce, sink),
+    timeline: readTimeline(root.timeline),
     addRows: readAddRows(root.add_rows, sink),
     reconcile: readReconcile(root.reconcile, sink),
     policy: readPolicy(root.policy, sink),
@@ -328,6 +330,23 @@ function readReduce(raw: unknown, sink: DiagnosticSink): ReduceBlock[] {
         maintain: strList(item.maintain),
         aggregate: item.aggregate == null ? [] : readFields(item.aggregate, ['reduce', i, 'aggregate'], sink),
       },
+    ];
+  });
+}
+
+function readTimeline(raw: unknown): TimelineBlock[] {
+  return asList(raw).flatMap((item) => {
+    if (!isObj(item)) return [];
+    const priority = str(item.priority);
+    return [
+      {
+        target: str(item.target) ?? '',
+        groupBy: strList(item.group_by),
+        from: str(item.from) ?? '',
+        to: str(item.to) ?? '',
+        ...(priority ? { priority } : {}),
+        merge: strList(item.merge),
+      } satisfies TimelineBlock,
     ];
   });
 }

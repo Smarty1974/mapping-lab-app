@@ -1,3 +1,4 @@
+import { q, timelineSql } from '../sparksql/expr';
 import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
 import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
@@ -528,6 +529,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
       const drop = [...new Set([...b.drop, b.into])];
       c.line(`d = d.drop(${drop.map(jstr).join(', ')}).withColumnRenamed("__v", ${jstr(b.into)});`);
       seq = [...seq, p];
+    }
+
+    for (const tl of plan.timeline) {
+      const b = tl.block;
+      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}] da ${b.from} a ${b.to}: stessa query del generatore Spark SQL`);
+      c.line(`d.createOrReplaceTempView(${jstr(`__tl_${t.name}`)});`);
+      c.line(`d = d.sparkSession().sql(${jstr(timelineSql(q(`__tl_${t.name}`), tl.columns, b, seq, seq.length ? `named_struct(${seq.map((x) => `'${x}', -v.${x}`).join(', ')})` : undefined))});`);
     }
 
     for (const r of plan.reduce) {

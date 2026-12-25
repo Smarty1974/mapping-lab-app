@@ -380,12 +380,13 @@ L’esempio completo si carica nel laboratorio con **Esempio**
    che vedono tutte le righe del blocco. Un campo può usare quelli definiti prima.
 3. **validate_post**: le righe che non soddisfano una regola vanno nel dataset `rejected`, con il motivo.
 4. **expand**: `unpivot` (N colonne → N righe) o `split` (una colonna con separatore → N righe).
-5. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
+5. **timeline**: periodi di validità contigui per gruppo, la priorità più alta vince dove si sovrappongono.
+6. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
    (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
    Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
-6. **add_rows**: accoda righe calcolate da un’altra sorgente.
-7. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
-8. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+7. **add_rows**: accoda righe calcolate da un’altra sorgente.
+8. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+9. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
    `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
 
 ### Espressioni
@@ -453,6 +454,31 @@ deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della n
 
 In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
 le loro chiavi distinte) si usa `distinct`.
+
+### Linea temporale di validità (`timeline`)
+
+Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui
+senza sovrapposizioni** per ogni gruppo. Dove più righe valgono nello stesso giorno vince quella con `priority` più
+alta (a parità l'inizio più recente, poi la prima letta); finita una deroga torna a valere lo standard. `merge` fonde
+i periodi attigui con gli stessi valori, così i cambi di data dovuti ad altre righe non frammentano la linea.
+
+```yaml
+mapping:                                 # lo standard con priorità 1, le deroghe con priorità 2
+  - { target: validita, source: standard, fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(1), valore: … } }
+  - { target: validita, source: deroghe,  fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(2), valore: … } }
+timeline:
+  - target: validita
+    group_by: [rapporto, condizione]
+    from: data_inizio                    # vuota = da sempre
+    to: data_fine                        # vuota o 9999-12-31 = per sempre
+    priority: priorita
+    merge: [origine, valore]
+```
+
+Standard dal 01/01 per sempre e deroga dal 01/03 al 31/03 → standard 01/01–28/02, deroga 01/03–31/03, standard
+dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorate (e segnalate), i periodi che nessuna
+riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
+progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
 
 ### Filtro sulle righe e quadratura tra due flussi
 

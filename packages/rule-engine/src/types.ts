@@ -1,6 +1,6 @@
 import type { Diagnostic, Value } from '@mapping-lab/spec-model';
 
-export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
+export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
 export type StepStatus = 'ok' | 'warning' | 'error';
 export type RunStatus = 'ACCEPTED' | 'REJECTED' | 'INVALID' | 'ERROR';
 

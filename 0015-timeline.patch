@@ -1,0 +1,800 @@
+From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 17:47:34 +0100
+Subject: [PATCH] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit=C3=A0?=
+ =?UTF-8?q?=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e=20Spa?=
+ =?UTF-8?q?rk=20SQL?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ README.md                                     |  34 +++++-
+ .../pages/lab/components/palette/snippets.ts  |  10 ++
+ .../pages/lab/components/results/phases.ts    |   1 +
+ apps/web/src/pages/lab/yaml/insert.ts         |   2 +-
+ packages/codegen/src/model.ts                 |   3 +-
+ packages/codegen/src/quarkus/generate.ts      |   6 +
+ packages/codegen/src/quarkus/runtime.ts       |  94 +++++++++++++++
+ packages/codegen/src/spark/generate.ts        |   8 ++
+ packages/codegen/src/sparksql/expr.ts         |  76 ++++++++++++
+ packages/codegen/src/sparksql/generate.ts     |  16 ++-
+ packages/rule-engine/src/engine.test.ts       |  57 +++++++++
+ packages/rule-engine/src/engine.ts            |  32 +++++
+ packages/rule-engine/src/timeline.ts          | 114 ++++++++++++++++++
+ packages/rule-engine/src/types.ts             |   2 +-
+ packages/spec-model/src/parse.ts              |  21 +++-
+ packages/spec-model/src/types.ts              |  19 +++
+ packages/spec-model/src/validate.ts           |  19 +++
+ 17 files changed, 504 insertions(+), 10 deletions(-)
+ create mode 100644 packages/rule-engine/src/timeline.ts
+
+diff --git a/README.md b/README.md
+index 82aad33..8f75b4d 100644
+--- a/README.md
++++ b/README.md
+@@ -380,12 +380,13 @@ L’esempio completo si carica nel laboratorio con **Esempio**
+    che vedono tutte le righe del blocco. Un campo può usare quelli definiti prima.
+ 3. **validate_post**: le righe che non soddisfano una regola vanno nel dataset `rejected`, con il motivo.
+ 4. **expand**: `unpivot` (N colonne → N righe) o `split` (una colonna con separatore → N righe).
+-5. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
++5. **timeline**: periodi di validità contigui per gruppo, la priorità più alta vince dove si sovrappongono.
++6. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
+    (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
+    Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
+-6. **add_rows**: accoda righe calcolate da un’altra sorgente.
+-7. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+-8. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
++7. **add_rows**: accoda righe calcolate da un’altra sorgente.
++8. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
++9. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+    `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
+ 
+ ### Espressioni
+@@ -454,6 +455,31 @@ deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della n
+ In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
+ le loro chiavi distinte) si usa `distinct`.
+ 
++### Linea temporale di validità (`timeline`)
++
++Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui
++senza sovrapposizioni** per ogni gruppo. Dove più righe valgono nello stesso giorno vince quella con `priority` più
++alta (a parità l'inizio più recente, poi la prima letta); finita una deroga torna a valere lo standard. `merge` fonde
++i periodi attigui con gli stessi valori, così i cambi di data dovuti ad altre righe non frammentano la linea.
++
++```yaml
++mapping:                                 # lo standard con priorità 1, le deroghe con priorità 2
++  - { target: validita, source: standard, fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(1), valore: … } }
++  - { target: validita, source: deroghe,  fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(2), valore: … } }
++timeline:
++  - target: validita
++    group_by: [rapporto, condizione]
++    from: data_inizio                    # vuota = da sempre
++    to: data_fine                        # vuota o 9999-12-31 = per sempre
++    priority: priorita
++    merge: [origine, valore]
++```
++
++Standard dal 01/01 per sempre e deroga dal 01/03 al 31/03 → standard 01/01–28/02, deroga 01/03–31/03, standard
++dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorate (e segnalate), i periodi che nessuna
++riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
++progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index b5a664f..3b8208c 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -149,6 +149,16 @@ export const BLOCKS: PaletteItem[] = [
+   group_by: [chiave]
+   keep: min(valore)
+   maintain: [chiave]
++`,
++  },
++  {
++    kind: 'block', id: 'timeline', section: 'timeline', label: 'Linea temporale', doc: 'Periodi di validità contigui per gruppo: dove due righe si sovrappongono vale quella con priorità più alta (es. la deroga sullo standard); finita la deroga torna lo standard. Date AAAA-MM-GG.',
++    snippet: `- target: nuovo_target
++  group_by: [rapporto, condizione]
++  from: data_inizio                     # AAAA-MM-GG, vuota = da sempre
++  to: data_fine                         # inclusa; vuota o 9999-12-31 = per sempre
++  priority: priorita                    # più alto vince (es. deroga 2, standard 1)
++  merge: [valore]                       # periodi attigui con valori uguali diventano uno
+ `,
+   },
+   {
+diff --git a/apps/web/src/pages/lab/components/results/phases.ts b/apps/web/src/pages/lab/components/results/phases.ts
+index 27550df..0981d7f 100644
+--- a/apps/web/src/pages/lab/components/results/phases.ts
++++ b/apps/web/src/pages/lab/components/results/phases.ts
+@@ -6,6 +6,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
+   mapping: 'mapping',
+   validate: 'validazione',
+   expand: 'expand',
++  timeline: 'timeline',
+   reduce: 'reduce',
+   add_rows: 'add_rows',
+   reconcile: 'quadratura',
+diff --git a/apps/web/src/pages/lab/yaml/insert.ts b/apps/web/src/pages/lab/yaml/insert.ts
+index a2c244a..02bfc91 100644
+--- a/apps/web/src/pages/lab/yaml/insert.ts
++++ b/apps/web/src/pages/lab/yaml/insert.ts
+@@ -3,7 +3,7 @@
+  * I blocchi strutturali vanno sempre nella loro sezione; campi ed espressioni dove li lasci.
+  */
+ 
+-export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
++export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
+ 
+ export interface InsertResult {
+   text: string;
+diff --git a/packages/codegen/src/model.ts b/packages/codegen/src/model.ts
+index c13c045..0e602c2 100644
+--- a/packages/codegen/src/model.ts
++++ b/packages/codegen/src/model.ts
+@@ -102,6 +102,7 @@ export function columnPlan(spec: Spec, target: string) {
+       current = next;
+       return { block: e, before, after: next };
+     });
++  const timeline = spec.timeline.filter((x) => x.target === target).map((t) => ({ block: t, columns: [...current] }));
+   const reduce = spec.reduce
+     .filter((x) => x.target === target)
+     .map((r) => {
+@@ -119,7 +120,7 @@ export function columnPlan(spec: Spec, target: string) {
+       current = next;
+       return { block: a, after: next };
+     });
+-  return { afterMapping, expand, reduce, addRows, final: current };
++  return { afterMapping, expand, timeline, reduce, addRows, final: current };
+ }
+ 
+ /** Il nome è una join? (per src.<join>.<campo>). */
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index a0d7939..9c6bd1f 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -311,6 +311,12 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+       else c.line(`rows = Ops.split(rows, ${jstr(b.columns[0]!)}, ${jstr(b.separator)}, ${jstr(b.into)}, ${list(b.drop)}, ${b.skipNull});`);
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`);
++      c.line(`rows = Ops.timeline(rows, ${list(b.groupBy)}, ${jstr(b.from)}, ${jstr(b.to)}, ${b.priority ? jstr(b.priority) : 'null'}, ${list(b.merge)});`);
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());
+diff --git a/packages/codegen/src/quarkus/runtime.ts b/packages/codegen/src/quarkus/runtime.ts
+index e3b88be..65e3bb6 100644
+--- a/packages/codegen/src/quarkus/runtime.ts
++++ b/packages/codegen/src/quarkus/runtime.ts
+@@ -769,6 +769,100 @@ public final class Ops {
+         return out;
+     }
+ 
++    private record Span(Map<String, Object> row, long from, long to, Double prio, int seq) {
++    }
++
++    private static final long NEVER = Long.MIN_VALUE;
++    private static final long FOREVER = Long.MAX_VALUE;
++
++    /** Giorno epoch di una data AAAA-MM-GG (anche con l'ora dopo); null se vuota; eccezione se non valida. */
++    private static Long day(Object v) {
++        if (v == null) return null;
++        String s = F.toStr(v).trim();
++        if (s.isEmpty()) return null;
++        if (s.length() < 10 || !s.substring(0, 10).matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException(s);
++        return java.time.LocalDate.parse(s.substring(0, 10)).toEpochDay();
++    }
++
++    /**
++     * Linea temporale di validità per gruppo: segmenti contigui senza sovrapposizioni. In ogni giorno vale la riga
++     * con priorità più alta, a parità quella iniziata più di recente, poi la prima letta. Come il laboratorio.
++     */
++    public static List<Map<String, Object>> timeline(List<Map<String, Object>> rows, List<String> groupBy, String from, String to, String priority,
++            List<String> merge) {
++        Map<String, List<Span>> groups = new LinkedHashMap<>();
++        int seq = 0;
++        for (Map<String, Object> r : rows) {
++            seq++;
++            long f, t;
++            try {
++                Long fd = day(r.get(from));
++                Long td = day(r.get(to));
++                f = fd == null ? NEVER : fd;
++                String tv = r.get(to) == null ? "" : F.toStr(r.get(to)).trim();
++                t = td == null || (tv.length() >= 10 && tv.substring(0, 10).compareTo("9999-12-31") >= 0) ? FOREVER : td;
++            } catch (RuntimeException e) {
++                continue;
++            }
++            if (f > t) continue;
++            Double p = priority == null ? Double.valueOf(0) : F.toNum(r.get(priority));
++            List<Object> k = new ArrayList<>();
++            for (String g : groupBy) k.add(r.get(g));
++            groups.computeIfAbsent(F.key(k), x -> new ArrayList<>()).add(new Span(r, f, t, p, seq));
++        }
++        List<Map<String, Object>> out = new ArrayList<>();
++        for (List<Span> members : groups.values()) {
++            java.util.TreeSet<Long> cuts = new java.util.TreeSet<>();
++            for (Span m : members) {
++                cuts.add(m.from());
++                if (m.to() != FOREVER) cuts.add(m.to() + 1);
++            }
++            List<Long> cs = new ArrayList<>(cuts);
++            List<Object[]> segs = new ArrayList<>(); // {start, end, winner}
++            for (int i = 0; i < cs.size(); i++) {
++                long start = cs.get(i);
++                long end = i + 1 < cs.size() ? cs.get(i + 1) - 1 : FOREVER;
++                Span win = null;
++                for (Span m : members) {
++                    if (m.from() > start || start > m.to()) continue;
++                    if (win == null || better(m, win)) win = m;
++                }
++                if (win == null) continue;
++                Object[] last = segs.isEmpty() ? null : segs.get(segs.size() - 1);
++                if (last != null && (long) last[1] != FOREVER && (long) last[1] + 1 == start && same((Span) last[2], win, merge)) last[1] = end;
++                else segs.add(new Object[] {start, end, win});
++            }
++            for (Object[] sg : segs) {
++                Span w = (Span) sg[2];
++                Map<String, Object> v = new LinkedHashMap<>(w.row());
++                long start = (long) sg[0], end = (long) sg[1];
++                v.put(from, start == NEVER ? w.row().get(from) : java.time.LocalDate.ofEpochDay(start).toString());
++                v.put(to, end == FOREVER ? w.row().get(to) : java.time.LocalDate.ofEpochDay(end).toString());
++                out.add(v);
++            }
++        }
++        return out;
++    }
++
++    private static boolean better(Span a, Span b) {
++        int c = cmpPrio(a.prio(), b.prio());
++        if (c != 0) return c > 0;
++        if (a.from() != b.from()) return a.from() > b.from();
++        return a.seq() < b.seq();
++    }
++
++    private static int cmpPrio(Double a, Double b) {
++        if (a == null) return b == null ? 0 : -1;
++        if (b == null) return 1;
++        return a.compareTo(b);
++    }
++
++    private static boolean same(Span a, Span b, List<String> merge) {
++        if (merge.isEmpty()) return a == b;
++        for (String c : merge) if (!F.key(a.row().get(c)).equals(F.key(b.row().get(c)))) return false;
++        return true;
++    }
++
+     /** Allinea ogni riga all'elenco di colonne (null dove manca). */
+     public static void align(List<Map<String, Object>> rows, List<String> columns) {
+         for (int i = 0; i < rows.size(); i++) {
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 3f6e780..d53e95b 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -1,3 +1,4 @@
++import { q, timelineSql } from '../sparksql/expr';
+ import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+@@ -530,6 +531,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+       seq = [...seq, p];
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}] da ${b.from} a ${b.to}: stessa query del generatore Spark SQL`);
++      c.line(`d.createOrReplaceTempView(${jstr(`__tl_${t.name}`)});`);
++      c.line(`d = d.sparkSession().sql(${jstr(timelineSql(q(`__tl_${t.name}`), tl.columns, b, seq, seq.length ? `named_struct(${seq.map((x) => `'${x}', -v.${x}`).join(', ')})` : undefined))});`);
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());
+diff --git a/packages/codegen/src/sparksql/expr.ts b/packages/codegen/src/sparksql/expr.ts
+index 00f2e3b..563bba7 100644
+--- a/packages/codegen/src/sparksql/expr.ts
++++ b/packages/codegen/src/sparksql/expr.ts
+@@ -289,3 +289,79 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
+   }
+   throw new Error(`funzione ${e.name} non traducibile in Spark SQL`);
+ }
++
++/** Giorni dal 1970 usati come "da sempre" e "per sempre" nella linea temporale. */
++const NEVER = '-1000000000';
++const FOREVER = '1000000000';
++
++/**
++ * Linea temporale di validità in Spark SQL (stessa semantica del laboratorio), da una vista con le colonne `cols`.
++ * Passi: giorni di cambio per gruppo (inizi e giorni dopo le fini) → segmenti con lead() → per ogni segmento la riga
++ * vincente (equi-join sul gruppo + intervallo, max_by su priorità, inizio più recente, prima letta) → segmenti consecutivi
++ * uguali fusi (gaps and islands). Tutte le finestre e i GROUP BY usano le stesse chiavi del gruppo: AQE riusa le partizioni.
++ */
++export function timelineSql(
++  input: string,
++  cols: string[],
++  b: { groupBy: string[]; from: string; to: string; priority?: string; merge: string[] },
++  extra: string[] = [],
++  /** A parità vince la prima letta: chiave crescente per le righe lette prima (default: l'ordine della vista). */
++  firstRead = '-v.__id',
++): string {
++  const g = b.groupBy.map((_, i) => `__g${i}`);
++  const gkeys = b.groupBy.map((c, i) => `${key({ c: q(c), k: 'str' })} AS __g${i}`);
++  const d = (c: string) => `substr(trim(CAST(${q(c)} AS STRING)), 1, 10)`;
++  const empty = (c: string) => `(${q(c)} IS NULL OR trim(CAST(${q(c)} AS STRING)) = '')`;
++  const day = (c: string) => `datediff(CAST(try_to_timestamp(${d(c)}, 'yyyy-MM-dd') AS DATE), DATE'1970-01-01')`;
++  const prio = b.priority ? `TRY_CAST(replace(CAST(${q(b.priority)} AS STRING), ',', '.') AS ${DEC})` : `CAST(0 AS ${DEC})`;
++  const struct = `named_struct(${[...cols, ...extra].map((c) => `${sq(c)}, ${q(c)}`).join(', ')}, '__id', __id)`;
++  const part = `PARTITION BY ${g.join(', ')}`;
++  const mergeKey = b.merge.length ? `named_struct(${b.merge.map((c, i) => `'m${i}', ${key({ c: `__w.${q(c)}`, k: 'str' })}`).join(', ')})` : '__w.__id';
++  const out = cols.map((c) =>
++    c === b.from
++      ? `CASE WHEN __s = ${NEVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__s AS INT)) AS STRING) END AS ${q(c)}`
++      : c === b.to
++        ? `CASE WHEN __e = ${FOREVER} THEN __w.${q(c)} ELSE CAST(date_add(DATE'1970-01-01', CAST(__e AS INT)) AS STRING) END AS ${q(c)}`
++        : `__w.${q(c)} AS ${q(c)}`,
++  );
++  return `WITH r AS (
++  SELECT *, monotonically_increasing_id() AS __id, ${gkeys.join(', ')},
++         CASE WHEN ${empty(b.from)} THEN ${NEVER} ELSE ${day(b.from)} END AS __f,
++         CASE WHEN ${empty(b.to)} OR ${d(b.to)} >= '9999-12-31' THEN ${FOREVER} ELSE ${day(b.to)} END AS __t,
++         ${prio} AS __p
++  FROM ${input}
++),
++v AS (
++  -- righe con date valide (AAAA-MM-GG) e inizio non dopo la fine
++  SELECT * FROM r WHERE __f IS NOT NULL AND __t IS NOT NULL AND __f <= __t
++),
++c AS (
++  -- giorni di cambio: ogni inizio e il giorno dopo ogni fine
++  SELECT DISTINCT ${g.join(', ')}, __x AS __s
++  FROM v LATERAL VIEW explode(array(__f, CASE WHEN __t = ${FOREVER} THEN NULL ELSE __t + 1 END)) e AS __x
++  WHERE __x IS NOT NULL
++),
++s AS (
++  SELECT ${g.join(', ')}, __s, coalesce(lead(__s) OVER (${part} ORDER BY __s) - 1, ${FOREVER}) AS __e FROM c
++),
++w AS (
++  -- riga vincente di ogni segmento: priorità più alta, poi inizio più recente, poi la prima letta
++  SELECT ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e,
++         max_by(${struct}, named_struct('a', v.__p IS NOT NULL, 'b', v.__p, 'c', v.__f, 'd', ${firstRead})) AS __w
++  FROM s JOIN v ON ${g.map((x) => `s.${x} = v.${x}`).join(' AND ')} AND v.__f <= s.__s AND s.__s <= v.__t
++  GROUP BY ${g.map((x) => `s.${x}`).join(', ')}, s.__s, s.__e
++),
++m AS (
++  -- un nuovo tratto quando il segmento non è attaccato al precedente o cambia ciò che conta
++  SELECT *, CASE WHEN lag(__e) OVER (${part} ORDER BY __s) + 1 = __s AND lag(${mergeKey}) OVER (${part} ORDER BY __s) <=> ${mergeKey} THEN 0 ELSE 1 END AS __new
++  FROM w
++),
++i AS (
++  SELECT *, sum(__new) OVER (${part} ORDER BY __s ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS __isl FROM m
++),
++seg AS (
++  SELECT min(__s) AS __s, max(__e) AS __e, min_by(__w, __s) AS __w FROM i GROUP BY ${g.join(', ')}, __isl
++)
++SELECT ${[...out, ...extra.map((c) => `__w.${q(c)} AS ${q(c)}`)].join(',\n       ')}
++FROM seg`;
++}
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index efea811..fb0003a 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -6,7 +6,7 @@ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
+-import { aggSql, DEC, DEC_MUL, key, q, sq, str, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
++import { aggSql, DEC, DEC_MUL, key, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+ 
+ /** Versione di Spark del progetto Spark SQL. */
+ export const SPARK_SQL_VERSION = '3.5.3';
+@@ -205,6 +205,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+ 
+   // Ordine di lettura (first/last, keep): ogni input porta il suo progressivo __seq__<input>, che attraversa join e distinct.
+   const targetNeedsSeq = (tn: string) =>
++    spec.timeline.some((x) => x.target === tn) ||
+     spec.reduce.some((r) => r.target === tn && r.keep.trim() !== '') ||
+     spec.mapping.some((m) => m.target === tn && m.fields.some((f) => usesCall(parseExpr(f.expr), ['first', 'last']))) ||
+     spec.reduce.some((r) => r.target === tn && r.aggregate.some((a) => /^(first|last)\(/.test(a.expr.trim())));
+@@ -337,7 +338,8 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       const sc = src ? seqOf(src) : [];
+       return `named_struct('b', ${block}${Array.from({ length: width }, (_, i) => `, 's${i}', ${sc[i] ? `coalesce(${sc[i]}, ${LONG_MAX})` : 'CAST(NULL AS BIGINT)'}`).join('')})`;
+     };
+-    const cols = plan.afterMapping;
++    // un target senza mapping ha comunque una colonna: una SELECT senza colonne non è SQL valido
++    const cols = plan.afterMapping.length ? plan.afterMapping : ['__vuoto'];
+     out.push(`\n-- ═══════════════ target ${t.name} ═══════════════`);
+ 
+     // mapping: un blocco per vista; campi per livelli, poi le validazioni e i valori in uscita come testo
+@@ -418,6 +420,16 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       if (seq) seqCols = keep;
+     }
+ 
++    for (const tl of plan.timeline) {
++      const b = tl.block;
++      const v = next();
++      stmt(
++        `linea temporale di ${t.name} per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`,
++        `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${timelineSql(prev, current, b, seqCols, `named_struct('b', -v.__seq.b${Array.from({ length: width }, (_, i) => `, 's${i}', -v.__seq.s${i}`).join('')}${seqCols.slice(1).map((c) => `, '${c}', -v.${c}`).join('')})`)}`,
++      );
++      prev = v;
++    }
++
+     for (const r of plan.reduce) {
+       const b = r.block;
+       const v = next();
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index c4214b6..28c4f9b 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -440,4 +440,61 @@ mapping:
+     const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rapporto}${x.values.cond}=${x.values.valore}`);
+     expect(rows).toEqual(['R1A=9', 'R1B=8', 'R1C=3', 'R2A=7', 'R2B=2', 'R2C=3']);
+   });
++
++  it('timeline: standard, poi la deroga nel suo periodo, poi di nuovo lo standard; senza buchi né sovrapposizioni', () => {
++    const spec = `key: t
++version: 1
++sources:
++  input:
++    - name: std
++      type: csv
++    - name: der
++      type: csv
++targets:
++  - schema: v@1
++mapping:
++  - target: v
++    source: std
++    fields:
++      rap: map(src.std.rap)
++      dal: map(src.std.dal)
++      al: map(src.std.al)
++      origine: fixed("STANDARD")
++      prio: fixed(1)
++      valore: map(src.std.valore)
++  - target: v
++    source: der
++    fields:
++      rap: map(src.der.rap)
++      dal: map(src.der.dal)
++      al: map(src.der.al)
++      origine: fixed("DEROGA")
++      prio: fixed(2)
++      valore: map(src.der.valore)
++timeline:
++  - target: v
++    group_by: [rap]
++    from: dal
++    to: al
++    priority: prio
++    merge: [origine, valore]
++`;
++    const r = runSpec(spec, {
++      std: 'rap,dal,al,valore\nR1,2026-01-01,9999-12-31,10\nR2,2026-01-01,2026-06-30,5\nR2,2026-07-01,,6\n',
++      der: 'rap,dal,al,valore\nR1,2026-03-01,2026-03-31,7\nR1,2026-03-15,2026-04-10,8\nR2,2026-06-01,2026-07-15,9\nR3,2026-01-01,2026-01-31,1\nR1,data,2026-01-01,0\n',
++    });
++    const rows = r.targets[0]!.data.rows.map((x) => `${x.values.rap} ${x.values.dal}→${x.values.al ?? ''} ${x.values.origine} ${x.values.valore}`);
++    expect(rows).toEqual([
++      'R1 2026-01-01→2026-02-28 STANDARD 10',
++      'R1 2026-03-01→2026-03-14 DEROGA 7',
++      'R1 2026-03-15→2026-04-10 DEROGA 8',
++      'R1 2026-04-11→9999-12-31 STANDARD 10',
++      'R2 2026-01-01→2026-05-31 STANDARD 5',
++      'R2 2026-06-01→2026-07-15 DEROGA 9',
++      'R2 2026-07-16→ STANDARD 6',
++      'R3 2026-01-01→2026-01-31 DEROGA 1',
++    ]);
++    const st = r.steps.find((x) => x.phase === 'timeline')!;
++    expect(st.notes.join(' ')).toContain('1 riga ignorata');
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 70f9a0b..9301626 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -18,6 +18,7 @@ import {
+   type Value,
+ } from '@mapping-lab/spec-model';
+ import { detectSeparator, parseCsv, parseJsonTable, toCsv, type Table } from './csv';
++import { timeline } from './timeline';
+ import { aggregateValues, evaluate, EvalError, isRowsArg, type CallExpr, type EvalContext } from './evaluate';
+ import type {
+   CheckResult,
+@@ -444,6 +445,37 @@ class Run {
+       );
+     }
+ 
++    for (const tl of spec.timeline.filter((x) => x.target === t.name)) {
++      this.step(
++        'timeline',
++        `Linea temporale ${t.name} per [${tl.groupBy.join(', ')}], da ${tl.from} a ${tl.to}${tl.priority ? `, priorità ${tl.priority}` : ''}`,
++        (st) => {
++          st.rowsIn = rows.length;
++          const res = timeline(rows, tl);
++          for (const seg of res.segments) {
++            const src = traces.get(seg.row.id) ?? { id: seg.row.id, origin: [], fields: {}, history: [] };
++            const tr = seg.id === seg.row.id ? src : cloneTrace(src);
++            tr.id = seg.id;
++            tr.fields[tl.from] = { expr: `timeline(${tl.from})`, value: seg.values[tl.from] ?? null, inputs: [{ ref: tl.from, value: seg.row.values[tl.from] ?? null }] };
++            tr.fields[tl.to] = { expr: `timeline(${tl.to})`, value: seg.values[tl.to] ?? null, inputs: [{ ref: tl.to, value: seg.row.values[tl.to] ?? null }] };
++            tr.history.push({
++              phase: 'timeline',
++              text: `segmento ${fmt(seg.values[tl.from] ?? null)} → ${fmt(seg.values[tl.to] ?? null)} da ${seg.row.id}${seg.beaten.length ? `; prevale su ${seg.beaten.join(', ')}` : ''}`,
++            });
++            traces.set(seg.id, tr);
++          }
++          rows = res.segments.map((x) => ({ id: x.id, values: x.values }));
++          st.rowsOut = rows.length;
++          st.notes.push(`${plural(st.rowsIn, 'riga', 'righe')} in ${plural(res.groups, 'gruppo', 'gruppi')} → ${plural(rows.length, 'segmento', 'segmenti')} senza sovrapposizioni`);
++          if (res.overlaps) st.notes.push(`${plural(res.overlaps, 'segmento', 'segmenti')} con più righe valide nello stesso periodo: vince la priorità più alta, poi l'inizio più recente`);
++          if (res.gaps) this.mark(st, 'warning', `${plural(res.gaps, 'buco', 'buchi')} nella linea temporale: periodi tra due segmenti che nessuna riga copre`);
++          if (res.invalid) this.mark(st, 'warning', `${plural(res.invalid, 'riga ignorata', 'righe ignorate')}: date non nel formato AAAA-MM-GG o inizio dopo la fine`);
++          st.snapshot = this.snapshot(`timeline:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
++        },
++        t.name,
++      );
++    }
++
+     for (const red of spec.reduce.filter((x) => x.target === t.name)) {
+       this.step(
+         'reduce',
+diff --git a/packages/rule-engine/src/timeline.ts b/packages/rule-engine/src/timeline.ts
+new file mode 100644
+index 0000000..d664d5b
+--- /dev/null
++++ b/packages/rule-engine/src/timeline.ts
+@@ -0,0 +1,114 @@
++import type { TimelineBlock, Value } from '@mapping-lab/spec-model';
++import { keyOf, toNum } from './values';
++
++interface Row {
++  id: string;
++  values: Record<string, Value>;
++}
++
++export interface Segment {
++  id: string;
++  values: Record<string, Value>;
++  /** Riga che vale nel segmento. */
++  row: Row;
++  /** Altre righe valide nello stesso periodo, battute dalla priorità. */
++  beaten: string[];
++}
++
++export interface TimelineResult {
++  segments: Segment[];
++  groups: number;
++  gaps: number;
++  overlaps: number;
++  invalid: number;
++}
++
++const DAY = 86_400_000;
++/** "Per sempre": fine 9999-12-31 (o vuota). */
++export const END_OF_TIME = '9999-12-31';
++
++/** Giorno (dal 1970) di una data AAAA-MM-GG, anche con l'ora dopo; null se vuota; NaN se non valida. */
++export function dayOf(v: Value): number | null {
++  if (v === null || v === undefined) return null;
++  const s = String(v).trim();
++  if (!s) return null;
++  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
++  if (!m) return Number.NaN;
++  const y = Number(m[1]);
++  const mo = Number(m[2]);
++  const d = Number(m[3]);
++  const t = Date.UTC(y, mo - 1, d);
++  const back = new Date(t);
++  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return Number.NaN;
++  return Math.round(t / DAY);
++}
++
++export const dateOf = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
++
++/**
++ * Linea temporale di validità per gruppo: segmenti contigui e senza sovrapposizioni. In ogni giorno vale la riga con
++ * priorità più alta; a parità quella con l'inizio più recente, poi la prima letta. Un solo passaggio per gruppo sui
++ * cambi di data (inizi e giorni dopo le fini): costo O(n log n) nel numero di righe del gruppo.
++ */
++export function timeline(rows: Row[], tl: TimelineBlock): TimelineResult {
++  const groups = new Map<string, { row: Row; from: number; to: number; prio: number; seq: number }[]>();
++  let invalid = 0;
++  rows.forEach((r, seq) => {
++    const f = dayOf(r.values[tl.from] ?? null);
++    const tv = r.values[tl.to] ?? null;
++    const t = dayOf(tv);
++    const from = f === null ? -Infinity : f;
++    const to = t === null || String(tv).trim().slice(0, 10) >= END_OF_TIME ? Infinity : t;
++    if (Number.isNaN(from) || Number.isNaN(to) || from > to) {
++      invalid++;
++      return;
++    }
++    const p = tl.priority ? toNum(r.values[tl.priority] ?? null) : 0;
++    const k = tl.groupBy.map((g) => keyOf(r.values[g] ?? null)).join('\u0001');
++    const g = groups.get(k);
++    const item = { row: r, from, to, prio: p ?? -Infinity, seq };
++    if (g) g.push(item);
++    else groups.set(k, [item]);
++  });
++
++  const segments: Segment[] = [];
++  const used = new Map<string, number>();
++  let gaps = 0;
++  let overlaps = 0;
++  for (const members of groups.values()) {
++    const cuts = [...new Set(members.flatMap((m) => [m.from, m.to + 1]))].filter((x) => x !== Infinity).sort((a, b) => a - b);
++    type Seg = { start: number; end: number; win: (typeof members)[number]; beaten: string[] };
++    const segs: Seg[] = [];
++    for (let i = 0; i < cuts.length; i++) {
++      const start = cuts[i]!;
++      const end = i + 1 < cuts.length ? cuts[i + 1]! - 1 : Infinity;
++      const cover = members.filter((m) => m.from <= start && start <= m.to);
++      if (!cover.length) continue;
++      let win = cover[0]!;
++      for (const m of cover) if (m.prio > win.prio || (m.prio === win.prio && (m.from > win.from || (m.from === win.from && m.seq < win.seq)))) win = m;
++      if (cover.length > 1) overlaps++;
++      segs.push({ start, end, win, beaten: cover.filter((m) => m !== win).map((m) => m.row.id) });
++    }
++    // segmenti consecutivi uguali → uno solo
++    const same = (a: Seg, b: Seg) =>
++      a.end !== Infinity && a.end + 1 === b.start && (tl.merge.length ? tl.merge.every((c) => keyOf(a.win.row.values[c] ?? null) === keyOf(b.win.row.values[c] ?? null)) : a.win === b.win);
++    const merged: Seg[] = [];
++    for (const s of segs) {
++      const last = merged[merged.length - 1];
++      if (last && same(last, s)) {
++        last.end = s.end;
++        last.beaten = [...new Set([...last.beaten, ...s.beaten])];
++      } else merged.push({ ...s, beaten: [...s.beaten] });
++    }
++    for (let i = 1; i < merged.length; i++) if (merged[i - 1]!.end !== Infinity && merged[i - 1]!.end + 1 < merged[i]!.start) gaps++;
++    for (const s of merged) {
++      const n = (used.get(s.win.row.id) ?? 0) + 1;
++      used.set(s.win.row.id, n);
++      const values = { ...s.win.row.values };
++      values[tl.from] = s.start === -Infinity ? (s.win.row.values[tl.from] ?? null) : dateOf(s.start);
++      values[tl.to] = s.end === Infinity ? (s.win.row.values[tl.to] ?? null) : dateOf(s.end);
++      segments.push({ id: n === 1 ? s.win.row.id : `${s.win.row.id}~${n}`, values, row: s.win.row, beaten: s.beaten });
++    }
++  }
++  return { segments, groups: groups.size, gaps, overlaps, invalid };
++}
+diff --git a/packages/rule-engine/src/types.ts b/packages/rule-engine/src/types.ts
+index 230756f..3c0a372 100644
+--- a/packages/rule-engine/src/types.ts
++++ b/packages/rule-engine/src/types.ts
+@@ -1,6 +1,6 @@
+ import type { Diagnostic, Value } from '@mapping-lab/spec-model';
+ 
+-export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
++export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
+ export type StepStatus = 'ok' | 'warning' | 'error';
+ export type RunStatus = 'ACCEPTED' | 'REJECTED' | 'INVALID' | 'ERROR';
+ 
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 798a33d..260070a 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -6,6 +6,7 @@ import type {
+   OutputDef,
+   ParseOptions,
+   Diagnostic,
++  TimelineBlock,
+   DistinctSource,
+   ExpandBlock,
+   FieldDef,
+@@ -105,7 +106,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     return { spec: null, diagnostics: sink.items };
+   }
+ 
+-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'reduce', 'add_rows', 'reconcile', 'policy']);
++  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'reconcile', 'policy']);
+   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
+ 
+   const key = str(root.key) ?? '';
+@@ -119,6 +120,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     mapping: readMapping(root.mapping, sink),
+     expand: readExpand(root.expand, sink),
+     reduce: readReduce(root.reduce, sink),
++    timeline: readTimeline(root.timeline),
+     addRows: readAddRows(root.add_rows, sink),
+     reconcile: readReconcile(root.reconcile, sink),
+     policy: readPolicy(root.policy, sink),
+@@ -332,6 +334,23 @@ function readReduce(raw: unknown, sink: DiagnosticSink): ReduceBlock[] {
+   });
+ }
+ 
++function readTimeline(raw: unknown): TimelineBlock[] {
++  return asList(raw).flatMap((item) => {
++    if (!isObj(item)) return [];
++    const priority = str(item.priority);
++    return [
++      {
++        target: str(item.target) ?? '',
++        groupBy: strList(item.group_by),
++        from: str(item.from) ?? '',
++        to: str(item.to) ?? '',
++        ...(priority ? { priority } : {}),
++        merge: strList(item.merge),
++      } satisfies TimelineBlock,
++    ];
++  });
++}
++
+ function readAddRows(raw: unknown, sink: DiagnosticSink): AddRowsBlock[] {
+   return asList(raw).flatMap((item, i) => {
+     if (!isObj(item)) return [];
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index 6b7314a..98607ca 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -121,6 +121,24 @@ export interface ReduceBlock {
+   aggregate: FieldDef[];
+ }
+ 
++/**
++ * Linea temporale di validità: in ogni gruppo le righe sono intervalli [from, to] (date AAAA-MM-GG, estremi inclusi);
++ * il risultato sono segmenti contigui senza sovrapposizioni, dove in ogni giorno vale la riga con priorità più alta
++ * (a parità quella iniziata più di recente, poi la prima letta). I giorni che nessuna riga copre restano buchi.
++ */
++export interface TimelineBlock {
++  target: string;
++  groupBy: string[];
++  /** Campo con la data di inizio (AAAA-MM-GG; vuoto = da sempre). */
++  from: string;
++  /** Campo con la data di fine, inclusa (vuoto o 9999-12-31 = per sempre). */
++  to: string;
++  /** Campo numerico di priorità: più alto vince. Facoltativo (tutte uguali). */
++  priority?: string;
++  /** Segmenti consecutivi con questi campi uguali diventano uno solo; vuoto = solo se vince la stessa riga. */
++  merge: string[];
++}
++
+ export interface AddRowsBlock {
+   target: string;
+   source: string;
+@@ -148,6 +166,7 @@ export interface Spec {
+   mapping: MappingBlock[];
+   expand: ExpandBlock[];
+   reduce: ReduceBlock[];
++  timeline: TimelineBlock[];
+   addRows: AddRowsBlock[];
+   reconcile: ReconcileBlock[];
+   policy: Policy;
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index c0a06f6..b1f6ce1 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -268,6 +268,25 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+     if (e.into) fields.add(e.into);
+   });
+ 
++  spec.timeline.forEach((tl, i) => {
++    const p: PathSeg[] = ['timeline', i];
++    checkTarget(tl.target, p);
++    const fields = fieldsFor(tl.target);
++    if (!tl.groupBy.length) sink.error([...p, 'group_by'], 'indica i campi del gruppo (es. rapporto e condizione)');
++    const need = (c: string | undefined, key: string) => {
++      if (!c) sink.error([...p, key], `manca "${key}": il campo con la data`);
++      else if (!fields.has(c)) sink.error([...p, key], `campo "${c}" non presente nel target`);
++    };
++    need(tl.from, 'from');
++    need(tl.to, 'to');
++    if (tl.priority && !fields.has(tl.priority)) sink.error([...p, 'priority'], `campo "${tl.priority}" non presente nel target`);
++    for (const [k, list] of [['group_by', tl.groupBy], ['merge', tl.merge]] as const)
++      list.forEach((c) => {
++        if (!fields.has(c)) sink.error([...p, k], `campo "${c}" non presente nel target`);
++      });
++    if (tl.groupBy.includes(tl.from) || tl.groupBy.includes(tl.to)) sink.error([...p, 'group_by'], 'le date non possono far parte del gruppo');
++  });
++
+   spec.reduce.forEach((r, i) => {
+     const p: PathSeg[] = ['reduce', i];
+     checkTarget(r.target, p);
+-- 
+2.43.0
+

@@ -18,6 +18,7 @@ import {
   type Value,
 } from '@mapping-lab/spec-model';
 import { detectSeparator, parseCsv, parseJsonTable, toCsv, type Table } from './csv';
+import { timeline } from './timeline';
 import { aggregateValues, evaluate, EvalError, isRowsArg, type CallExpr, type EvalContext } from './evaluate';
 import type {
   CheckResult,
@@ -439,6 +440,37 @@ class Run {
           st.notes.push(`${plural(st.rowsIn, 'riga', 'righe')} → ${plural(out.length, 'riga', 'righe')}`);
           if (removed.length) st.notes.push(`righe eliminate perché ${e.columns.join(' e ')} sono tutte null: ${removed.length}`);
           st.snapshot = this.snapshot(`expand:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
+        },
+        t.name,
+      );
+    }
+
+    for (const tl of spec.timeline.filter((x) => x.target === t.name)) {
+      this.step(
+        'timeline',
+        `Linea temporale ${t.name} per [${tl.groupBy.join(', ')}], da ${tl.from} a ${tl.to}${tl.priority ? `, priorità ${tl.priority}` : ''}`,
+        (st) => {
+          st.rowsIn = rows.length;
+          const res = timeline(rows, tl);
+          for (const seg of res.segments) {
+            const src = traces.get(seg.row.id) ?? { id: seg.row.id, origin: [], fields: {}, history: [] };
+            const tr = seg.id === seg.row.id ? src : cloneTrace(src);
+            tr.id = seg.id;
+            tr.fields[tl.from] = { expr: `timeline(${tl.from})`, value: seg.values[tl.from] ?? null, inputs: [{ ref: tl.from, value: seg.row.values[tl.from] ?? null }] };
+            tr.fields[tl.to] = { expr: `timeline(${tl.to})`, value: seg.values[tl.to] ?? null, inputs: [{ ref: tl.to, value: seg.row.values[tl.to] ?? null }] };
+            tr.history.push({
+              phase: 'timeline',
+              text: `segmento ${fmt(seg.values[tl.from] ?? null)} → ${fmt(seg.values[tl.to] ?? null)} da ${seg.row.id}${seg.beaten.length ? `; prevale su ${seg.beaten.join(', ')}` : ''}`,
+            });
+            traces.set(seg.id, tr);
+          }
+          rows = res.segments.map((x) => ({ id: x.id, values: x.values }));
+          st.rowsOut = rows.length;
+          st.notes.push(`${plural(st.rowsIn, 'riga', 'righe')} in ${plural(res.groups, 'gruppo', 'gruppi')} → ${plural(rows.length, 'segmento', 'segmenti')} senza sovrapposizioni`);
+          if (res.overlaps) st.notes.push(`${plural(res.overlaps, 'segmento', 'segmenti')} con più righe valide nello stesso periodo: vince la priorità più alta, poi l'inizio più recente`);
+          if (res.gaps) this.mark(st, 'warning', `${plural(res.gaps, 'buco', 'buchi')} nella linea temporale: periodi tra due segmenti che nessuna riga copre`);
+          if (res.invalid) this.mark(st, 'warning', `${plural(res.invalid, 'riga ignorata', 'righe ignorate')}: date non nel formato AAAA-MM-GG o inizio dopo la fine`);
+          st.snapshot = this.snapshot(`timeline:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
         },
         t.name,
       );

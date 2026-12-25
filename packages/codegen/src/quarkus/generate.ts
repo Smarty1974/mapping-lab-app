@@ -311,6 +311,12 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
       else c.line(`rows = Ops.split(rows, ${jstr(b.columns[0]!)}, ${jstr(b.separator)}, ${jstr(b.into)}, ${list(b.drop)}, ${b.skipNull});`);
     }
 
+    for (const tl of plan.timeline) {
+      const b = tl.block;
+      c.line().line(`// ── linea temporale per [${b.groupBy.join(', ')}]: segmenti contigui da ${b.from} a ${b.to}${b.priority ? `, vince ${b.priority} più alto` : ''}`);
+      c.line(`rows = Ops.timeline(rows, ${list(b.groupBy)}, ${jstr(b.from)}, ${jstr(b.to)}, ${b.priority ? jstr(b.priority) : 'null'}, ${list(b.merge)});`);
+    }
+
     for (const r of plan.reduce) {
       const b = r.block;
       const km = /^(min|max)\(\s*([\w$]+)\s*\)$/i.exec(b.keep.trim());

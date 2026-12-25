@@ -6,6 +6,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   mapping: 'mapping',
   validate: 'validazione',
   expand: 'expand',
+  timeline: 'timeline',
   reduce: 'reduce',
   add_rows: 'add_rows',
   reconcile: 'quadratura',
