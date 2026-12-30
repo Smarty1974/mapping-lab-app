@@ -23,6 +23,7 @@ export {
   type EncodedDataset,
   type FieldInspection,
 } from './codec';
+export { hostToText, textCopybook, type TextExport, type TextExportOptions } from './text';
 export { randomRows, randomValue, rng } from './generate';
 export { CODE_PAGES, CODE_PAGE_LABELS } from './codepages';
 export { readXlsx, XlsxError, type Sheet, type CellValue } from './xlsx';

@@ -1,3 +1,5 @@
+import { HostDownloads } from '../host-downloads/HostDownloads';
+export { downloadBytes } from '../host-downloads/HostDownloads';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { decodeDataset, describeField, encodeDataset, fromBase64, randomRows, toBase64, type HostOptions, type Layout, type Value } from '@mapping-lab/cobol';
 import { RecordInspector } from './RecordInspector';
@@ -19,11 +21,6 @@ type Draft = Record<string, string>[];
 
 const toDraft = (rows: Record<string, Value>[]): Draft => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === null ? '' : String(v)])));
 
-export function downloadBytes(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }));
-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
-  URL.revokeObjectURL(url);
-}
 
 /**
  * Dati di prova per un sorgente host: si modificano le righe in chiaro e il laboratorio le codifica
@@ -93,9 +90,7 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
             Genera casuali
           </button>
         </label>
-        <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${sourceName}.${options.record === 'lines' ? 'txt' : 'dat'}`)}>
-          Scarica {options.record === 'lines' ? '.txt' : '.dat'}
-        </button>
+        <HostDownloads bytes={bytes} layout={layout} options={options} name={sourceName} />
       </div>
       {(decoded.warnings.length > 0 || decoded.errors.length > 0) && (
         <div className={styles.notes}>

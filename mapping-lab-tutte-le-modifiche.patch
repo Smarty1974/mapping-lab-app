@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/16] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/17] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/16] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/17] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/16] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/17] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/16] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/17] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/16] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/17] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/16] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/17] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/16] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/17] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/16] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/17] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/16] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/17] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/16] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/17] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/16] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/17] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/16] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/17] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7775,7 +7775,7 @@ index d4da319..c0a06f6 100644
 From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 10:22:16 +0100
-Subject: [PATCH 13/16] feat(web): sezioni ridimensionabili, riducibili e a
+Subject: [PATCH 13/17] feat(web): sezioni ridimensionabili, riducibili e a
  tutto schermo; barre laterali nascondibili
 
 ---
@@ -8746,7 +8746,7 @@ index 0000000..ba88a6d
 From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:11:13 +0100
-Subject: [PATCH 14/16] feat(codegen): generazione Spark SQL per Spark 3.5.3
+Subject: [PATCH 14/17] feat(codegen): generazione Spark SQL per Spark 3.5.3
  ottimizzata per le prestazioni
 
 ---
@@ -10160,7 +10160,7 @@ index 0000000..efea811
 From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 17:47:34 +0100
-Subject: [PATCH 15/16] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+Subject: [PATCH 15/17] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
  =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
  =?UTF-8?q?=20Spark=20SQL?=
 MIME-Version: 1.0
@@ -10961,7 +10961,7 @@ index c0a06f6..b1f6ce1 100644
 From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 18:56:02 +0100
-Subject: [PATCH 16/16] feat(web): vista Spark SQL della regola accanto allo
+Subject: [PATCH 16/17] feat(web): vista Spark SQL della regola accanto allo
  YAML
 
 ---
@@ -11588,6 +11588,558 @@ index fb0003a..8e046a0 100644
  // ───────────────────────────── script SQL ─────────────────────────────
  
  /** Colonne note degli input: dal copybook o dall'intestazione dei dati di prova. */
+-- 
+2.43.0
+
+
+From e8dc6fa537f5169473b4becd96ea08c7c3a8a153 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 17:44:16 +0100
+Subject: [PATCH 17/17] feat: scarico dei file host anche in testo (UTF-8 /
+ Windows-1252) con copybook del testo; il .dat EBCDIC resta byte per byte
+
+---
+ README.md                                     |  10 +
+ .../components/host-data/HostDataEditor.tsx   |  11 +-
+ .../host-downloads/HostDownloads.module.css   |  82 ++++++++
+ .../host-downloads/HostDownloads.tsx          |  91 +++++++++
+ .../pages/lab/components/results/Results.tsx  |   6 +-
+ packages/cobol/src/index.ts                   |   1 +
+ packages/cobol/src/text.test.ts               |  64 +++++++
+ packages/cobol/src/text.ts                    | 176 ++++++++++++++++++
+ 8 files changed, 429 insertions(+), 12 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/host-downloads/HostDownloads.module.css
+ create mode 100644 apps/web/src/pages/lab/components/host-downloads/HostDownloads.tsx
+ create mode 100644 packages/cobol/src/text.test.ts
+ create mode 100644 packages/cobol/src/text.ts
+
+diff --git a/README.md b/README.md
+index b10b0eb..3a6241a 100644
+--- a/README.md
++++ b/README.md
+@@ -588,6 +588,16 @@ e conta per la policy.
+   tracciato; «Genera casuali» crea N righe valide; si carica e si scarica il `.dat`; la vista
+   «Byte per record» mostra offset, esadecimale e valore di ogni campo. Lo stesso ispettore c'è
+   per il dataset host prodotto (scheda «Uscita host»).
++- **Scaricare i file host in testo**: accanto a «Scarica .dat EBCDIC» (i byte esatti, COMP e COMP-3
++  compresi: è il file per il mainframe, da trasferire in **binario**) il menu «Testo ▾» dà la versione da
++  aprire su PC: un record per riga, alfanumerici convertiti dalla code page, numerici (DISPLAY, COMP,
++  COMP-3) in cifre con la virgola implicita del tracciato e, se hanno segno, segno separato in testa;
++  COMP-1/COMP-2 in notazione esponenziale; campi in REDEFINES non ripetuti. In UTF-8 (a capo LF) o
++  Windows-1252 (CR LF, un byte per carattere). «Copybook del testo» scarica il tracciato della versione
++  testo (tutti i campi DISPLAY, `SIGN LEADING SEPARATE`): con `encoding: utf-8` (o `cp1252`) e
++  `record: lines` il file testo si rilegge nel laboratorio o in un programma COBOL su PC con gli stessi
++  valori del dataset host. Il dataset EBCDIC non viene mai convertito. Vale per l'uscita e per i dati di
++  prova host.
+ 
+ Attenzione a `separator: |` senza apici: per YAML è l’inizio di un blocco di testo, non il carattere pipe.
+ Il validatore lo riconosce, lo interpreta come `|` e suggerisce di scrivere `separator: "|"`.
+diff --git a/apps/web/src/pages/lab/components/host-data/HostDataEditor.tsx b/apps/web/src/pages/lab/components/host-data/HostDataEditor.tsx
+index f3a59e3..5a910f6 100644
+--- a/apps/web/src/pages/lab/components/host-data/HostDataEditor.tsx
++++ b/apps/web/src/pages/lab/components/host-data/HostDataEditor.tsx
+@@ -1,3 +1,5 @@
++import { HostDownloads } from '../host-downloads/HostDownloads';
++export { downloadBytes } from '../host-downloads/HostDownloads';
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ import { decodeDataset, describeField, encodeDataset, fromBase64, randomRows, toBase64, type HostOptions, type Layout, type Value } from '@mapping-lab/cobol';
+ import { RecordInspector } from './RecordInspector';
+@@ -19,11 +21,6 @@ type Draft = Record<string, string>[];
+ 
+ const toDraft = (rows: Record<string, Value>[]): Draft => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === null ? '' : String(v)])));
+ 
+-export function downloadBytes(bytes: Uint8Array, name: string) {
+-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }));
+-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+-  URL.revokeObjectURL(url);
+-}
+ 
+ /**
+  * Dati di prova per un sorgente host: si modificano le righe in chiaro e il laboratorio le codifica
+@@ -93,9 +90,7 @@ export function HostDataEditor({ base64, layout, options, sourceName, onChange }
+             Genera casuali
+           </button>
+         </label>
+-        <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${sourceName}.${options.record === 'lines' ? 'txt' : 'dat'}`)}>
+-          Scarica {options.record === 'lines' ? '.txt' : '.dat'}
+-        </button>
++        <HostDownloads bytes={bytes} layout={layout} options={options} name={sourceName} />
+       </div>
+       {(decoded.warnings.length > 0 || decoded.errors.length > 0) && (
+         <div className={styles.notes}>
+diff --git a/apps/web/src/pages/lab/components/host-downloads/HostDownloads.module.css b/apps/web/src/pages/lab/components/host-downloads/HostDownloads.module.css
+new file mode 100644
+index 0000000..a9b5644
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/host-downloads/HostDownloads.module.css
+@@ -0,0 +1,82 @@
++.wrap {
++  position: relative;
++  display: flex;
++  align-items: center;
++  gap: 6px;
++  flex: 0 0 auto;
++}
++
++.btn {
++  height: 30px;
++  padding: 0 12px;
++  font: inherit;
++  font-size: 0.8125rem;
++  border: 1px solid var(--slate-300);
++  border-radius: 8px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  cursor: pointer;
++  white-space: nowrap;
++}
++
++.btn:hover:not(:disabled) {
++  background: var(--slate-50);
++}
++
++.btn:disabled {
++  opacity: 0.5;
++  cursor: default;
++}
++
++.menu {
++  position: absolute;
++  top: calc(100% + 4px);
++  right: 0;
++  z-index: 20;
++  width: 320px;
++  padding: 6px;
++  border: 1px solid var(--slate-300);
++  border-radius: 10px;
++  background: var(--color-elevated);
++  box-shadow: 0 8px 24px rgb(15 23 42 / 0.15);
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++}
++
++.menu button {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  gap: 2px;
++  padding: 8px 10px;
++  border: 0;
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-text);
++  font: inherit;
++  font-size: 0.8125rem;
++  text-align: left;
++  cursor: pointer;
++}
++
++.menu button:hover {
++  background: var(--slate-50);
++}
++
++.menu span {
++  color: var(--color-text-muted, var(--slate-500));
++  font-size: 0.75rem;
++}
++
++.hint {
++  margin: 4px 10px 2px;
++  font-size: 0.75rem;
++  color: var(--color-text-muted, var(--slate-500));
++}
++
++.notes {
++  font-size: 0.75rem;
++  color: var(--amber-700, #b45309);
++  cursor: help;
++}
+diff --git a/apps/web/src/pages/lab/components/host-downloads/HostDownloads.tsx b/apps/web/src/pages/lab/components/host-downloads/HostDownloads.tsx
+new file mode 100644
+index 0000000..1aae69e
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/host-downloads/HostDownloads.tsx
+@@ -0,0 +1,91 @@
++import { useEffect, useRef, useState } from 'react';
++import { hostToText, isEbcdic, textCopybook, type HostOptions, type Layout } from '@mapping-lab/cobol';
++import styles from './HostDownloads.module.css';
++
++export interface HostDownloadsProps {
++  /** Byte del dataset così come li legge o li scrive il COBOL. */
++  bytes: Uint8Array;
++  layout: Layout | null;
++  options: HostOptions;
++  /** Nome del file senza estensione (target o sorgente). */
++  name: string;
++  /** Nome del copybook, per l'intestazione del copybook testo. */
++  copybook?: string;
++}
++
++/** Scarica i byte così come sono (nessuna conversione: un dataset EBCDIC resta EBCDIC). */
++export function downloadBytes(bytes: Uint8Array, name: string, type = 'application/octet-stream') {
++  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
++  Object.assign(document.createElement('a'), { href: url, download: name }).click();
++  URL.revokeObjectURL(url);
++}
++
++type TextKind = 'utf-8' | 'cp1252';
++
++/** Il dataset host com'è (byte esatti) e la sua versione testo da aprire su PC, con il copybook del testo. */
++export function HostDownloads({ bytes, layout, options, name, copybook }: HostDownloadsProps) {
++  const [open, setOpen] = useState(false);
++  const [notes, setNotes] = useState<string[]>([]);
++  const ref = useRef<HTMLDivElement>(null);
++  useEffect(() => {
++    if (!open) return;
++    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
++    document.addEventListener('pointerdown', close);
++    return () => document.removeEventListener('pointerdown', close);
++  }, [open]);
++
++  const ebcdic = isEbcdic(options.encoding ?? 'cp037');
++  const lines = options.record === 'lines';
++  // Il file per il COBOL: in EBCDIC è sempre binario (.dat), anche a righe (a capo NL 0x15); in ASCII a righe è testo.
++  const ext = !ebcdic && lines ? 'txt' : 'dat';
++  const rawLabel = ebcdic ? `.dat EBCDIC (${options.encoding ?? 'cp037'})` : `.${ext} ${options.encoding ?? ''}`.trim();
++  const rawTitle = ebcdic
++    ? 'Byte esatti del dataset EBCDIC, con COMP e COMP-3 come li scrive il COBOL. Per il mainframe va trasferito in BINARIO (FTP binary, IND$FILE senza ASCII/CRLF): un trasferimento in modalità testo lo rovina.'
++    : 'Byte esatti del file, come li legge il programma COBOL.';
++
++  const downloadText = (kind: TextKind) => {
++    if (!layout) return;
++    const t = hostToText(bytes, layout, options, kind === 'utf-8' ? { charset: 'utf-8', newline: 'lf' } : { charset: 'cp1252', newline: 'crlf' }, copybook);
++    downloadBytes(t.bytes, `${name}.testo.txt`, `text/plain;charset=${kind === 'utf-8' ? 'utf-8' : 'windows-1252'}`);
++    setNotes(t.warnings);
++    setOpen(false);
++  };
++  const downloadCopybook = () => {
++    if (!layout) return;
++    downloadBytes(new TextEncoder().encode(textCopybook(layout, options, copybook)), `${name}.testo.cpy`, 'text/plain;charset=utf-8');
++    setOpen(false);
++  };
++
++  return (
++    <div className={styles.wrap} ref={ref}>
++      <button type="button" className={styles.btn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${name}.${ext}`)} title={rawTitle}>
++        Scarica {rawLabel}
++      </button>
++      <button type="button" className={styles.btn} disabled={!bytes.length || !layout} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Versione testo da aprire su PC: un record per riga, tutti i campi in chiaro">
++        Testo ▾
++      </button>
++      {open && (
++        <div className={styles.menu} role="menu">
++          <button type="button" role="menuitem" onClick={() => downloadText('utf-8')}>
++            <strong>Testo UTF-8</strong>
++            <span>un record per riga (LF), COMP e COMP-3 in cifre, segno separato in testa</span>
++          </button>
++          <button type="button" role="menuitem" onClick={() => downloadText('cp1252')}>
++            <strong>Testo Windows (CP1252, CR LF)</strong>
++            <span>come sopra, un byte per carattere: posizioni = byte</span>
++          </button>
++          <button type="button" role="menuitem" onClick={downloadCopybook}>
++            <strong>Copybook del testo (.cpy)</strong>
++            <span>tutti i campi DISPLAY: rilegge il file testo (record: lines)</span>
++          </button>
++          {ebcdic && <p className={styles.hint}>Il file per il mainframe resta il .dat EBCDIC: il testo serve solo da consultare su PC.</p>}
++        </div>
++      )}
++      {notes.length > 0 && (
++        <span className={styles.notes} title={notes.join('\n')}>
++          ⚠ {notes.length} avvisi nel testo
++        </span>
++      )}
++    </div>
++  );
++}
+diff --git a/apps/web/src/pages/lab/components/results/Results.tsx b/apps/web/src/pages/lab/components/results/Results.tsx
+index 15141b9..277e955 100644
+--- a/apps/web/src/pages/lab/components/results/Results.tsx
++++ b/apps/web/src/pages/lab/components/results/Results.tsx
+@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
+ import { toCsv, type RunResult, type StepEvidence, type TargetResult } from '@mapping-lab/rule-engine';
+ import { fromBase64, parseCopybook, type HostOptions } from '@mapping-lab/cobol';
+ import { DataTable, formatValue } from '../data-table/DataTable';
+-import { downloadBytes } from '../host-data/HostDataEditor';
++import { HostDownloads } from '../host-downloads/HostDownloads';
+ import { RecordInspector } from '../host-data/RecordInspector';
+ import { RowEvidence } from '../row-evidence/RowEvidence';
+ import { PHASE_LABEL } from './phases';
+@@ -394,9 +394,7 @@ function OutputView({ target }: { target: TargetResult }) {
+             : `${o.format.toUpperCase()} · ${o.records} righe`}
+         </p>
+         {o.format === 'host' ? (
+-          <button type="button" className={styles.smallBtn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${target.name}.${o.record === 'lines' ? 'txt' : 'dat'}`)}>
+-            Scarica {o.record === 'lines' ? '.txt' : '.dat'}
+-          </button>
++          <HostDownloads bytes={bytes} layout={layout} options={options} name={target.name} copybook={o.copybook} />
+         ) : (
+           <button type="button" className={styles.smallBtn} onClick={downloadText}>
+             Scarica {o.format.toUpperCase()}
+diff --git a/packages/cobol/src/index.ts b/packages/cobol/src/index.ts
+index cedaad0..82ddf0b 100644
+--- a/packages/cobol/src/index.ts
++++ b/packages/cobol/src/index.ts
+@@ -23,6 +23,7 @@ export {
+   type EncodedDataset,
+   type FieldInspection,
+ } from './codec';
++export { hostToText, textCopybook, type TextExport, type TextExportOptions } from './text';
+ export { randomRows, randomValue, rng } from './generate';
+ export { CODE_PAGES, CODE_PAGE_LABELS } from './codepages';
+ export { readXlsx, XlsxError, type Sheet, type CellValue } from './xlsx';
+diff --git a/packages/cobol/src/text.test.ts b/packages/cobol/src/text.test.ts
+new file mode 100644
+index 0000000..3041500
+--- /dev/null
++++ b/packages/cobol/src/text.test.ts
+@@ -0,0 +1,64 @@
++import { describe, expect, it } from 'vitest';
++import { decodeDataset, encodeDataset } from './codec';
++import { parseCopybook } from './copybook';
++import { hostToText } from './text';
++
++const CPY = `       01  MOVIMENTO.
++           05  MOV-ID              PIC X(6).
++           05  MOV-IMPORTO         PIC S9(7)V99 COMP-3.
++           05  MOV-QTA             PIC S9(4)    COMP.
++           05  MOV-SALDO           PIC S9(5)V99.
++           05  MOV-NUM             PIC 9(3).
++           05  MOV-TASSO           COMP-2.
++           05  MOV-DESCR           PIC X(8).
++           05  MOV-ALT REDEFINES MOV-DESCR PIC 9(8).
++           05  FILLER              PIC X(2).
++           05  MOV-RATE OCCURS 2 TIMES.
++               10  RATA-IMP        PIC 9(3)V9 COMP-3.
++`;
++const layout = parseCopybook(CPY);
++const rows = [
++  { MOV_ID: 'A1', MOV_IMPORTO: '-1234.5', MOV_QTA: -7, MOV_SALDO: '12.34', MOV_NUM: 5, MOV_TASSO: 0.125, MOV_DESCR: 'CAFFÈ €', RATA_IMP_1: '1.5', RATA_IMP_2: null },
++  { MOV_ID: 'B22', MOV_IMPORTO: 99, MOV_QTA: 300, MOV_SALDO: '-0.01', MOV_NUM: null, MOV_TASSO: -2500, MOV_DESCR: null, RATA_IMP_1: 0, RATA_IMP_2: '999.9' },
++];
++
++describe('versione testo di un dataset host', () => {
++  for (const encoding of ['cp1144', 'cp037', 'latin1']) {
++    it(`da ${encoding}: un record per riga, campi in DISPLAY, e si rilegge col copybook testo`, () => {
++      const opts = { encoding, record: 'fixed' as const, float: 'ibm' as const };
++      const data = encoding === 'cp1144' ? rows : rows.map((r) => ({ ...r, MOV_DESCR: r.MOV_DESCR && 'CAFFÈ' }));
++      const host = encodeDataset(data, layout, opts);
++      expect(host.errors).toEqual([]);
++      const t = hostToText(host.bytes, layout, opts);
++      expect(t.records).toBe(2);
++      const lines = t.text.split('\n').filter(Boolean);
++      expect(lines.length).toBe(2);
++      expect(lines.every((l) => l.length === t.recordLength)).toBe(true);
++      // MOV-ID X(6) · S9(7)V99 → segno + 9 cifre · S9(4) → segno + 4 · S9(5)V99 → segno + 7 · 9(3)
++      expect(lines[0]!.slice(0, 6 + 10 + 5 + 8 + 3)).toBe('A1    -000123450-0007+0001234005');
++      expect(lines[1]!.slice(6, 6 + 10 + 5 + 8 + 3)).toBe('+000009900+0300-0000001000');
++      const back = decodeDataset(t.bytes, parseCopybook(t.copybook), { encoding: 'utf-8', record: 'lines' });
++      const orig = decodeDataset(host.bytes, layout, opts);
++      expect(back.errors).toEqual([]);
++      const strip = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'MOV_ALT' && k !== 'MOV_TASSO'));
++      expect(back.rows.map(strip)).toEqual(orig.rows.map(strip));
++      expect(back.rows.map((r) => Number(r.MOV_TASSO))).toEqual([0.125, -2500]);
++    });
++  }
++  it('il dataset EBCDIC non cambia: i byte restano quelli codificati, con il testo a parte', () => {
++    const opts = { encoding: 'cp1144', record: 'fixed' as const };
++    const host = encodeDataset(rows, layout, opts);
++    const copy = host.bytes.slice();
++    hostToText(host.bytes, layout, opts, { charset: 'cp1252', newline: 'crlf' });
++    expect(Array.from(host.bytes)).toEqual(Array.from(copy));
++    expect(host.bytes[0]).toBe(0xc1); // "A" in EBCDIC
++  });
++  it('Windows-1252 con CR LF, € compreso', () => {
++    const opts = { encoding: 'cp1144', record: 'fixed' as const };
++    const t = hostToText(encodeDataset(rows, layout, opts).bytes, layout, opts, { charset: 'cp1252', newline: 'crlf' });
++    expect(t.bytes.length).toBe(2 * (t.recordLength + 2));
++    expect(t.bytes[t.recordLength]).toBe(0x0d);
++    expect(Array.from(t.bytes).includes(0x80)).toBe(true); // € in Windows-1252
++    expect(t.warnings).toEqual([]);
++  });
++});
+diff --git a/packages/cobol/src/text.ts b/packages/cobol/src/text.ts
+new file mode 100644
+index 0000000..6ef2354
+--- /dev/null
++++ b/packages/cobol/src/text.ts
+@@ -0,0 +1,176 @@
++import { codePage, decodeField, splitRecords, type HostOptions } from './codec';
++import type { Field, Layout } from './copybook';
++import { parseDecimal, rescale } from './decimal';
++import { picDigits } from './pic';
++import { web } from './web';
++
++/**
++ * Versione testo di un dataset host, da aprire su PC.
++ *
++ * Il dataset originale (EBCDIC, COMP, COMP-3, COMP-1/2) resta quello da dare al mainframe: va trasferito in
++ * binario, byte per byte. La versione testo è un'altra cosa: un record per riga, tutti i campi in DISPLAY
++ * (come fa una conversione EBCDIC→ASCII su un tracciato senza campi binari) e il suo copybook, con cui il
++ * file si rilegge in un programma COBOL su PC o nel laboratorio (encoding utf-8 o cp1252, record: lines).
++ *
++ * Regole per campo:
++ *  - alfanumerici: il testo decodificato dalla code page, stessa lunghezza; i caratteri di controllo
++ *    (low-values, a capo…) diventano spazi;
++ *  - numerici DISPLAY, COMP, COMP-3: cifre in chiaro con gli zeri davanti, virgola implicita (V) come
++ *    nel tracciato e, se il campo ha segno, segno separato in testa ("+"/"-"): SIGN LEADING SEPARATE;
++ *  - COMP-1 / COMP-2: notazione esponenziale a larghezza fissa (PIC X(15) / X(24) nel copybook testo);
++ *  - campi in REDEFINES: non scritti (occupano gli stessi byte dei campi ridefiniti).
++ */
++export interface TextExportOptions {
++  /** Code page del file testo: utf-8 (default) o cp1252/latin1 (un byte per carattere). */
++  charset?: 'utf-8' | 'cp1252' | 'latin1';
++  /** Fine riga: LF (default) o CR LF. */
++  newline?: 'lf' | 'crlf';
++}
++
++export interface TextExport {
++  /** Byte del file testo. */
++  bytes: Uint8Array;
++  /** Testo (per l'anteprima). */
++  text: string;
++  /** Copybook del file testo. */
++  copybook: string;
++  /** Caratteri per riga. */
++  recordLength: number;
++  records: number;
++  warnings: string[];
++}
++
++interface TextField {
++  field: Field;
++  width: number;
++  /** Riga del copybook testo. */
++  pic: string;
++  render(rec: Uint8Array): { text: string; problem?: string };
++}
++
++const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
++
++function textFields(layout: Layout, opts: HostOptions): TextField[] {
++  const cp = codePage(opts.encoding);
++  return layout.fields
++    .filter((f) => !f.redefines)
++    .map((f): TextField => {
++      if (f.usage === 'float4' || f.usage === 'float8') {
++        const decimals = f.usage === 'float4' ? 7 : 16;
++        const width = decimals + 8; // segno, cifra, punto, decimali, E, segno, 3 cifre
++        return {
++          field: f,
++          width,
++          pic: `PIC X(${width})`,
++          render(rec) {
++            const d = decodeField(rec, f, opts);
++            if (d.error || typeof d.value !== 'number') return { text: ' '.repeat(width), problem: d.error };
++            const [m, e] = d.value.toExponential(decimals).split('e') as [string, string];
++            const exp = `${e.startsWith('-') ? '-' : '+'}${e.replace(/^[+-]/, '').padStart(3, '0')}`;
++            return { text: `${m.startsWith('-') ? '' : '+'}${m}E${exp}`.padStart(width) };
++          },
++        };
++      }
++      const numeric = f.pic?.kind === 'numeric';
++      if (!numeric) {
++        // Alfanumerico (o editato): il testo così com'è. Un FILLER binario diventa spazi.
++        const width = f.usage === 'display' ? f.size : f.pic ? f.pic.length : f.size;
++        return {
++          field: f,
++          width,
++          pic: `PIC X(${width})`,
++          render(rec) {
++            if (f.usage !== 'display') return { text: ' '.repeat(width) };
++            const raw = cp.decode(rec, f.offset, Math.min(f.size, Math.max(0, rec.length - f.offset))).padEnd(width);
++            const text = raw.replace(CONTROL, ' ');
++            return { text, problem: text !== raw && !f.filler ? 'caratteri di controllo sostituiti con spazi' : undefined };
++          },
++        };
++      }
++      const pic = f.pic!;
++      const digits = picDigits(pic);
++      const width = digits + (pic.signed ? 1 : 0);
++      const int = pic.intDigits ? `9(${pic.intDigits})` : '';
++      const dec = pic.scale ? `V9(${pic.scale})` : '';
++      return {
++        field: f,
++        width,
++        pic: `PIC ${pic.signed ? 'S' : ''}${int}${dec}${pic.signed ? ' SIGN LEADING SEPARATE' : ''}`,
++        render(rec) {
++          const d = f.filler ? { value: null } : decodeField(rec, f, opts);
++          if ('error' in d && d.error) return { text: '*'.repeat(width), problem: d.error };
++          if (d.value === null) return { text: ' '.repeat(width) };
++          const n = parseDecimal(d.value);
++          if (!n) return { text: '*'.repeat(width), problem: `valore "${String(d.value)}" non numerico` };
++          const { value } = rescale(n, pic.scale);
++          const neg = value.unscaled < 0n;
++          const abs = (neg ? -value.unscaled : value.unscaled).toString();
++          if (abs.length > digits) return { text: '*'.repeat(width), problem: `${abs.length} cifre in un campo da ${digits}` };
++          if (neg && !pic.signed) return { text: '*'.repeat(width), problem: 'valore negativo in un campo senza segno' };
++          return { text: (pic.signed ? (neg ? '-' : '+') : '') + abs.padStart(digits, '0') };
++        },
++      };
++    });
++}
++
++/** Copybook del file testo: stessi nomi, tutti i campi DISPLAY, un livello 05 per campo (OCCURS espansi). */
++export function textCopybook(layout: Layout, opts: HostOptions = {}, source?: string): string {
++  const fields = textFields(layout, opts);
++  const len = fields.reduce((a, f) => a + f.width, 0);
++  const lines = [
++    `      * Versione testo di ${layout.name}${source ? ` (${source})` : ''}: un record per riga, ${len} caratteri.`,
++    '      * Tutti i campi in DISPLAY; numerici con segno: segno separato in testa.',
++    `       01  ${layout.name}-TXT.`,
++  ];
++  for (const t of fields) {
++    const name = t.field.filler ? 'FILLER' : t.field.column.replace(/_/g, '-');
++    const note = t.field.usage === 'packed' ? 'COMP-3' : t.field.usage === 'binary' ? 'COMP' : t.field.usage === 'float4' ? 'COMP-1' : t.field.usage === 'float8' ? 'COMP-2' : '';
++    if (note) lines.push(`      * ${t.field.name}: ${note} nel dataset host${note.startsWith('COMP-1') || note.startsWith('COMP-2') ? ', qui in notazione esponenziale' : ''}`);
++    // Area B fino a colonna 72: il segno separato va a capo se la riga non ci sta.
++    const [pic, sign] = t.pic.split(' SIGN ') as [string, string | undefined];
++    const head = `           05  ${name.padEnd(28)} ${pic}`;
++    const one = sign ? `${head} SIGN ${sign}.` : `${head}.`;
++    if (one.length <= 72) lines.push(one);
++    else if (head.length <= 72) lines.push(head, `                   SIGN ${sign}.`);
++    else lines.push(`           05  ${name}`, `                   ${pic}${sign ? '' : '.'}`, ...(sign ? [`                   SIGN ${sign}.`] : []));
++  }
++  return lines.join('\n') + '\n';
++}
++
++/** Converte un dataset host nella sua versione testo (vedi sopra). */
++export function hostToText(bytes: Uint8Array, layout: Layout, opts: HostOptions = {}, textOpts: TextExportOptions = {}, source?: string): TextExport {
++  const fields = textFields(layout, opts);
++  const { records, warnings } = splitRecords(bytes, layout, opts);
++  const problems = new Map<string, { count: number; first: number }>();
++  const lines = records.map((rec, r) => {
++    let line = '';
++    for (const t of fields) {
++      const out = t.render(rec);
++      line += out.text;
++      if (out.problem) {
++        const k = `${t.field.column}: ${out.problem}`;
++        const p = problems.get(k);
++        if (p) p.count++;
++        else problems.set(k, { count: 1, first: r + 1 });
++      }
++    }
++    return line;
++  });
++  for (const [k, p] of problems) warnings.push(`${k} (${p.count} record, il primo è il ${p.first})${k.includes('cifre') || k.includes('non') ? ': scritto con asterischi' : ''}`);
++  const nl = textOpts.newline === 'crlf' ? '\r\n' : '\n';
++  const text = lines.map((l) => l + nl).join('');
++  const charset = textOpts.charset ?? 'utf-8';
++  let out: Uint8Array;
++  if (charset === 'utf-8') out = new web.TextEncoder().encode(text);
++  else {
++    const cp = codePage(charset);
++    let lost = 0;
++    out = Uint8Array.from(text, (ch) => {
++      const b = cp.byte(ch);
++      if (b === undefined) lost++;
++      return b ?? 0x3f;
++    });
++    if (lost) warnings.push(`${lost} caratteri non rappresentabili in ${charset} sostituiti con "?" (usa UTF-8)`);
++  }
++  return { bytes: out, text, copybook: textCopybook(layout, opts, source), recordLength: fields.reduce((a, f) => a + f.width, 0), records: records.length, warnings };
++}
 -- 
 2.43.0
 

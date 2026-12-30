@@ -588,6 +588,16 @@ e conta per la policy.
   tracciato; «Genera casuali» crea N righe valide; si carica e si scarica il `.dat`; la vista
   «Byte per record» mostra offset, esadecimale e valore di ogni campo. Lo stesso ispettore c'è
   per il dataset host prodotto (scheda «Uscita host»).
+- **Scaricare i file host in testo**: accanto a «Scarica .dat EBCDIC» (i byte esatti, COMP e COMP-3
+  compresi: è il file per il mainframe, da trasferire in **binario**) il menu «Testo ▾» dà la versione da
+  aprire su PC: un record per riga, alfanumerici convertiti dalla code page, numerici (DISPLAY, COMP,
+  COMP-3) in cifre con la virgola implicita del tracciato e, se hanno segno, segno separato in testa;
+  COMP-1/COMP-2 in notazione esponenziale; campi in REDEFINES non ripetuti. In UTF-8 (a capo LF) o
+  Windows-1252 (CR LF, un byte per carattere). «Copybook del testo» scarica il tracciato della versione
+  testo (tutti i campi DISPLAY, `SIGN LEADING SEPARATE`): con `encoding: utf-8` (o `cp1252`) e
+  `record: lines` il file testo si rilegge nel laboratorio o in un programma COBOL su PC con gli stessi
+  valori del dataset host. Il dataset EBCDIC non viene mai convertito. Vale per l'uscita e per i dati di
+  prova host.
 
 Attenzione a `separator: |` senza apici: per YAML è l’inizio di un blocco di testo, non il carattere pipe.
 Il validatore lo riconosce, lo interpreta come `|` e suggerisce di scrivere `separator: "|"`.

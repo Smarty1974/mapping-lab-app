@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toCsv, type RunResult, type StepEvidence, type TargetResult } from '@mapping-lab/rule-engine';
 import { fromBase64, parseCopybook, type HostOptions } from '@mapping-lab/cobol';
 import { DataTable, formatValue } from '../data-table/DataTable';
-import { downloadBytes } from '../host-data/HostDataEditor';
+import { HostDownloads } from '../host-downloads/HostDownloads';
 import { RecordInspector } from '../host-data/RecordInspector';
 import { RowEvidence } from '../row-evidence/RowEvidence';
 import { PHASE_LABEL } from './phases';
@@ -394,9 +394,7 @@ function OutputView({ target }: { target: TargetResult }) {
             : `${o.format.toUpperCase()} · ${o.records} righe`}
         </p>
         {o.format === 'host' ? (
-          <button type="button" className={styles.smallBtn} disabled={!bytes.length} onClick={() => downloadBytes(bytes, `${target.name}.${o.record === 'lines' ? 'txt' : 'dat'}`)}>
-            Scarica {o.record === 'lines' ? '.txt' : '.dat'}
-          </button>
+          <HostDownloads bytes={bytes} layout={layout} options={options} name={target.name} copybook={o.copybook} />
         ) : (
           <button type="button" className={styles.smallBtn} onClick={downloadText}>
             Scarica {o.format.toUpperCase()}
