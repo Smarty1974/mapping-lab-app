@@ -245,6 +245,13 @@ export const FUNCTIONS: Record<string, FunctionInfo> = {
   to_string: { kind: 'scalar', min: 1, max: 1, signature: 'to_string(x)', doc: 'Converte in stringa.' },
   round: { kind: 'scalar', min: 1, max: 2, signature: 'round(x, decimali?)', doc: 'Arrotonda.' },
   abs: { kind: 'scalar', min: 1, max: 1, signature: 'abs(x)', doc: 'Valore assoluto.' },
+  add_days: {
+    kind: 'scalar',
+    min: 2,
+    max: 2,
+    signature: 'add_days(data, giorni)',
+    doc: 'Data AAAA-MM-GG spostata di n giorni (anche negativi). 9999-12-31 (per sempre) resta tale; data non valida = null.',
+  },
   len: { kind: 'scalar', min: 1, max: 1, signature: 'len(s)', doc: 'Lunghezza della stringa.' },
   pic: { kind: 'scalar', min: 2, max: 2, signature: 'pic(x, "S9(5)V99")', doc: 'Adatta x alla PIC come una MOVE COBOL: decimali troncati; cifre intere in eccesso = errore.' },
   round_pic: { kind: 'scalar', min: 2, max: 2, signature: 'round_pic(x, "S9(5)V99")', doc: 'Come pic() ma arrotonda i decimali (MOVE … ROUNDED, half-up).' },

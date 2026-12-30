@@ -249,6 +249,23 @@ public final class F {
         return x == null ? null : (double) toStr(x).length();
     }
 
+    /** Data AAAA-MM-GG spostata di n giorni; 9999-12-31 resta tale; data non valida = null. */
+    public static Object addDays(Object x, Object n) {
+        if (x == null) return null;
+        String d = toStr(x).trim();
+        Double k = toNum(n);
+        if (k == null || !d.matches("\\d{4}-\\d{2}-\\d{2}")) return null;
+        if (d.equals("9999-12-31")) return d;
+        try {
+            java.time.LocalDate r = java.time.LocalDate.parse(d.replace("-", ""), java.time.format.DateTimeFormatter.BASIC_ISO_DATE.withResolverStyle(java.time.format.ResolverStyle.STRICT))
+                    .plusDays((long) (double) k);
+            if (r.getYear() < 1 || r.getYear() > 9999) return null;
+            return String.format(java.util.Locale.ROOT, "%04d-%02d-%02d", r.getYear(), r.getMonthValue(), r.getDayOfMonth());
+        } catch (java.time.DateTimeException e) {
+            return null;
+        }
+    }
+
     // ───────────── predicati ─────────────
 
     public static Object notNull(Object x) {
@@ -628,6 +645,19 @@ public final class Ops {
     }
 
     /** Righe distinte per le chiavi: una per chiave (la prima), nel namespace della nuova sorgente. */
+    /** Sorgente di tipo target: le righe valide del target, ognuna nel namespace della sorgente. */
+    public static List<SrcRow> fromTarget(String name, RunResult.Target t, Map<String, Set<String>> columns) {
+        List<SrcRow> out = new ArrayList<>();
+        int i = 0;
+        for (Map<String, Object> row : t.rows) {
+            Map<String, Map<String, Object>> ns = new LinkedHashMap<>();
+            ns.put(name, new LinkedHashMap<>(row));
+            out.add(new SrcRow(ns, List.of(t.name + "#" + (++i))));
+        }
+        columns.put(name, new java.util.HashSet<>(t.columns));
+        return out;
+    }
+
     public static List<SrcRow> distinct(List<SrcRow> rows, List<Function<SrcRow, Object>> keys, String name, List<String> cols) {
         Map<String, SrcRow> seen = new LinkedHashMap<>();
         for (SrcRow r : rows) {

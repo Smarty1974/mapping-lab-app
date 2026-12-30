@@ -82,7 +82,20 @@ export interface DistinctSource {
   fields?: FieldDef[];
 }
 
-export type Source = FileSource | JoinSource | DistinctSource;
+/**
+ * Righe valide di un target, dopo tutta la sua pipeline (mapping, timeline, reduce, order…), lette come sorgente:
+ * le colonne del target diventano src.<nome>.<campo>. Il target viene calcolato prima delle sorgenti dichiarate dopo.
+ */
+export interface TargetSource {
+  kind: 'target';
+  name: string;
+  /** Target da leggere. */
+  target: string;
+  /** Campi calcolati sulle righe del target: src.<nome>.<campo>. */
+  fields?: FieldDef[];
+}
+
+export type Source = FileSource | JoinSource | DistinctSource | TargetSource;
 
 export interface TargetDef {
   name: string;

@@ -25,7 +25,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
   const s = sources.find((x) => x.name === name);
   if (!s || seen.has(name)) return [];
   seen.add(name);
-  if (s.kind === 'file' || s.kind === 'distinct') return [s.name];
+  if (s.kind !== 'join') return [s.name];
   return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
 }
 
@@ -168,6 +168,27 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
         const both = namespacesOf(s.right, spec.sources).filter((n) => L.includes(n));
         if (both.length)
           sink.error(p, `join "${s.name}": ${both.map((n) => `"${n}"`).join(', ')} compare sia a sinistra (${s.left}) sia a destra (${s.right}); una sorgente può entrare una sola volta in una catena di join`);
+      }
+    }
+    if (s.kind === 'target') {
+      if (s.target && !spec.targets.some((t) => t.name === s.target)) sink.error([...p, 'target'], `target "${s.target}" non dichiarato in targets`);
+      else if (s.target) {
+        // il target si calcola quando si arriva a questa sorgente: tutto ciò che legge deve essere già dichiarato
+        const used = [
+          ...spec.mapping.filter((m) => m.target === s.target).map((m) => m.source),
+          ...spec.addRows.filter((a) => a.target === s.target).map((a) => a.source),
+          ...spec.reconcile
+            .filter((r) => r.target === s.target)
+            .flatMap((r) => r.checks.flatMap((c) => [...c.matchAll(/\bsrc\.([A-Za-z_]\w*)/g)].map((x) => x[1]!))),
+        ];
+        for (const u of new Set(used))
+          if (spec.sources.some((x) => x.name === u) && !names.has(u))
+            sink.error(
+              [...p, 'target'],
+              u === s.name
+                ? `"${s.name}" legge il target ${s.target}, che a sua volta legge "${s.name}": ciclo`
+                : `il target ${s.target} legge "${u}", dichiarata dopo "${s.name}": spostala prima (il target si calcola qui)`,
+            );
       }
     }
     if (s.kind === 'distinct') {

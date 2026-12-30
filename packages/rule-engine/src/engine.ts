@@ -9,6 +9,7 @@ import {
   walkExpr,
   type Expr,
   type DistinctSource,
+  type TargetSource,
   type FieldDef,
   type FileSource,
   type JoinSource,
@@ -125,13 +126,26 @@ class Run {
     return r.layout;
   }
 
+  /** Target già calcolati (anche prima del loro turno, perché letti da una sorgente di tipo target). */
+  private readonly done = new Map<string, TargetResult>();
+  /** Righe valide complete di ogni target calcolato, per le sorgenti di tipo target. */
+  private readonly targetRows = new Map<string, { columns: string[]; rows: TRow[] }>();
+
+  private ensureTarget(name: string): void {
+    if (this.done.has(name)) return;
+    const t = this.spec.targets.find((x) => x.name === name);
+    if (t) this.done.set(name, this.runTarget(t));
+  }
+
   execute(): void {
     for (const s of this.spec.sources) {
       if (s.kind === 'file') this.loadSource(s);
       else if (s.kind === 'distinct') this.distinct(s);
+      else if (s.kind === 'target') this.fromTarget(s);
       else this.join(s);
     }
-    for (const t of this.spec.targets) this.result.targets.push(this.runTarget(t));
+    for (const t of this.spec.targets) this.ensureTarget(t.name);
+    for (const t of this.spec.targets) this.result.targets.push(this.done.get(t.name)!);
     const r = this.result;
     if (r.errors.length) r.status = 'ERROR';
     else r.status = r.targets.every((t) => t.policy.passed) ? 'ACCEPTED' : 'REJECTED';
@@ -224,6 +238,27 @@ class Run {
         table.columns,
         table.rows.map((v, i) => ({ id: `${s.name}#${i + 1}`, values: v })),
       );
+    });
+  }
+
+  /** Sorgente di tipo target: le righe valide del target, dopo tutta la sua pipeline. */
+  private fromTarget(s: TargetSource) {
+    this.ensureTarget(s.target);
+    this.step('source', `Lettura del target ${s.target} come sorgente ${s.name}`, (st) => {
+      const data = this.targetRows.get(s.target);
+      if (!data) throw new EvalError(`target "${s.target}" non disponibile`);
+      const columns = [...data.columns];
+      this.columns[s.name] = new Set(columns);
+      const rows: SourceRow[] = data.rows.map((r, i) => ({ ns: { [s.name]: { ...r.values } }, origin: [{ dataset: s.target, row: i + 1 }] }));
+      this.sources.set(s.name, { namespaces: [s.name], rows });
+      if (s.fields?.length) {
+        this.derive(s.name, s.fields, [s.name], rows, st);
+        for (const f of s.fields) if (!columns.includes(f.name)) columns.push(f.name);
+      }
+      st.rowsIn = rows.length;
+      st.rowsOut = rows.length;
+      st.notes.unshift(`${plural(rows.length, 'riga valida', 'righe valide')} del target ${s.target}, colonne: ${columns.join(', ') || '—'}`);
+      st.snapshot = this.snapshot(`source:${s.name}`, s.name, columns, rows.map((r, i) => ({ id: `${s.name}#${i + 1}`, values: { ...r.ns[s.name]! } })));
     });
   }
 
@@ -658,6 +693,7 @@ class Run {
       );
     }
 
+    this.targetRows.set(t.name, { columns: [...columns], rows: rows.map((r) => ({ id: r.id, values: { ...r.values } })) });
     const output = this.encode(t, rows, columns, rejected, traces);
     const policy = this.policy(t, mapped, rejected.length - output.errors.length, reconcile, output.errors.length);
     const tracesOut: Record<string, RowTrace> = {};

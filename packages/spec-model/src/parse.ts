@@ -10,6 +10,7 @@ import type {
   OrderBlock,
   SparkSqlEdit,
   DistinctSource,
+  TargetSource,
   ExpandBlock,
   FieldDef,
   FileSource,
@@ -156,6 +157,14 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       out.push(d);
       return;
     }
+    if (type === 'target') {
+      const target = str(item.target) ?? '';
+      if (!target) sink.error(p, `sorgente "${name}" di tipo target: serve "target", il target da leggere`);
+      const t: TargetSource = { kind: 'target', name, target };
+      if (item.fields !== undefined) t.fields = readFields(item.fields, [...p, 'fields'], sink);
+      out.push(t);
+      return;
+    }
     if (type === 'join') {
       const on = asList(item.on);
       const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
@@ -177,7 +186,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       return;
     }
     if (!type || !INPUT_TYPES.includes(type as InputType)) {
-      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct'].join(', ')})`);
+      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct', 'target'].join(', ')})`);
     }
     const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
     if (type === 'csv') {

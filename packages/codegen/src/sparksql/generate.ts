@@ -1,5 +1,5 @@
 import { columnsOf, type Layout } from '@mapping-lab/cobol';
-import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec } from '@mapping-lab/spec-model';
+import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec, type TargetDef } from '@mapping-lab/spec-model';
 import { hostLayouts, layoutsJava } from '../hostgen';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
 import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
@@ -295,7 +295,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
   );
 
   // ── sorgenti
-  for (const s of spec.sources) {
+  const emitSource = (s: Source) => {
     const cols = new Map<string, Kind>();
     if (s.kind === 'file') {
       for (const c of known.get(s.name) ?? []) cols.set(colOf(s.name, c), 'str');
@@ -325,6 +325,15 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       views.set(s.name, cols);
       const join = `(\n  SELECT l.*, r.*\n  FROM ${srcView(s.left)} l\n  ${how} ${srcView(s.right)} r\n    ON ${on.join('\n   AND ')}\n) j`;
       stmt(`join ${s.name} = ${s.left} ${s.how.toUpperCase()} JOIN ${s.right}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, join, cols)}`);
+    } else if (s.kind === 'target') {
+      // righe valide del target (vista tgt_<target>, già calcolata): colonne <sorgente>__<campo>
+      const tcols = columnPlan(spec, s.target).final;
+      for (const c of tcols) cols.set(colOf(s.name, c), 'str');
+      views.set(s.name, cols);
+      const sel = tcols.map((c) => `${q(c)} AS ${q(colOf(s.name, c))}`);
+      if (needSeq) sel.push(`monotonically_increasing_id() AS __seq__${s.name}`);
+      const from = `(\n  SELECT ${sel.join(', ') || '1 AS __vuoto'}\n  FROM ${q(`tgt_${s.target}`)}\n) t`;
+      stmt(`sorgente ${s.name}: righe valide del target ${s.target}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, from, cols)}`);
     } else {
       const S = views.get(s.source)!;
       const SN = namespacesOf(s.source, spec.sources);
@@ -342,11 +351,14 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       stmt(`distinct ${s.name}: una riga per [${s.by.join(', ')}] di ${s.source}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, distinct, cols)}`);
     }
     if ((consumers.get(s.name) ?? 0) > 1) stmt(`${s.name} è letta da ${consumers.get(s.name)} passi: in cache`, `CACHE LAZY TABLE ${srcView(s.name)} ${MAX_CACHE}`);
-  }
+  };
 
   // ── target
   const targets: TargetPlan[] = [];
-  for (const t of spec.targets) {
+  const emitted = new Set<string>();
+  const emitTarget = (t: TargetDef) => {
+    if (emitted.has(t.name)) return;
+    emitted.add(t.name);
     const plan = columnPlan(spec, t.name);
     const blocks = spec.mapping.filter((m) => m.target === t.name);
     const seq = targetNeedsSeq(t.name);
@@ -550,15 +562,25 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       checks.push({ check: chk, ast, terms });
     }
     stmt(`dati di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${tgtView} AS\nSELECT ${current.map(q).join(', ')} FROM ${prev}`);
-    const readsTgt = [...perDs.keys()].includes(tgtView) || t.output.format === 'host';
-    if (readsTgt) stmt(`${t.name} è letto anche da quadrature o uscita host: in cache`, `CACHE LAZY TABLE ${tgtView} ${MAX_CACHE}`);
+    const readsTgt = [...perDs.keys()].includes(tgtView) || t.output.format === 'host' || spec.sources.some((x) => x.kind === 'target' && x.target === t.name);
+    if (readsTgt) stmt(`${t.name} è letto anche da quadrature, uscita host o sorgenti: in cache`, `CACHE LAZY TABLE ${tgtView} ${MAX_CACHE}`);
     if (perDs.size)
       stmt(
         `quadrature di ${t.name}`,
         `CREATE OR REPLACE TEMPORARY VIEW ${q(`chk_${t.name}`)} AS\nSELECT *\nFROM ${[...perDs.values()].map((d, i) => `(\n  SELECT ${d.cols.join(',\n         ')}\n  FROM ${d.from}\n) a${i}`).join('\nCROSS JOIN ')}`,
       );
     targets.push({ name: t.name, rejected: t.rejected, checks });
+  };
+
+  // sorgenti in ordine; una sorgente di tipo target fa calcolare prima il suo target
+  for (const s of spec.sources) {
+    if (s.kind === 'target') {
+      const t = spec.targets.find((x) => x.name === s.target);
+      if (t) emitTarget(t);
+    }
+    emitSource(s);
   }
+  for (const t of spec.targets) emitTarget(t);
   // ── lettura dal percorso ufficiale e uscite
   let layouts = new Map<string, { layout: Layout; host: HostFormat; copybook: string }>();
   try {

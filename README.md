@@ -456,6 +456,31 @@ deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della n
 In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
 le loro chiavi distinte) si usa `distinct`.
 
+### Sorgente da un target (`type: target`)
+
+Le righe valide di un target, **dopo tutta la sua pipeline** (mapping, expand, timeline, reduce, add_rows, order),
+diventano una sorgente per altri target: le colonne del target si leggono come `src.<sorgente>.<campo>`. Serve per
+esempio a scrivere un flusso host partendo da una linea temporale già costruita, tenendo solo alcuni periodi.
+
+```yaml
+    - name: linea_vecchia
+      type: target
+      target: timeline_condizione_vecchia
+      fields:
+        deco_host: add_days(src.linea_vecchia.data_inizio, -1)   # date AAAA-MM-GG ± giorni
+mapping:
+  - target: flusso_host
+    source: linea_vecchia
+    where: src.linea_vecchia.origine = "STANDARD"                # solo i periodi a standard
+```
+
+Il target viene calcolato quando si arriva alla sorgente: le sorgenti che legge devono essere dichiarate prima (un
+ciclo è un errore). Gli scarti del target non entrano. In Quarkus, Spark e Spark SQL è lo stesso dataset del target
+(la vista `tgt_<target>` in Spark SQL, in cache se letta da più passi).
+
+`add_days(data, giorni)` sposta una data AAAA-MM-GG di n giorni (anche negativi): 9999-12-31 resta «per sempre»,
+una data non valida dà null.
+
 ### Linea temporale di validità (`timeline`)
 
 Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui

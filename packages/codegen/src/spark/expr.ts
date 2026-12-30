@@ -151,6 +151,15 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SparkCtx): SparkCode {
       return { c: `abs(${num(x!)})`, k: 'num' };
     case 'len':
       return { c: `length(${str(x!)}).cast("double")`, k: 'num' };
+    case 'add_days': {
+      // data AAAA-MM-GG ± n giorni come testo; 9999-12-31 resta; formato o data non validi = null (try_cast, mai errori)
+      const d = `trim(${str(x!)})`;
+      const n = num(a[1]!);
+      return {
+        c: `when(${d}.equalTo(lit("9999-12-31")).and(${n}.isNotNull()), lit("9999-12-31")).when(${d}.rlike("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), date_format(date_add(${d}.try_cast("date"), ${n}.cast("int")), "yyyy-MM-dd"))`,
+        k: 'str',
+      };
+    }
     case 'not_null':
       return { c: `${x!.c}.isNotNull()`, k: 'bool' };
     case 'is_null':

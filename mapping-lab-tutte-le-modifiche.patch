@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/23] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/24] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/23] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/24] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/23] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/24] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/23] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/24] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/23] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/24] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/23] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/24] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/23] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/24] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/23] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/24] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/23] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/24] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/23] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/24] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/23] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/24] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/23] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/24] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7775,7 +7775,7 @@ index d4da319..c0a06f6 100644
 From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 10:22:16 +0100
-Subject: [PATCH 13/23] feat(web): sezioni ridimensionabili, riducibili e a
+Subject: [PATCH 13/24] feat(web): sezioni ridimensionabili, riducibili e a
  tutto schermo; barre laterali nascondibili
 
 ---
@@ -8746,7 +8746,7 @@ index 0000000..ba88a6d
 From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:11:13 +0100
-Subject: [PATCH 14/23] feat(codegen): generazione Spark SQL per Spark 3.5.3
+Subject: [PATCH 14/24] feat(codegen): generazione Spark SQL per Spark 3.5.3
  ottimizzata per le prestazioni
 
 ---
@@ -10160,7 +10160,7 @@ index 0000000..efea811
 From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 17:47:34 +0100
-Subject: [PATCH 15/23] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+Subject: [PATCH 15/24] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
  =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
  =?UTF-8?q?=20Spark=20SQL?=
 MIME-Version: 1.0
@@ -10961,7 +10961,7 @@ index c0a06f6..b1f6ce1 100644
 From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 18:56:02 +0100
-Subject: [PATCH 16/23] feat(web): vista Spark SQL della regola accanto allo
+Subject: [PATCH 16/24] feat(web): vista Spark SQL della regola accanto allo
  YAML
 
 ---
@@ -11595,7 +11595,7 @@ index fb0003a..8e046a0 100644
 From e8dc6fa537f5169473b4becd96ea08c7c3a8a153 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 17:44:16 +0100
-Subject: [PATCH 17/23] feat: scarico dei file host anche in testo (UTF-8 /
+Subject: [PATCH 17/24] feat: scarico dei file host anche in testo (UTF-8 /
  Windows-1252) con copybook del testo; il .dat EBCDIC resta byte per byte
 
 ---
@@ -12147,7 +12147,7 @@ index 0000000..6ef2354
 From 32d6fe0bdd75f26368bb3d440b4aa521ca8e47be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:29:11 +0100
-Subject: [PATCH 18/23] feat: blocco order (ordinamento finale e progressivo
+Subject: [PATCH 18/24] feat: blocco order (ordinamento finale e progressivo
  per riga o per gruppo) in laboratorio, Quarkus, Spark e Spark SQL; avviso se
  il copybook di uscita non corrisponde al target
 
@@ -12783,7 +12783,7 @@ index b1f6ce1..b22b1ed 100644
 From 69c8e915cbb083d4e0593fde1c39453329541085 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:38:00 +0100
-Subject: [PATCH 19/23] feat(web): cerca e sostituisci nell'editor YAML (regex,
+Subject: [PATCH 19/24] feat(web): cerca e sostituisci nell'editor YAML (regex,
  maiuscole, parola intera, annullabile) e ricerca nella vista Spark SQL
 
 ---
@@ -13744,7 +13744,7 @@ index 5416f29..857fa6e 100644
 From 8aa641329b7c13b282894dffb925ce710b7f02e5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:45:20 +0100
-Subject: [PATCH 20/23] fix(web): tipi delle classi di evidenziazione della
+Subject: [PATCH 20/24] fix(web): tipi delle classi di evidenziazione della
  ricerca (typecheck di vite build)
 
 ---
@@ -13805,7 +13805,7 @@ index 857fa6e..e3b5221 100644
 From 41dd7adeaaae45d8673fa969de7863a2d4087a8c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:50:09 +0100
-Subject: [PATCH 21/23] feat(cobol): copybook con segnaposto di COPY REPLACING
+Subject: [PATCH 21/24] feat(cobol): copybook con segnaposto di COPY REPLACING
  (:X--:) nei nomi
 
 ---
@@ -13879,7 +13879,7 @@ index 1185498..ede6875 100644
 From 0532b849827712c234f1cbc3038774898868fc65 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 14:21:54 +0100
-Subject: [PATCH 22/23] feat: percorsi ufficiali di input e uscite, lettura dal
+Subject: [PATCH 22/24] feat: percorsi ufficiali di input e uscite, lettura dal
  percorso con i copybook nello Spark SQL, esportazione di YAML, Spark SQL,
  configurazione e copybook
 
@@ -15798,7 +15798,7 @@ index e54422c..678ba27 100644
 From 6461a81c7f1f1829a3f11502ec701a1431aa2663 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 15:52:50 +0100
-Subject: [PATCH 23/23] feat: editor Spark SQL modificabile, modifiche salvate
+Subject: [PATCH 23/24] feat: editor Spark SQL modificabile, modifiche salvate
  nello YAML (spark_sql) e riapplicate a ogni rigenerazione
 
 ---
@@ -16887,6 +16887,756 @@ index b22b1ed..d3b6019 100644
    const ordered = new Set<string>();
    spec.order.forEach((o, i) => {
      const p: PathSeg[] = ['order', i];
+-- 
+2.43.0
+
+
+From 7d81e3bd6fa7694ad24da02e1f4a521709844689 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 16:45:34 +0100
+Subject: [PATCH 24/24] Sorgente di tipo target e funzione add_days
+
+- type: target legge le righe valide di un target dopo tutta la sua pipeline
+  (motore, Quarkus, Spark, Spark SQL); il target si calcola prima della sorgente,
+  con controllo di ciclo e ordine di dichiarazione
+- add_days(data, giorni) su date AAAA-MM-GG in motore e generatori
+- palette e README
+---
+ README.md                                     | 25 +++++++
+ .../pages/lab/components/palette/snippets.ts  |  9 +++
+ packages/codegen/src/codegen.test.ts          | 68 +++++++++++++++++++
+ packages/codegen/src/java.ts                  |  1 +
+ packages/codegen/src/quarkus/generate.ts      | 28 ++++++--
+ packages/codegen/src/quarkus/runtime.ts       | 30 ++++++++
+ packages/codegen/src/spark/expr.ts            |  9 +++
+ packages/codegen/src/spark/generate.ts        | 16 ++++-
+ packages/codegen/src/sparksql/expr.ts         |  8 +++
+ packages/codegen/src/sparksql/generate.ts     | 34 ++++++++--
+ packages/rule-engine/src/engine.test.ts       | 55 +++++++++++++++
+ packages/rule-engine/src/engine.ts            | 38 ++++++++++-
+ packages/rule-engine/src/evaluate.ts          | 21 ++++++
+ packages/spec-model/src/expr.ts               |  7 ++
+ packages/spec-model/src/parse.ts              | 11 ++-
+ packages/spec-model/src/types.ts              | 15 +++-
+ packages/spec-model/src/validate.ts           | 23 ++++++-
+ 17 files changed, 382 insertions(+), 16 deletions(-)
+
+diff --git a/README.md b/README.md
+index 18cd2f4..daba811 100644
+--- a/README.md
++++ b/README.md
+@@ -456,6 +456,31 @@ deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della n
+ In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
+ le loro chiavi distinte) si usa `distinct`.
+ 
++### Sorgente da un target (`type: target`)
++
++Le righe valide di un target, **dopo tutta la sua pipeline** (mapping, expand, timeline, reduce, add_rows, order),
++diventano una sorgente per altri target: le colonne del target si leggono come `src.<sorgente>.<campo>`. Serve per
++esempio a scrivere un flusso host partendo da una linea temporale già costruita, tenendo solo alcuni periodi.
++
++```yaml
++    - name: linea_vecchia
++      type: target
++      target: timeline_condizione_vecchia
++      fields:
++        deco_host: add_days(src.linea_vecchia.data_inizio, -1)   # date AAAA-MM-GG ± giorni
++mapping:
++  - target: flusso_host
++    source: linea_vecchia
++    where: src.linea_vecchia.origine = "STANDARD"                # solo i periodi a standard
++```
++
++Il target viene calcolato quando si arriva alla sorgente: le sorgenti che legge devono essere dichiarate prima (un
++ciclo è un errore). Gli scarti del target non entrano. In Quarkus, Spark e Spark SQL è lo stesso dataset del target
++(la vista `tgt_<target>` in Spark SQL, in cache se letta da più passi).
++
++`add_days(data, giorni)` sposta una data AAAA-MM-GG di n giorni (anche negativi): 9999-12-31 resta «per sempre»,
++una data non valida dà null.
++
+ ### Linea temporale di validità (`timeline`)
+ 
+ Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index 5d880a8..30f2f06 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -87,6 +87,15 @@ export const BLOCKS: PaletteItem[] = [
+   type: distinct
+   source: deroghe
+   by: [COD_ABI, NUM_PROG_RAPP]           # colonne della chiave
++`,
++  },
++  {
++    kind: 'block', id: 'src-target', section: 'sources', label: 'Sorgente da un target', doc: 'Le righe valide di un target, dopo tutta la sua pipeline (es. la linea temporale): un altro target le legge come src.<sorgente>.<campo>.',
++    snippet: `- name: linea_temporale
++  type: target
++  target: validita                        # target da leggere: viene calcolato prima
++  fields:                                 # facoltativo, come sulle altre sorgenti
++    deco_host: add_days(src.linea_temporale.data_inizio, -1)
+ `,
+   },
+   {
+diff --git a/packages/codegen/src/codegen.test.ts b/packages/codegen/src/codegen.test.ts
+index 84debf2..80409a8 100644
+--- a/packages/codegen/src/codegen.test.ts
++++ b/packages/codegen/src/codegen.test.ts
+@@ -175,3 +175,71 @@ describe('Spark SQL', () => {
+   });
+ });
+ 
++describe('sorgente di tipo target', () => {
++  const yaml = `key: t
++version: 1.0.0
++sources:
++  input:
++    - name: p
++      type: csv
++    - name: linea
++      type: target
++      target: tl
++      fields:
++        deco: add_days(src.linea.dal, -1)
++targets:
++  - schema: host@1.0
++  - schema: tl@1.0
++  - schema: ad@1.0
++mapping:
++  - target: tl
++    source: p
++    where: src.p.o != "X"
++    fields:
++      k: map(src.p.k)
++      dal: map(src.p.dal)
++      al: map(src.p.al)
++      origine: map(src.p.o)
++      pr: condition(src.p.o = "D", 2, 1)
++  - target: host
++    source: linea
++    where: src.linea.origine = "S"
++    fields:
++      k: map(src.linea.k)
++      deco: map(src.linea.deco)
++      scad: map(src.linea.al)
++  - target: ad
++    source: p
++    fields:
++      d: map(src.p.dal)
++      x: add_days(src.p.dal, src.p.n)
++timeline:
++  - target: tl
++    group_by: [k]
++    from: dal
++    to: al
++    priority: pr
++`;
++  const inputs = { p: 'k,dal,al,o,n\nA,2026-01-01,9999-12-31,S,1\nA,2026-03-01,2026-03-10,D,-1\n' };
++  const fx = { inputs, expected: runSpec(yaml, inputs, { maxRows: 1e9 }) };
++
++  it('Spark SQL: la vista della sorgente legge tgt_<target>, dopo averlo calcolato', () => {
++    const sql = sparkSqlScript(parseSpec(yaml).spec!, { fixtures: fx }, []).transformSql;
++    const at = sql.indexOf('CREATE OR REPLACE TEMPORARY VIEW `src_linea`');
++    const tgt = sql.indexOf('CREATE OR REPLACE TEMPORARY VIEW `tgt_tl`');
++    expect(tgt > 0 && at > tgt && sql.indexOf('`m_host_1`') > at).toBe(true);
++    expect(sql).toContain("date_format(date_add(TRY_CAST(");
++  });
++
++  it('Quarkus e Spark: il target si calcola prima della sorgente', () => {
++    const q = generate('quarkus', yaml, { packageName: 'it.x', fixtures: fx });
++    const pipe = Object.entries(q.files).find(([f]) => f.endsWith('Pipeline.java'))![1] as string;
++    expect(pipe).toContain('RunResult.Target tTl = targetTl(res, srcP, null);');
++    expect(pipe).toContain('List<SrcRow> srcLinea = Ops.fromTarget("linea", tTl, columns);');
++    expect(pipe).toContain('F.addDays(');
++    const sp = generate('spark', yaml, { packageName: 'it.x', fixtures: fx });
++    const job = Object.entries(sp.files).find(([f]) => f.endsWith('Job.java'))![1] as string;
++    expect(job).toContain('Dataset<Row> inLinea = S.prefix(res.targets.get("tl").data, "linea");');
++  });
++});
++
+diff --git a/packages/codegen/src/java.ts b/packages/codegen/src/java.ts
+index e9a8257..aaa8d41 100644
+--- a/packages/codegen/src/java.ts
++++ b/packages/codegen/src/java.ts
+@@ -60,6 +60,7 @@ const SIMPLE: Record<string, string> = {
+   to_string: 'F.toStringValue',
+   abs: 'F.abs',
+   len: 'F.len',
++  add_days: 'F.addDays',
+   not_null: 'F.notNull',
+   is_null: 'F.isNull',
+   not_empty: 'F.notEmpty',
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index e9260f7..a945a3a 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -157,7 +157,6 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+   const c = new Code();
+   const srcVar = new Map(spec.sources.map((s) => [s.name, `src${pascal(s.name)}`]));
+   const srcParams = spec.sources.map((s) => `List<SrcRow> ${srcVar.get(s.name)}`).join(', ');
+-  const srcArgs = spec.sources.map((s) => srcVar.get(s.name)!).join(', ');
+ 
+   /** Contesto riga sorgente `r` + riga target `t`. */
+   const rowCtx = (windows?: Map<Expr, string>): JavaCtx => ({
+@@ -179,9 +178,23 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+   c.open('public RunResult run(Map<String, String> inputs) {');
+   c.line('RunResult res = new RunResult(KEY, VERSION);');
+   c.line('Map<String, Set<String>> columns = new HashMap<>();');
++  // un target letto da una sorgente si calcola prima: le sorgenti non ancora dichiarate gli arrivano null (non le usa)
++  const declared = new Set<string>();
++  const called = new Set<string>();
++  const callTarget = (tn: string): string => {
++    const tv = `t${pascal(tn)}`;
++    if (!called.has(tn)) {
++      called.add(tn);
++      c.line(`RunResult.Target ${tv} = target${pascal(tn)}(res, ${spec.sources.map((s) => (declared.has(s.name) ? srcVar.get(s.name)! : 'null')).join(', ')});`);
++    }
++    return tv;
++  };
+   for (const s of spec.sources) {
+     const v = srcVar.get(s.name)!;
+-    if (s.kind === 'file' && hl.inputs.has(s.name)) {
++    if (s.kind === 'target') {
++      const tv = callTarget(s.target);
++      c.line(`List<SrcRow> ${v} = Ops.fromTarget(${jstr(s.name)}, ${tv}, columns); // righe valide del target ${s.target}`);
++    } else if (s.kind === 'file' && hl.inputs.has(s.name)) {
+       const k = `${name}Layouts.${hl.inputs.get(s.name)!.constant}`;
+       c.line(`List<SrcRow> ${v} = Ops.loadHost(${jstr(s.name)}, Ops.require(inputs, ${jstr(s.name)}, res), ${k}, ${k}_OPTS, res, columns); // dataset host in base64`);
+     } else if (s.kind === 'file') {
+@@ -218,8 +231,14 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+       for (const f of s.fields) c.line(`d.put(${jstr(f.name)}, safe(res, ${jstr(`${s.name}.${f.name}`)}, () -> ${toJava(parseSafe(f.expr), rowCtx())})); // ${f.expr.replace(/\s+/g, ' ')}`);
+       c.close();
+     }
++    declared.add(s.name);
++  }
++  for (const t of spec.targets) callTarget(t.name);
++  if (called.size && spec.sources.some((s) => s.kind === 'target')) {
++    c.line('// risultati nell\'ordine dei targets della regola');
++    c.line(`List<String> order = ${list(spec.targets.map((t) => t.name))};`);
++    c.line('res.targets.sort(java.util.Comparator.comparingInt(x -> order.indexOf(x.name)));');
+   }
+-  for (const t of spec.targets) c.line(`target${pascal(t.name)}(res, ${srcArgs});`);
+   c.line('res.finish();').line('return res;');
+   c.close().line();
+ 
+@@ -245,7 +264,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+   for (const t of spec.targets) {
+     const plan = columnPlan(spec, t.name);
+     c.line();
+-    c.open(`private void target${pascal(t.name)}(RunResult res, ${srcParams}) {`);
++    c.open(`private RunResult.Target target${pascal(t.name)}(RunResult res, ${srcParams}) {`);
+     c.line(`RunResult.Target tr = new RunResult.Target(${jstr(t.name)}, ${jstr(t.rejected)});`);
+     c.line('res.targets.add(tr);');
+     c.line('List<Map<String, Object>> rows = new ArrayList<>();');
+@@ -389,6 +408,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+     const out = hl.outputs.get(t.name);
+     if (out) c.line().line(`// ── uscita host (${out.layout.name}, ${out.layout.recordLength} byte, ${out.host.encoding})`).line(`Ops.writeHost(tr, ${name}Layouts.${out.constant}, ${name}Layouts.${out.constant}_OPTS);`);
+     c.line().line(`res.applyPolicy(tr, ${jstr(p.acceptance)}, ${jnum(p.minRate)}, ${p.reconcile === 'block'});`);
++    c.line('return tr;');
+     c.close();
+   }
+   c.close();
+diff --git a/packages/codegen/src/quarkus/runtime.ts b/packages/codegen/src/quarkus/runtime.ts
+index 151fa26..5f5d2c4 100644
+--- a/packages/codegen/src/quarkus/runtime.ts
++++ b/packages/codegen/src/quarkus/runtime.ts
+@@ -249,6 +249,23 @@ public final class F {
+         return x == null ? null : (double) toStr(x).length();
+     }
+ 
++    /** Data AAAA-MM-GG spostata di n giorni; 9999-12-31 resta tale; data non valida = null. */
++    public static Object addDays(Object x, Object n) {
++        if (x == null) return null;
++        String d = toStr(x).trim();
++        Double k = toNum(n);
++        if (k == null || !d.matches("\\d{4}-\\d{2}-\\d{2}")) return null;
++        if (d.equals("9999-12-31")) return d;
++        try {
++            java.time.LocalDate r = java.time.LocalDate.parse(d.replace("-", ""), java.time.format.DateTimeFormatter.BASIC_ISO_DATE.withResolverStyle(java.time.format.ResolverStyle.STRICT))
++                    .plusDays((long) (double) k);
++            if (r.getYear() < 1 || r.getYear() > 9999) return null;
++            return String.format(java.util.Locale.ROOT, "%04d-%02d-%02d", r.getYear(), r.getMonthValue(), r.getDayOfMonth());
++        } catch (java.time.DateTimeException e) {
++            return null;
++        }
++    }
++
+     // ───────────── predicati ─────────────
+ 
+     public static Object notNull(Object x) {
+@@ -628,6 +645,19 @@ public final class Ops {
+     }
+ 
+     /** Righe distinte per le chiavi: una per chiave (la prima), nel namespace della nuova sorgente. */
++    /** Sorgente di tipo target: le righe valide del target, ognuna nel namespace della sorgente. */
++    public static List<SrcRow> fromTarget(String name, RunResult.Target t, Map<String, Set<String>> columns) {
++        List<SrcRow> out = new ArrayList<>();
++        int i = 0;
++        for (Map<String, Object> row : t.rows) {
++            Map<String, Map<String, Object>> ns = new LinkedHashMap<>();
++            ns.put(name, new LinkedHashMap<>(row));
++            out.add(new SrcRow(ns, List.of(t.name + "#" + (++i))));
++        }
++        columns.put(name, new java.util.HashSet<>(t.columns));
++        return out;
++    }
++
+     public static List<SrcRow> distinct(List<SrcRow> rows, List<Function<SrcRow, Object>> keys, String name, List<String> cols) {
+         Map<String, SrcRow> seen = new LinkedHashMap<>();
+         for (SrcRow r : rows) {
+diff --git a/packages/codegen/src/spark/expr.ts b/packages/codegen/src/spark/expr.ts
+index 2195ee0..769ea6f 100644
+--- a/packages/codegen/src/spark/expr.ts
++++ b/packages/codegen/src/spark/expr.ts
+@@ -151,6 +151,15 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SparkCtx): SparkCode {
+       return { c: `abs(${num(x!)})`, k: 'num' };
+     case 'len':
+       return { c: `length(${str(x!)}).cast("double")`, k: 'num' };
++    case 'add_days': {
++      // data AAAA-MM-GG ± n giorni come testo; 9999-12-31 resta; formato o data non validi = null (try_cast, mai errori)
++      const d = `trim(${str(x!)})`;
++      const n = num(a[1]!);
++      return {
++        c: `when(${d}.equalTo(lit("9999-12-31")).and(${n}.isNotNull()), lit("9999-12-31")).when(${d}.rlike("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), date_format(date_add(${d}.try_cast("date"), ${n}.cast("int")), "yyyy-MM-dd"))`,
++        k: 'str',
++      };
++    }
+     case 'not_null':
+       return { c: `${x!.c}.isNotNull()`, k: 'bool' };
+     case 'is_null':
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 882c411..03a88d1 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -520,9 +520,20 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+   c.line('/** Applica la regola agli input (nome sorgente → dataset). */');
+   c.open('public static Result transform(Map<String, Dataset<Row>> inputs) {');
+   c.line('Result res = new Result();');
++  // un target letto da una sorgente si calcola prima: le sorgenti non ancora dichiarate gli arrivano null (non le usa)
++  const declared = new Set<string>();
++  const called = new Set<string>();
++  const callTarget = (tn: string) => {
++    if (called.has(tn)) return;
++    called.add(tn);
++    c.line(`res.targets.put(${jstr(tn)}, target${pascal(tn)}(${spec.sources.map((s) => (declared.has(s.name) ? v(s.name) : 'null')).join(', ')}));`);
++  };
+   for (const s of spec.sources) {
+     if (s.kind === 'file') c.line(`Dataset<Row> ${v(s.name)} = S.prefix(inputs.get(${jstr(s.name)}), ${jstr(s.name)});`);
+-    else if (s.kind === 'distinct') {
++    else if (s.kind === 'target') {
++      callTarget(s.target);
++      c.line(`Dataset<Row> ${v(s.name)} = S.prefix(res.targets.get(${jstr(s.target)}).data, ${jstr(s.name)}); // righe valide del target ${s.target}`);
++    } else if (s.kind === 'distinct') {
+       const N = namespacesOf(s.source, spec.sources);
+       const sel = s.by.map((b) => {
+         const dot = b.indexOf('.');
+@@ -546,8 +557,9 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+       for (const f of s.fields)
+         c.line(`${v(s.name)} = ${v(s.name)}.withColumn(${jstr(`${s.name}__${f.name}`)}, ${toSpark(parseExpr(f.expr), ctx).c}); // campo calcolato: ${f.expr.replace(/\s+/g, ' ')}`);
+     }
++    declared.add(s.name);
+   }
+-  for (const t of spec.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(${spec.sources.map((s) => v(s.name)).join(', ')}));`);
++  for (const t of spec.targets) callTarget(t.name);
+   c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
+   c.line('return res;');
+   c.close();
+diff --git a/packages/codegen/src/sparksql/expr.ts b/packages/codegen/src/sparksql/expr.ts
+index 78d527c..598c9d5 100644
+--- a/packages/codegen/src/sparksql/expr.ts
++++ b/packages/codegen/src/sparksql/expr.ts
+@@ -256,6 +256,14 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
+       return { c: `abs(${num(x!)})`, k: 'num' };
+     case 'len':
+       return { c: `CAST(length(${str(x!)}) AS ${DEC})`, k: 'num' };
++    case 'add_days': {
++      // data AAAA-MM-GG ± n giorni come testo; 9999-12-31 resta; formato o data non validi = NULL (TRY_CAST, mai errori)
++      const d = `trim(${str(x!)})`;
++      return {
++        c: `(CASE WHEN ${d} = '9999-12-31' AND ${num(a[1]!)} IS NOT NULL THEN '9999-12-31' WHEN ${d} RLIKE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN date_format(date_add(TRY_CAST(${d} AS DATE), CAST(${num(a[1]!)} AS INT)), 'yyyy-MM-dd') END)`,
++        k: 'str',
++      };
++    }
+     case 'not_null':
+       return { c: `(${x!.c} IS NOT NULL)`, k: 'bool', nn: true };
+     case 'is_null':
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index ec0c397..ceb8745 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -1,5 +1,5 @@
+ import { columnsOf, type Layout } from '@mapping-lab/cobol';
+-import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec } from '@mapping-lab/spec-model';
++import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec, type TargetDef } from '@mapping-lab/spec-model';
+ import { hostLayouts, layoutsJava } from '../hostgen';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+@@ -295,7 +295,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+   );
+ 
+   // ── sorgenti
+-  for (const s of spec.sources) {
++  const emitSource = (s: Source) => {
+     const cols = new Map<string, Kind>();
+     if (s.kind === 'file') {
+       for (const c of known.get(s.name) ?? []) cols.set(colOf(s.name, c), 'str');
+@@ -325,6 +325,15 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       views.set(s.name, cols);
+       const join = `(\n  SELECT l.*, r.*\n  FROM ${srcView(s.left)} l\n  ${how} ${srcView(s.right)} r\n    ON ${on.join('\n   AND ')}\n) j`;
+       stmt(`join ${s.name} = ${s.left} ${s.how.toUpperCase()} JOIN ${s.right}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, join, cols)}`);
++    } else if (s.kind === 'target') {
++      // righe valide del target (vista tgt_<target>, già calcolata): colonne <sorgente>__<campo>
++      const tcols = columnPlan(spec, s.target).final;
++      for (const c of tcols) cols.set(colOf(s.name, c), 'str');
++      views.set(s.name, cols);
++      const sel = tcols.map((c) => `${q(c)} AS ${q(colOf(s.name, c))}`);
++      if (needSeq) sel.push(`monotonically_increasing_id() AS __seq__${s.name}`);
++      const from = `(\n  SELECT ${sel.join(', ') || '1 AS __vuoto'}\n  FROM ${q(`tgt_${s.target}`)}\n) t`;
++      stmt(`sorgente ${s.name}: righe valide del target ${s.target}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, from, cols)}`);
+     } else {
+       const S = views.get(s.source)!;
+       const SN = namespacesOf(s.source, spec.sources);
+@@ -342,11 +351,14 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       stmt(`distinct ${s.name}: una riga per [${s.by.join(', ')}] di ${s.source}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, distinct, cols)}`);
+     }
+     if ((consumers.get(s.name) ?? 0) > 1) stmt(`${s.name} è letta da ${consumers.get(s.name)} passi: in cache`, `CACHE LAZY TABLE ${srcView(s.name)} ${MAX_CACHE}`);
+-  }
++  };
+ 
+   // ── target
+   const targets: TargetPlan[] = [];
+-  for (const t of spec.targets) {
++  const emitted = new Set<string>();
++  const emitTarget = (t: TargetDef) => {
++    if (emitted.has(t.name)) return;
++    emitted.add(t.name);
+     const plan = columnPlan(spec, t.name);
+     const blocks = spec.mapping.filter((m) => m.target === t.name);
+     const seq = targetNeedsSeq(t.name);
+@@ -550,15 +562,25 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       checks.push({ check: chk, ast, terms });
+     }
+     stmt(`dati di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${tgtView} AS\nSELECT ${current.map(q).join(', ')} FROM ${prev}`);
+-    const readsTgt = [...perDs.keys()].includes(tgtView) || t.output.format === 'host';
+-    if (readsTgt) stmt(`${t.name} è letto anche da quadrature o uscita host: in cache`, `CACHE LAZY TABLE ${tgtView} ${MAX_CACHE}`);
++    const readsTgt = [...perDs.keys()].includes(tgtView) || t.output.format === 'host' || spec.sources.some((x) => x.kind === 'target' && x.target === t.name);
++    if (readsTgt) stmt(`${t.name} è letto anche da quadrature, uscita host o sorgenti: in cache`, `CACHE LAZY TABLE ${tgtView} ${MAX_CACHE}`);
+     if (perDs.size)
+       stmt(
+         `quadrature di ${t.name}`,
+         `CREATE OR REPLACE TEMPORARY VIEW ${q(`chk_${t.name}`)} AS\nSELECT *\nFROM ${[...perDs.values()].map((d, i) => `(\n  SELECT ${d.cols.join(',\n         ')}\n  FROM ${d.from}\n) a${i}`).join('\nCROSS JOIN ')}`,
+       );
+     targets.push({ name: t.name, rejected: t.rejected, checks });
++  };
++
++  // sorgenti in ordine; una sorgente di tipo target fa calcolare prima il suo target
++  for (const s of spec.sources) {
++    if (s.kind === 'target') {
++      const t = spec.targets.find((x) => x.name === s.target);
++      if (t) emitTarget(t);
++    }
++    emitSource(s);
+   }
++  for (const t of spec.targets) emitTarget(t);
+   // ── lettura dal percorso ufficiale e uscite
+   let layouts = new Map<string, { layout: Layout; host: HostFormat; copybook: string }>();
+   try {
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index d4250fc..1d64548 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -536,4 +536,59 @@ order:
+     const bad = runSpec(spec.replace('per: [rap]', 'per: [cdz]'), { r: 'rap,cdz\nA,1\n' });
+     expect(bad.diagnostics.some((d) => d.severity === 'error' && d.message.includes('i primi di by'))).toBe(true);
+   });
++
++  it('sorgente di tipo target: legge le righe valide dopo la linea temporale', () => {
++    const spec = `key: t
++version: 1.0.0
++sources:
++  input:
++    - name: p
++      type: csv
++    - name: linea
++      type: target
++      target: tl
++      fields:
++        deco: add_days(src.linea.dal, -1)
++targets:
++  - schema: host@1.0
++  - schema: tl@1.0
++mapping:
++  - target: tl
++    source: p
++    fields:
++      k: map(src.p.k)
++      dal: map(src.p.dal)
++      al: map(src.p.al)
++      origine: map(src.p.o)
++      pr: condition(src.p.o = "D", 2, 1)
++  - target: host
++    source: linea
++    where: src.linea.origine = "S"
++    fields:
++      k: map(src.linea.k)
++      deco: map(src.linea.deco)
++      scad: map(src.linea.al)
++timeline:
++  - target: tl
++    group_by: [k]
++    from: dal
++    to: al
++    priority: pr
++`;
++    const r = runSpec(spec, { p: 'k,dal,al,o\nA,2026-01-01,9999-12-31,S\nA,2026-03-01,2026-03-10,D\n' });
++    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
++    expect(r.targets.map((t) => t.name)).toEqual(['host', 'tl']);
++    expect(r.targets[0]!.data.rows.map((x) => `${x.values.deco} ${x.values.scad}`)).toEqual(['2025-12-31 2026-02-28', '2026-03-10 9999-12-31']);
++    const cyc = runSpec(spec.replace('source: p\n    fields:\n      k: map(src.p.k)', 'source: linea\n    fields:\n      k: map(src.linea.k)'), { p: 'k\n' });
++    expect(cyc.diagnostics.some((d) => d.severity === 'error' && d.message.includes('ciclo'))).toBe(true);
++  });
++
++  it('add_days', () => {
++    const r = runSpec(base(`mapping:
++  - target: out
++    source: a
++    fields:
++      x: add_days(src.a.d, src.a.n)`), { a: 'd,n\n2024-02-28,1\n2024-03-01,-1\n9999-12-31,1\n2023-02-30,1\n,1\n0099-01-01,-1\n' });
++    expect(r.targets[0]!.data.rows.map((x) => x.values.x)).toEqual(['2024-02-29', '2024-02-29', '9999-12-31', null, null, '0098-12-31']);
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 7088b62..3e9f7c6 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -9,6 +9,7 @@ import {
+   walkExpr,
+   type Expr,
+   type DistinctSource,
++  type TargetSource,
+   type FieldDef,
+   type FileSource,
+   type JoinSource,
+@@ -125,13 +126,26 @@ class Run {
+     return r.layout;
+   }
+ 
++  /** Target già calcolati (anche prima del loro turno, perché letti da una sorgente di tipo target). */
++  private readonly done = new Map<string, TargetResult>();
++  /** Righe valide complete di ogni target calcolato, per le sorgenti di tipo target. */
++  private readonly targetRows = new Map<string, { columns: string[]; rows: TRow[] }>();
++
++  private ensureTarget(name: string): void {
++    if (this.done.has(name)) return;
++    const t = this.spec.targets.find((x) => x.name === name);
++    if (t) this.done.set(name, this.runTarget(t));
++  }
++
+   execute(): void {
+     for (const s of this.spec.sources) {
+       if (s.kind === 'file') this.loadSource(s);
+       else if (s.kind === 'distinct') this.distinct(s);
++      else if (s.kind === 'target') this.fromTarget(s);
+       else this.join(s);
+     }
+-    for (const t of this.spec.targets) this.result.targets.push(this.runTarget(t));
++    for (const t of this.spec.targets) this.ensureTarget(t.name);
++    for (const t of this.spec.targets) this.result.targets.push(this.done.get(t.name)!);
+     const r = this.result;
+     if (r.errors.length) r.status = 'ERROR';
+     else r.status = r.targets.every((t) => t.policy.passed) ? 'ACCEPTED' : 'REJECTED';
+@@ -227,6 +241,27 @@ class Run {
+     });
+   }
+ 
++  /** Sorgente di tipo target: le righe valide del target, dopo tutta la sua pipeline. */
++  private fromTarget(s: TargetSource) {
++    this.ensureTarget(s.target);
++    this.step('source', `Lettura del target ${s.target} come sorgente ${s.name}`, (st) => {
++      const data = this.targetRows.get(s.target);
++      if (!data) throw new EvalError(`target "${s.target}" non disponibile`);
++      const columns = [...data.columns];
++      this.columns[s.name] = new Set(columns);
++      const rows: SourceRow[] = data.rows.map((r, i) => ({ ns: { [s.name]: { ...r.values } }, origin: [{ dataset: s.target, row: i + 1 }] }));
++      this.sources.set(s.name, { namespaces: [s.name], rows });
++      if (s.fields?.length) {
++        this.derive(s.name, s.fields, [s.name], rows, st);
++        for (const f of s.fields) if (!columns.includes(f.name)) columns.push(f.name);
++      }
++      st.rowsIn = rows.length;
++      st.rowsOut = rows.length;
++      st.notes.unshift(`${plural(rows.length, 'riga valida', 'righe valide')} del target ${s.target}, colonne: ${columns.join(', ') || '—'}`);
++      st.snapshot = this.snapshot(`source:${s.name}`, s.name, columns, rows.map((r, i) => ({ id: `${s.name}#${i + 1}`, values: { ...r.ns[s.name]! } })));
++    });
++  }
++
+   /** Campi calcolati di una sorgente: valutati riga per riga, in ordine, nel namespace `ns`. */
+   private derive(ns: string, fields: FieldDef[], namespaces: string[], rows: SourceRow[], st: StepEvidence) {
+     const cols = (this.columns[ns] ??= new Set());
+@@ -658,6 +693,7 @@ class Run {
+       );
+     }
+ 
++    this.targetRows.set(t.name, { columns: [...columns], rows: rows.map((r) => ({ id: r.id, values: { ...r.values } })) });
+     const output = this.encode(t, rows, columns, rejected, traces);
+     const policy = this.policy(t, mapped, rejected.length - output.errors.length, reconcile, output.errors.length);
+     const tracesOut: Record<string, RowTrace> = {};
+diff --git a/packages/rule-engine/src/evaluate.ts b/packages/rule-engine/src/evaluate.ts
+index 60097bd..55d2f59 100644
+--- a/packages/rule-engine/src/evaluate.ts
++++ b/packages/rule-engine/src/evaluate.ts
+@@ -160,6 +160,8 @@ function evalCall(e: CallExpr, ctx: EvalContext): Value {
+       const n = toNum(x);
+       return n === null ? null : Math.abs(n);
+     }
++    case 'add_days':
++      return addDays(x, y);
+     case 'len':
+       return x == null ? null : toStr(x).length;
+     case 'not_null':
+@@ -237,3 +239,22 @@ export function aggregateValues(name: string, values: Value[], rowCount: number,
+ export function isRowsArg(e: Expr | undefined): boolean {
+   return !!e && e.type === 'ref' && e.path[e.path.length - 1] === '$rows';
+ }
++
++/** add_days: data AAAA-MM-GG ± n giorni; 9999-12-31 resta "per sempre"; input non valido = null. */
++export function addDays(x: Value, n: Value): Value {
++  if (x == null) return null;
++  const d = toStr(x).trim();
++  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
++  const k = toNum(n);
++  if (!m || k === null) return null;
++  if (d === '9999-12-31') return d;
++  const y = +m[1]!, mo = +m[2]!, dd = +m[3]!;
++  const back = new Date(0);
++  back.setUTCFullYear(y, mo - 1, dd);
++  const t = back.getTime();
++  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== dd) return null;
++  const r = new Date(t + Math.trunc(k) * 86400000);
++  const yy = r.getUTCFullYear();
++  if (yy < 1 || yy > 9999) return null;
++  return `${String(yy).padStart(4, '0')}-${String(r.getUTCMonth() + 1).padStart(2, '0')}-${String(r.getUTCDate()).padStart(2, '0')}`;
++}
+diff --git a/packages/spec-model/src/expr.ts b/packages/spec-model/src/expr.ts
+index 1e07be2..f892228 100644
+--- a/packages/spec-model/src/expr.ts
++++ b/packages/spec-model/src/expr.ts
+@@ -245,6 +245,13 @@ export const FUNCTIONS: Record<string, FunctionInfo> = {
+   to_string: { kind: 'scalar', min: 1, max: 1, signature: 'to_string(x)', doc: 'Converte in stringa.' },
+   round: { kind: 'scalar', min: 1, max: 2, signature: 'round(x, decimali?)', doc: 'Arrotonda.' },
+   abs: { kind: 'scalar', min: 1, max: 1, signature: 'abs(x)', doc: 'Valore assoluto.' },
++  add_days: {
++    kind: 'scalar',
++    min: 2,
++    max: 2,
++    signature: 'add_days(data, giorni)',
++    doc: 'Data AAAA-MM-GG spostata di n giorni (anche negativi). 9999-12-31 (per sempre) resta tale; data non valida = null.',
++  },
+   len: { kind: 'scalar', min: 1, max: 1, signature: 'len(s)', doc: 'Lunghezza della stringa.' },
+   pic: { kind: 'scalar', min: 2, max: 2, signature: 'pic(x, "S9(5)V99")', doc: 'Adatta x alla PIC come una MOVE COBOL: decimali troncati; cifre intere in eccesso = errore.' },
+   round_pic: { kind: 'scalar', min: 2, max: 2, signature: 'round_pic(x, "S9(5)V99")', doc: 'Come pic() ma arrotonda i decimali (MOVE … ROUNDED, half-up).' },
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 90daba3..6eeb188 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -10,6 +10,7 @@ import type {
+   OrderBlock,
+   SparkSqlEdit,
+   DistinctSource,
++  TargetSource,
+   ExpandBlock,
+   FieldDef,
+   FileSource,
+@@ -156,6 +157,14 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       out.push(d);
+       return;
+     }
++    if (type === 'target') {
++      const target = str(item.target) ?? '';
++      if (!target) sink.error(p, `sorgente "${name}" di tipo target: serve "target", il target da leggere`);
++      const t: TargetSource = { kind: 'target', name, target };
++      if (item.fields !== undefined) t.fields = readFields(item.fields, [...p, 'fields'], sink);
++      out.push(t);
++      return;
++    }
+     if (type === 'join') {
+       const on = asList(item.on);
+       const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
+@@ -177,7 +186,7 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       return;
+     }
+     if (!type || !INPUT_TYPES.includes(type as InputType)) {
+-      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct'].join(', ')})`);
++      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct', 'target'].join(', ')})`);
+     }
+     const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
+     if (type === 'csv') {
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index 491e88d..29bf0bf 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -82,7 +82,20 @@ export interface DistinctSource {
+   fields?: FieldDef[];
+ }
+ 
+-export type Source = FileSource | JoinSource | DistinctSource;
++/**
++ * Righe valide di un target, dopo tutta la sua pipeline (mapping, timeline, reduce, order…), lette come sorgente:
++ * le colonne del target diventano src.<nome>.<campo>. Il target viene calcolato prima delle sorgenti dichiarate dopo.
++ */
++export interface TargetSource {
++  kind: 'target';
++  name: string;
++  /** Target da leggere. */
++  target: string;
++  /** Campi calcolati sulle righe del target: src.<nome>.<campo>. */
++  fields?: FieldDef[];
++}
++
++export type Source = FileSource | JoinSource | DistinctSource | TargetSource;
+ 
+ export interface TargetDef {
+   name: string;
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index d3b6019..cc7e3b8 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -25,7 +25,7 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
+   const s = sources.find((x) => x.name === name);
+   if (!s || seen.has(name)) return [];
+   seen.add(name);
+-  if (s.kind === 'file' || s.kind === 'distinct') return [s.name];
++  if (s.kind !== 'join') return [s.name];
+   return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
+ }
+ 
+@@ -170,6 +170,27 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+           sink.error(p, `join "${s.name}": ${both.map((n) => `"${n}"`).join(', ')} compare sia a sinistra (${s.left}) sia a destra (${s.right}); una sorgente può entrare una sola volta in una catena di join`);
+       }
+     }
++    if (s.kind === 'target') {
++      if (s.target && !spec.targets.some((t) => t.name === s.target)) sink.error([...p, 'target'], `target "${s.target}" non dichiarato in targets`);
++      else if (s.target) {
++        // il target si calcola quando si arriva a questa sorgente: tutto ciò che legge deve essere già dichiarato
++        const used = [
++          ...spec.mapping.filter((m) => m.target === s.target).map((m) => m.source),
++          ...spec.addRows.filter((a) => a.target === s.target).map((a) => a.source),
++          ...spec.reconcile
++            .filter((r) => r.target === s.target)
++            .flatMap((r) => r.checks.flatMap((c) => [...c.matchAll(/\bsrc\.([A-Za-z_]\w*)/g)].map((x) => x[1]!))),
++        ];
++        for (const u of new Set(used))
++          if (spec.sources.some((x) => x.name === u) && !names.has(u))
++            sink.error(
++              [...p, 'target'],
++              u === s.name
++                ? `"${s.name}" legge il target ${s.target}, che a sua volta legge "${s.name}": ciclo`
++                : `il target ${s.target} legge "${u}", dichiarata dopo "${s.name}": spostala prima (il target si calcola qui)`,
++            );
++      }
++    }
+     if (s.kind === 'distinct') {
+       if (s.source && !names.has(s.source))
+         sink.error([...p, 'source'], spec.sources.some((x) => x.name === s.source) ? `"${s.source}" deve essere dichiarata prima` : `sorgente "${s.source}" inesistente`);
 -- 
 2.43.0
 

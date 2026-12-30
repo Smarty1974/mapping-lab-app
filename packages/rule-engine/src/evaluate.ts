@@ -160,6 +160,8 @@ function evalCall(e: CallExpr, ctx: EvalContext): Value {
       const n = toNum(x);
       return n === null ? null : Math.abs(n);
     }
+    case 'add_days':
+      return addDays(x, y);
     case 'len':
       return x == null ? null : toStr(x).length;
     case 'not_null':
@@ -236,4 +238,23 @@ export function aggregateValues(name: string, values: Value[], rowCount: number,
 /** Vero se l'argomento dell'aggregato è `$rows` (o `src.x.$rows`, `tgt.$rows`). */
 export function isRowsArg(e: Expr | undefined): boolean {
   return !!e && e.type === 'ref' && e.path[e.path.length - 1] === '$rows';
+}
+
+/** add_days: data AAAA-MM-GG ± n giorni; 9999-12-31 resta "per sempre"; input non valido = null. */
+export function addDays(x: Value, n: Value): Value {
+  if (x == null) return null;
+  const d = toStr(x).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  const k = toNum(n);
+  if (!m || k === null) return null;
+  if (d === '9999-12-31') return d;
+  const y = +m[1]!, mo = +m[2]!, dd = +m[3]!;
+  const back = new Date(0);
+  back.setUTCFullYear(y, mo - 1, dd);
+  const t = back.getTime();
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== dd) return null;
+  const r = new Date(t + Math.trunc(k) * 86400000);
+  const yy = r.getUTCFullYear();
+  if (yy < 1 || yy > 9999) return null;
+  return `${String(yy).padStart(4, '0')}-${String(r.getUTCMonth() + 1).padStart(2, '0')}-${String(r.getUTCDate()).padStart(2, '0')}`;
 }

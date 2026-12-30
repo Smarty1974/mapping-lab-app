@@ -256,6 +256,14 @@ function call(e: Extract<Expr, { type: 'call' }>, ctx: SqlCtx): Sql {
       return { c: `abs(${num(x!)})`, k: 'num' };
     case 'len':
       return { c: `CAST(length(${str(x!)}) AS ${DEC})`, k: 'num' };
+    case 'add_days': {
+      // data AAAA-MM-GG ± n giorni come testo; 9999-12-31 resta; formato o data non validi = NULL (TRY_CAST, mai errori)
+      const d = `trim(${str(x!)})`;
+      return {
+        c: `(CASE WHEN ${d} = '9999-12-31' AND ${num(a[1]!)} IS NOT NULL THEN '9999-12-31' WHEN ${d} RLIKE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN date_format(date_add(TRY_CAST(${d} AS DATE), CAST(${num(a[1]!)} AS INT)), 'yyyy-MM-dd') END)`,
+        k: 'str',
+      };
+    }
     case 'not_null':
       return { c: `(${x!.c} IS NOT NULL)`, k: 'bool', nn: true };
     case 'is_null':

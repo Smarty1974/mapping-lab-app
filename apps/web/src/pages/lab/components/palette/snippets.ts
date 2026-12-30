@@ -90,6 +90,15 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
+    kind: 'block', id: 'src-target', section: 'sources', label: 'Sorgente da un target', doc: 'Le righe valide di un target, dopo tutta la sua pipeline (es. la linea temporale): un altro target le legge come src.<sorgente>.<campo>.',
+    snippet: `- name: linea_temporale
+  type: target
+  target: validita                        # target da leggere: viene calcolato prima
+  fields:                                 # facoltativo, come sulle altre sorgenti
+    deco_host: add_days(src.linea_temporale.data_inizio, -1)
+`,
+  },
+  {
     kind: 'block', id: 'target', section: 'targets', label: 'Target CSV', doc: 'Dataset di destinazione e dei suoi scarti.',
     snippet: `- schema: nuovo_target@1.0
   rejected: nuovo_target_scarti

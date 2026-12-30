@@ -60,6 +60,7 @@ const SIMPLE: Record<string, string> = {
   to_string: 'F.toStringValue',
   abs: 'F.abs',
   len: 'F.len',
+  add_days: 'F.addDays',
   not_null: 'F.notNull',
   is_null: 'F.isNull',
   not_empty: 'F.notEmpty',

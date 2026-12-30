@@ -520,9 +520,20 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
   c.line('/** Applica la regola agli input (nome sorgente → dataset). */');
   c.open('public static Result transform(Map<String, Dataset<Row>> inputs) {');
   c.line('Result res = new Result();');
+  // un target letto da una sorgente si calcola prima: le sorgenti non ancora dichiarate gli arrivano null (non le usa)
+  const declared = new Set<string>();
+  const called = new Set<string>();
+  const callTarget = (tn: string) => {
+    if (called.has(tn)) return;
+    called.add(tn);
+    c.line(`res.targets.put(${jstr(tn)}, target${pascal(tn)}(${spec.sources.map((s) => (declared.has(s.name) ? v(s.name) : 'null')).join(', ')}));`);
+  };
   for (const s of spec.sources) {
     if (s.kind === 'file') c.line(`Dataset<Row> ${v(s.name)} = S.prefix(inputs.get(${jstr(s.name)}), ${jstr(s.name)});`);
-    else if (s.kind === 'distinct') {
+    else if (s.kind === 'target') {
+      callTarget(s.target);
+      c.line(`Dataset<Row> ${v(s.name)} = S.prefix(res.targets.get(${jstr(s.target)}).data, ${jstr(s.name)}); // righe valide del target ${s.target}`);
+    } else if (s.kind === 'distinct') {
       const N = namespacesOf(s.source, spec.sources);
       const sel = s.by.map((b) => {
         const dot = b.indexOf('.');
@@ -546,8 +557,9 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
       for (const f of s.fields)
         c.line(`${v(s.name)} = ${v(s.name)}.withColumn(${jstr(`${s.name}__${f.name}`)}, ${toSpark(parseExpr(f.expr), ctx).c}); // campo calcolato: ${f.expr.replace(/\s+/g, ' ')}`);
     }
+    declared.add(s.name);
   }
-  for (const t of spec.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(${spec.sources.map((s) => v(s.name)).join(', ')}));`);
+  for (const t of spec.targets) callTarget(t.name);
   c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
   c.line('return res;');
   c.close();

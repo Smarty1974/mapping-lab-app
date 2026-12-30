@@ -175,3 +175,71 @@ describe('Spark SQL', () => {
   });
 });
 
+describe('sorgente di tipo target', () => {
+  const yaml = `key: t
+version: 1.0.0
+sources:
+  input:
+    - name: p
+      type: csv
+    - name: linea
+      type: target
+      target: tl
+      fields:
+        deco: add_days(src.linea.dal, -1)
+targets:
+  - schema: host@1.0
+  - schema: tl@1.0
+  - schema: ad@1.0
+mapping:
+  - target: tl
+    source: p
+    where: src.p.o != "X"
+    fields:
+      k: map(src.p.k)
+      dal: map(src.p.dal)
+      al: map(src.p.al)
+      origine: map(src.p.o)
+      pr: condition(src.p.o = "D", 2, 1)
+  - target: host
+    source: linea
+    where: src.linea.origine = "S"
+    fields:
+      k: map(src.linea.k)
+      deco: map(src.linea.deco)
+      scad: map(src.linea.al)
+  - target: ad
+    source: p
+    fields:
+      d: map(src.p.dal)
+      x: add_days(src.p.dal, src.p.n)
+timeline:
+  - target: tl
+    group_by: [k]
+    from: dal
+    to: al
+    priority: pr
+`;
+  const inputs = { p: 'k,dal,al,o,n\nA,2026-01-01,9999-12-31,S,1\nA,2026-03-01,2026-03-10,D,-1\n' };
+  const fx = { inputs, expected: runSpec(yaml, inputs, { maxRows: 1e9 }) };
+
+  it('Spark SQL: la vista della sorgente legge tgt_<target>, dopo averlo calcolato', () => {
+    const sql = sparkSqlScript(parseSpec(yaml).spec!, { fixtures: fx }, []).transformSql;
+    const at = sql.indexOf('CREATE OR REPLACE TEMPORARY VIEW `src_linea`');
+    const tgt = sql.indexOf('CREATE OR REPLACE TEMPORARY VIEW `tgt_tl`');
+    expect(tgt > 0 && at > tgt && sql.indexOf('`m_host_1`') > at).toBe(true);
+    expect(sql).toContain("date_format(date_add(TRY_CAST(");
+  });
+
+  it('Quarkus e Spark: il target si calcola prima della sorgente', () => {
+    const q = generate('quarkus', yaml, { packageName: 'it.x', fixtures: fx });
+    const pipe = Object.entries(q.files).find(([f]) => f.endsWith('Pipeline.java'))![1] as string;
+    expect(pipe).toContain('RunResult.Target tTl = targetTl(res, srcP, null);');
+    expect(pipe).toContain('List<SrcRow> srcLinea = Ops.fromTarget("linea", tTl, columns);');
+    expect(pipe).toContain('F.addDays(');
+    const sp = generate('spark', yaml, { packageName: 'it.x', fixtures: fx });
+    const job = Object.entries(sp.files).find(([f]) => f.endsWith('Job.java'))![1] as string;
+    expect(job).toContain('Dataset<Row> inLinea = S.prefix(res.targets.get("tl").data, "linea");');
+  });
+});
+

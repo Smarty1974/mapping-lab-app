@@ -536,4 +536,59 @@ order:
     const bad = runSpec(spec.replace('per: [rap]', 'per: [cdz]'), { r: 'rap,cdz\nA,1\n' });
     expect(bad.diagnostics.some((d) => d.severity === 'error' && d.message.includes('i primi di by'))).toBe(true);
   });
+
+  it('sorgente di tipo target: legge le righe valide dopo la linea temporale', () => {
+    const spec = `key: t
+version: 1.0.0
+sources:
+  input:
+    - name: p
+      type: csv
+    - name: linea
+      type: target
+      target: tl
+      fields:
+        deco: add_days(src.linea.dal, -1)
+targets:
+  - schema: host@1.0
+  - schema: tl@1.0
+mapping:
+  - target: tl
+    source: p
+    fields:
+      k: map(src.p.k)
+      dal: map(src.p.dal)
+      al: map(src.p.al)
+      origine: map(src.p.o)
+      pr: condition(src.p.o = "D", 2, 1)
+  - target: host
+    source: linea
+    where: src.linea.origine = "S"
+    fields:
+      k: map(src.linea.k)
+      deco: map(src.linea.deco)
+      scad: map(src.linea.al)
+timeline:
+  - target: tl
+    group_by: [k]
+    from: dal
+    to: al
+    priority: pr
+`;
+    const r = runSpec(spec, { p: 'k,dal,al,o\nA,2026-01-01,9999-12-31,S\nA,2026-03-01,2026-03-10,D\n' });
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.targets.map((t) => t.name)).toEqual(['host', 'tl']);
+    expect(r.targets[0]!.data.rows.map((x) => `${x.values.deco} ${x.values.scad}`)).toEqual(['2025-12-31 2026-02-28', '2026-03-10 9999-12-31']);
+    const cyc = runSpec(spec.replace('source: p\n    fields:\n      k: map(src.p.k)', 'source: linea\n    fields:\n      k: map(src.linea.k)'), { p: 'k\n' });
+    expect(cyc.diagnostics.some((d) => d.severity === 'error' && d.message.includes('ciclo'))).toBe(true);
+  });
+
+  it('add_days', () => {
+    const r = runSpec(base(`mapping:
+  - target: out
+    source: a
+    fields:
+      x: add_days(src.a.d, src.a.n)`), { a: 'd,n\n2024-02-28,1\n2024-03-01,-1\n9999-12-31,1\n2023-02-30,1\n,1\n0099-01-01,-1\n' });
+    expect(r.targets[0]!.data.rows.map((x) => x.values.x)).toEqual(['2024-02-29', '2024-02-29', '9999-12-31', null, null, '0098-12-31']);
+  });
 });

@@ -157,7 +157,6 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
   const c = new Code();
   const srcVar = new Map(spec.sources.map((s) => [s.name, `src${pascal(s.name)}`]));
   const srcParams = spec.sources.map((s) => `List<SrcRow> ${srcVar.get(s.name)}`).join(', ');
-  const srcArgs = spec.sources.map((s) => srcVar.get(s.name)!).join(', ');
 
   /** Contesto riga sorgente `r` + riga target `t`. */
   const rowCtx = (windows?: Map<Expr, string>): JavaCtx => ({
@@ -179,9 +178,23 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
   c.open('public RunResult run(Map<String, String> inputs) {');
   c.line('RunResult res = new RunResult(KEY, VERSION);');
   c.line('Map<String, Set<String>> columns = new HashMap<>();');
+  // un target letto da una sorgente si calcola prima: le sorgenti non ancora dichiarate gli arrivano null (non le usa)
+  const declared = new Set<string>();
+  const called = new Set<string>();
+  const callTarget = (tn: string): string => {
+    const tv = `t${pascal(tn)}`;
+    if (!called.has(tn)) {
+      called.add(tn);
+      c.line(`RunResult.Target ${tv} = target${pascal(tn)}(res, ${spec.sources.map((s) => (declared.has(s.name) ? srcVar.get(s.name)! : 'null')).join(', ')});`);
+    }
+    return tv;
+  };
   for (const s of spec.sources) {
     const v = srcVar.get(s.name)!;
-    if (s.kind === 'file' && hl.inputs.has(s.name)) {
+    if (s.kind === 'target') {
+      const tv = callTarget(s.target);
+      c.line(`List<SrcRow> ${v} = Ops.fromTarget(${jstr(s.name)}, ${tv}, columns); // righe valide del target ${s.target}`);
+    } else if (s.kind === 'file' && hl.inputs.has(s.name)) {
       const k = `${name}Layouts.${hl.inputs.get(s.name)!.constant}`;
       c.line(`List<SrcRow> ${v} = Ops.loadHost(${jstr(s.name)}, Ops.require(inputs, ${jstr(s.name)}, res), ${k}, ${k}_OPTS, res, columns); // dataset host in base64`);
     } else if (s.kind === 'file') {
@@ -218,8 +231,14 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
       for (const f of s.fields) c.line(`d.put(${jstr(f.name)}, safe(res, ${jstr(`${s.name}.${f.name}`)}, () -> ${toJava(parseSafe(f.expr), rowCtx())})); // ${f.expr.replace(/\s+/g, ' ')}`);
       c.close();
     }
+    declared.add(s.name);
   }
-  for (const t of spec.targets) c.line(`target${pascal(t.name)}(res, ${srcArgs});`);
+  for (const t of spec.targets) callTarget(t.name);
+  if (called.size && spec.sources.some((s) => s.kind === 'target')) {
+    c.line('// risultati nell\'ordine dei targets della regola');
+    c.line(`List<String> order = ${list(spec.targets.map((t) => t.name))};`);
+    c.line('res.targets.sort(java.util.Comparator.comparingInt(x -> order.indexOf(x.name)));');
+  }
   c.line('res.finish();').line('return res;');
   c.close().line();
 
@@ -245,7 +264,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
   for (const t of spec.targets) {
     const plan = columnPlan(spec, t.name);
     c.line();
-    c.open(`private void target${pascal(t.name)}(RunResult res, ${srcParams}) {`);
+    c.open(`private RunResult.Target target${pascal(t.name)}(RunResult res, ${srcParams}) {`);
     c.line(`RunResult.Target tr = new RunResult.Target(${jstr(t.name)}, ${jstr(t.rejected)});`);
     c.line('res.targets.add(tr);');
     c.line('List<Map<String, Object>> rows = new ArrayList<>();');
@@ -389,6 +408,7 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
     const out = hl.outputs.get(t.name);
     if (out) c.line().line(`// ── uscita host (${out.layout.name}, ${out.layout.recordLength} byte, ${out.host.encoding})`).line(`Ops.writeHost(tr, ${name}Layouts.${out.constant}, ${name}Layouts.${out.constant}_OPTS);`);
     c.line().line(`res.applyPolicy(tr, ${jstr(p.acceptance)}, ${jnum(p.minRate)}, ${p.reconcile === 'block'});`);
+    c.line('return tr;');
     c.close();
   }
   c.close();
