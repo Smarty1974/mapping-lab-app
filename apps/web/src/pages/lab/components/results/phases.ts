@@ -9,6 +9,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   timeline: 'timeline',
   reduce: 'reduce',
   add_rows: 'add_rows',
+  order: 'ordinamento',
   reconcile: 'quadratura',
   encode: 'scrittura',
   policy: 'esito',

@@ -38,7 +38,7 @@ import type {
   TargetOutput,
   TargetResult,
 } from './types';
-import { compare, fmt, keyOf, truthy } from './values';
+import { compare, fmt, keyOf, orderCompare, truthy } from './values';
 
 /** Riga sorgente: un oggetto per namespace (`clienti`, `prodotti`, …) e la provenienza. */
 interface SourceRow {
@@ -588,6 +588,52 @@ class Run {
       );
     }
 
+    for (const ob of spec.order.filter((x) => x.target === t.name)) {
+      const n = ob.number;
+      this.step(
+        'order',
+        `Ordinamento ${t.name} per [${ob.by.map((b) => b.field + (b.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}${n.per.length ? ` per [${n.per.join(', ')}]` : ' per riga'}` : ''}`,
+        (st) => {
+          st.rowsIn = rows.length;
+          const cmp = (x: TRow, y: TRow) => {
+            for (const b of ob.by) {
+              const c = orderCompare(x.values[b.field] ?? null, y.values[b.field] ?? null);
+              if (c) return b.desc ? -c : c;
+            }
+            return 0;
+          };
+          rows = rows.map((r, i) => ({ r, i })).sort((x, y) => cmp(x.r, y.r) || x.i - y.i).map((x) => x.r);
+          if (n) {
+            let num = n.start - 1;
+            let prevKey: string | null = null;
+            const fmtN = (v: number): Value => (n.width ? (v < 0 ? '-' + String(-v).padStart(n.width - 1, '0') : String(v).padStart(n.width, '0')) : v);
+            let tooLong = 0;
+            for (const r of rows) {
+              const k = n.per.length ? n.per.map((c) => keyOf(r.values[c] ?? null)).join('\u0001') : null;
+              if (k === null || k !== prevKey) num++;
+              prevKey = k;
+              const v = fmtN(num);
+              if (n.width && String(v).length > n.width) tooLong++;
+              r.values = { ...r.values, [n.field]: v };
+              const tr = traces.get(r.id);
+              if (tr) {
+                tr.fields[n.field] = { expr: `progressivo${n.per.length ? `(${n.per.join(', ')})` : ''}`, value: v, inputs: n.per.map((c) => ({ ref: c, value: r.values[c] ?? null })) };
+                tr.history.push({ phase: 'order', text: `${n.field} = ${fmt(v)}` });
+              }
+            }
+            if (!columns.includes(n.field)) columns.push(n.field);
+            const total = num - n.start + 1;
+            st.notes.push(`progressivo ${n.field}: da ${fmt(fmtN(n.start))} a ${fmt(fmtN(num))} (${plural(Math.max(0, total), n.per.length ? 'gruppo' : 'riga', n.per.length ? 'gruppi' : 'righe')})`);
+            if (tooLong) this.mark(st, 'warning', `${plural(tooLong, 'progressivo supera', 'progressivi superano')} le ${n.width} cifre di width`);
+          }
+          st.rowsOut = rows.length;
+          st.notes.unshift(`${plural(rows.length, 'riga ordinata', 'righe ordinate')}`);
+          st.snapshot = this.snapshot(`order:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
+        },
+        t.name,
+      );
+    }
+
     // Allinea tutte le righe alle colonne finali.
     for (const r of rows) for (const c of columns) if (!(c in r.values)) r.values[c] = null;
     const finalKey = this.snapshot(`target:${t.name}`, t.name, columns, rows);
@@ -877,6 +923,8 @@ class Run {
         out.warnings = [...enc.warnings];
         if (enc.unmapped.length) out.warnings.push(`colonne senza campo nel copybook (non scritte): ${enc.unmapped.join(', ')}`);
         if (enc.missing.length) out.warnings.push(`campi del copybook senza colonna (scritti a spazi o zeri): ${enc.missing.join(', ')}`);
+        if (enc.unmapped.length && enc.missing.length && layout.fields.every((f) => f.filler || enc.missing.includes(f.column)))
+          out.warnings.unshift(`nessun campo del copybook ${o.copybook} corrisponde alle colonne del target: nella libreria «Copybook» c'è un altro tracciato con questo nome?`);
         for (const e of enc.errors) {
           const r = rows[e.row]!;
           out.errors.push({ id: r.id, messages: e.messages });

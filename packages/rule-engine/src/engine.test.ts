@@ -497,4 +497,43 @@ timeline:
     const st = r.steps.find((x) => x.phase === 'timeline')!;
     expect(st.notes.join(' ')).toContain('1 riga ignorata');
   });
+
+  it('order: ordinamento (null, numeri, testi; desc) e progressivo per gruppo con zeri davanti', () => {
+    const spec = `key: o
+version: 1.0.0
+sources:
+  input:
+    - name: r
+      type: csv
+targets:
+  - schema: t@1.0
+    rejected: t_scarti
+mapping:
+  - target: t
+    source: r
+    fields:
+      rap: map(src.r.rap)
+      cdz: map(src.r.cdz)
+order:
+  - target: t
+    by: [rap, cdz desc]
+    number:
+      field: id
+      per: [rap]
+      start: 7
+      width: 4
+`;
+    const r = runSpec(spec, { r: 'rap,cdz\nB,1\nA,10\n,x\nB,X\nA,9\nA,X\n' });
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.targets[0]!.data.rows.map((x) => `${x.values.id} ${x.values.rap ?? '-'} ${x.values.cdz}`)).toEqual([
+      '0007 - x',
+      '0008 A X',
+      '0008 A 10',
+      '0008 A 9',
+      '0009 B X',
+      '0009 B 1',
+    ]);
+    const bad = runSpec(spec.replace('per: [rap]', 'per: [cdz]'), { r: 'rap,cdz\nA,1\n' });
+    expect(bad.diagnostics.some((d) => d.severity === 'error' && d.message.includes('i primi di by'))).toBe(true);
+  });
 });

@@ -332,6 +332,28 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
     local.forEach((f) => fields.add(f));
   });
 
+  const ordered = new Set<string>();
+  spec.order.forEach((o, i) => {
+    const p: PathSeg[] = ['order', i];
+    checkTarget(o.target, p);
+    if (ordered.has(o.target)) sink.warn(p, `più blocchi order per ${o.target}: vale l'ultimo ordinamento`);
+    ordered.add(o.target);
+    const fields = fieldsFor(o.target);
+    if (!o.by.length) sink.error([...p, 'by'], 'indica i campi di ordinamento, es. by: [rapporto, condizione]');
+    o.by.forEach((b) => {
+      if (!fields.has(b.field)) sink.error([...p, 'by'], `campo "${b.field}" non presente nel target`);
+    });
+    const n = o.number;
+    if (!n) return;
+    if (!n.field) sink.error([...p, 'number', 'field'], 'manca "field": il campo che riceve il progressivo');
+    n.per.forEach((c, k) => {
+      if (!fields.has(c)) sink.error([...p, 'number', 'per'], `campo "${c}" non presente nel target`);
+      else if (o.by[k]?.field !== c) sink.error([...p, 'number', 'per'], `i campi di per devono essere i primi di by, nello stesso ordine (atteso "${o.by[k]?.field ?? '…'}" in posizione ${k + 1})`);
+    });
+    if (n.per.includes(n.field) || o.by.some((b) => b.field === n.field)) sink.error([...p, 'number', 'field'], `"${n.field}" è anche un campo di ordinamento`);
+    if (n.field) fields.add(n.field);
+  });
+
   spec.reconcile.forEach((r, i) => {
     const p: PathSeg[] = ['reconcile', i];
     checkTarget(r.target, p);
@@ -362,6 +384,8 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
     const colKeys = new Set([...cols].map(key));
     const notWritten = [...cols].filter((c) => !fieldKeys.has(key(c)));
     const blank = columnsOf(r.layout).filter((c) => !colKeys.has(key(c)));
+    if (notWritten.length && cols.size && notWritten.length === cols.size && blank.length)
+      sink.warn(p, `nessun campo del copybook ${r.name} corrisponde alle colonne del target: nella libreria «Copybook» c'è un altro tracciato con questo nome?`);
     if (notWritten.length) sink.warn(p, `campi del target senza posto nel copybook (non scritti): ${notWritten.join(', ')}`);
     if (blank.length) sink.warn(p, `campi del copybook che il target non valorizza (scritti a spazi o zeri): ${blank.join(', ')}`);
   });

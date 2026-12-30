@@ -365,3 +365,51 @@ seg AS (
 SELECT ${[...out, ...extra.map((c) => `__w.${q(c)} AS ${q(c)}`)].join(',\n       ')}
 FROM seg`;
 }
+
+/**
+ * Ordinamento e progressivo (blocco order) in Spark SQL, stessa semantica del laboratorio: per ogni campo prima i
+ * null, poi i numeri in ordine numerico, poi i testi (desc inverte); a parità l'ordine di lettura (`tie`).
+ * Il progressivo per gruppo si calcola sui soli gruppi distinti (row_number su una sola partizione, ma su poche
+ * righe) e torna sulle righe con un equi-join; quello per riga è un row_number su tutto il target.
+ */
+export function orderSql(
+  input: string,
+  /** Colonne in uscita (comprese quelle del progressivo, anche se la vista non lo ha ancora). */
+  cols: string[],
+  b: { by: { field: string; desc: boolean }[]; number?: { field: string; per: string[]; start: number; width?: number } },
+  extra: string[] = [],
+  tie: string[] = [],
+): string {
+  const ord = (c: string, desc: boolean, prefix = '') => {
+    const s = `CAST(${prefix}${q(c)} AS STRING)`;
+    const n = `TRY_CAST(replace(${s}, ',', '.') AS ${DEC})`;
+    const d = desc ? ' DESC' : '';
+    return [`${prefix}${q(c)} IS NOT NULL${d}`, `${n} IS NULL${d}`, `${n}${d}`, `${s}${d}`];
+  };
+  const byKeys = (prefix = '') => b.by.flatMap((x) => ord(x.field, x.desc, prefix));
+  const n = b.number;
+  const pass = [...cols.filter((c) => c !== n?.field), ...extra];
+  if (!n) return `SELECT ${[...cols, ...extra].map(q).join(', ')}\nFROM ${input}\nORDER BY ${[...byKeys(), ...tie].join(', ')}`;
+  const fmt = (x: string) => (n.width ? `lpad(CAST(${x} AS STRING), ${n.width}, '0')` : x);
+  const sel = (prefix: string) => [...cols, ...extra].map((c) => (c === n.field ? `${fmt('__n')} AS ${q(c)}` : `${prefix}${q(c)}`));
+  if (!n.per.length) {
+    return `SELECT ${sel('').join(', ')}\nFROM (\n  SELECT ${pass.map(q).join(', ')},\n         row_number() OVER (ORDER BY ${[...byKeys(), ...tie].join(', ')}) + ${n.start - 1} AS __n\n  FROM ${input}\n) v\nORDER BY __n`;
+  }
+  const per = n.per.map((c) => b.by.find((x) => x.field === c)!);
+  const gk = n.per.map((c, i) => `${key({ c: q(c), k: 'str' })} AS __g${i}`);
+  const reps = n.per.map((c, i) => `min(${q(c)}) AS __o${i}`);
+  const gOrd = per.flatMap((x, i) => ord(`__o${i}`, x.desc).map((s) => s.replace(/`__o(\d+)`/g, '__o$1')));
+  const on = n.per.map((c, i) => `${key({ c: `r.${q(c)}`, k: 'str' })} <=> g.__g${i}`).join(' AND ');
+  return `WITH g AS (
+  SELECT ${n.per.map((_, i) => `__g${i}`).join(', ')}, row_number() OVER (ORDER BY ${gOrd.join(', ')}) + ${n.start - 1} AS __n
+  FROM (
+    SELECT ${[...gk, ...reps].join(', ')}
+    FROM ${input}
+    GROUP BY ${n.per.map((c) => key({ c: q(c), k: 'str' })).join(', ')}
+  ) d
+)
+SELECT ${sel('r.').join(', ')}
+FROM ${input} r
+JOIN g ON ${on}
+ORDER BY __n, ${[...byKeys('r.'), ...tie.map((t) => `r.${t}`)].join(', ')}`;
+}

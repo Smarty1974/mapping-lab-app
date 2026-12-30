@@ -784,6 +784,53 @@ public final class Ops {
         return java.time.LocalDate.parse(s.substring(0, 10)).toEpochDay();
     }
 
+    /** Ordine totale degli ordinamenti: prima i null, poi i numeri (ordine numerico), poi i testi. Come il laboratorio. */
+    public static int orderCompare(Object a, Object b) {
+        if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
+        Double na = F.toNum(a);
+        Double nb = F.toNum(b);
+        if ((na == null) != (nb == null)) return na == null ? 1 : -1;
+        if (na != null && na.doubleValue() != nb.doubleValue()) return na < nb ? -1 : 1;
+        return Integer.signum(F.toStr(a).compareTo(F.toStr(b)));
+    }
+
+    /**
+     * Ordinamento stabile per i campi by (desc inverte) e progressivo facoltativo in numberField: uno per riga o
+     * uno per gruppo di per (i primi campi di by); con width > 0 è testo con gli zeri davanti.
+     */
+    public static List<Map<String, Object>> order(List<Map<String, Object>> rows, List<String> by, List<Boolean> desc, String numberField,
+            List<String> per, long start, int width) {
+        List<Map<String, Object>> out = new ArrayList<>(rows);
+        out.sort((x, y) -> {
+            for (int i = 0; i < by.size(); i++) {
+                int c = orderCompare(x.get(by.get(i)), y.get(by.get(i)));
+                if (c != 0) return desc.get(i) ? -c : c;
+            }
+            return 0;
+        });
+        if (numberField == null) return out;
+        long n = start - 1;
+        String prev = null;
+        for (Map<String, Object> r : out) {
+            String k = null;
+            if (!per.isEmpty()) {
+                List<Object> vs = new ArrayList<>();
+                for (String p : per) vs.add(r.get(p));
+                k = F.key(vs);
+            }
+            if (k == null || !k.equals(prev)) n++;
+            prev = k;
+            Object v;
+            if (width > 0) {
+                String d = Long.toString(Math.abs(n));
+                String pad = d.length() >= width - (n < 0 ? 1 : 0) ? d : "0".repeat(width - (n < 0 ? 1 : 0) - d.length()) + d;
+                v = n < 0 ? "-" + pad : pad;
+            } else v = n;
+            r.put(numberField, v);
+        }
+        return out;
+    }
+
     /**
      * Linea temporale di validità per gruppo: segmenti contigui senza sovrapposizioni. In ogni giorno vale la riga
      * con priorità più alta, a parità quella iniziata più di recente, poi la prima letta. Come il laboratorio.

@@ -46,6 +46,21 @@ export function compare(a: Value, b: Value): number | null {
   return sa === sb ? 0 : sa < sb ? -1 : 1;
 }
 
+/**
+ * Ordine totale per gli ordinamenti (order): prima i null, poi i numeri in ordine numerico, poi i testi;
+ * a parità numerica decide il testo ("1" prima di "1.0").
+ */
+export function orderCompare(a: Value, b: Value): number {
+  if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
+  const na = toNum(a);
+  const nb = toNum(b);
+  if ((na === null) !== (nb === null)) return na === null ? 1 : -1;
+  if (na !== null && nb !== null && na !== nb) return na < nb ? -1 : 1;
+  const sa = String(a);
+  const sb = String(b);
+  return sa === sb ? 0 : sa < sb ? -1 : 1;
+}
+
 export function equals(a: Value, b: Value): boolean {
   if (a == null || b == null) return a == null && b == null;
   return compare(a, b) === 0;

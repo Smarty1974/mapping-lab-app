@@ -6,7 +6,7 @@ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type
 import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
 import { jobTest, pom, sparkHelpers } from '../spark/generate';
-import { aggSql, DEC, DEC_MUL, key, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
 
 /** Versione di Spark del progetto Spark SQL. */
 export const SPARK_SQL_VERSION = '3.5.3';
@@ -498,6 +498,18 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       stmt(`add_rows da ${b.source}`, `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${left}\nUNION ALL\n${right}`);
       prev = v;
       current = a.after;
+    }
+
+    for (const o of plan.order) {
+      const b = o.block;
+      const v = next();
+      const n = b.number;
+      stmt(
+        `ordinamento di ${t.name} per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}${n.per.length ? ` per [${n.per.join(', ')}]` : ' per riga'}` : ''}`,
+        `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${orderSql(prev, o.columns, b, seqCols, seqCols)}`,
+      );
+      prev = v;
+      current = o.columns;
     }
 
     // quadrature: un'unica riga con tutti gli aggregati, una scansione per dataset

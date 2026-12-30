@@ -345,6 +345,15 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
       c.close();
     }
 
+    for (const o of plan.order) {
+      const b = o.block;
+      const n = b.number;
+      c.line().line(`// ── ordinamento per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}` : ''}`);
+      c.line(
+        `rows = Ops.order(rows, ${list(b.by.map((x) => x.field))}, java.util.List.of(${b.by.map((x) => String(x.desc)).join(', ')}), ${n ? jstr(n.field) : 'null'}, ${list(n?.per ?? [])}, ${n?.start ?? 1}L, ${n?.width ?? 0});`,
+      );
+    }
+
     c.line().line(`List<String> cols = new ArrayList<>(${list(plan.final)});`);
     c.line('Ops.align(rows, cols);').line('tr.columns = cols;').line('tr.rows = rows;');
 

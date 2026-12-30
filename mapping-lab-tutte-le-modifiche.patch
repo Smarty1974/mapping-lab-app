@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/17] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/18] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/17] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/18] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/17] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/18] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/17] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/18] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/17] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/18] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/17] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/18] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/17] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/18] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/17] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/18] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/17] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/18] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/17] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/18] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/17] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/18] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/17] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/18] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7775,7 +7775,7 @@ index d4da319..c0a06f6 100644
 From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 10:22:16 +0100
-Subject: [PATCH 13/17] feat(web): sezioni ridimensionabili, riducibili e a
+Subject: [PATCH 13/18] feat(web): sezioni ridimensionabili, riducibili e a
  tutto schermo; barre laterali nascondibili
 
 ---
@@ -8746,7 +8746,7 @@ index 0000000..ba88a6d
 From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:11:13 +0100
-Subject: [PATCH 14/17] feat(codegen): generazione Spark SQL per Spark 3.5.3
+Subject: [PATCH 14/18] feat(codegen): generazione Spark SQL per Spark 3.5.3
  ottimizzata per le prestazioni
 
 ---
@@ -10160,7 +10160,7 @@ index 0000000..efea811
 From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 17:47:34 +0100
-Subject: [PATCH 15/17] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+Subject: [PATCH 15/18] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
  =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
  =?UTF-8?q?=20Spark=20SQL?=
 MIME-Version: 1.0
@@ -10961,7 +10961,7 @@ index c0a06f6..b1f6ce1 100644
 From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 18:56:02 +0100
-Subject: [PATCH 16/17] feat(web): vista Spark SQL della regola accanto allo
+Subject: [PATCH 16/18] feat(web): vista Spark SQL della regola accanto allo
  YAML
 
 ---
@@ -11595,7 +11595,7 @@ index fb0003a..8e046a0 100644
 From e8dc6fa537f5169473b4becd96ea08c7c3a8a153 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 17:44:16 +0100
-Subject: [PATCH 17/17] feat: scarico dei file host anche in testo (UTF-8 /
+Subject: [PATCH 17/18] feat: scarico dei file host anche in testo (UTF-8 /
  Windows-1252) con copybook del testo; il .dat EBCDIC resta byte per byte
 
 ---
@@ -12140,6 +12140,642 @@ index 0000000..6ef2354
 +  }
 +  return { bytes: out, text, copybook: textCopybook(layout, opts, source), recordLength: fields.reduce((a, f) => a + f.width, 0), records: records.length, warnings };
 +}
+-- 
+2.43.0
+
+
+From 32d6fe0bdd75f26368bb3d440b4aa521ca8e47be Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:29:11 +0100
+Subject: [PATCH 18/18] feat: blocco order (ordinamento finale e progressivo
+ per riga o per gruppo) in laboratorio, Quarkus, Spark e Spark SQL; avviso se
+ il copybook di uscita non corrisponde al target
+
+---
+ README.md                                     | 29 ++++++++++-
+ .../pages/lab/components/palette/snippets.ts  | 11 ++++
+ .../pages/lab/components/results/phases.ts    |  1 +
+ apps/web/src/pages/lab/yaml/insert.ts         |  2 +-
+ packages/codegen/src/model.ts                 |  8 ++-
+ packages/codegen/src/quarkus/generate.ts      |  9 ++++
+ packages/codegen/src/quarkus/runtime.ts       | 47 +++++++++++++++++
+ packages/codegen/src/spark/generate.ts        |  9 +++-
+ packages/codegen/src/sparksql/expr.ts         | 48 ++++++++++++++++++
+ packages/codegen/src/sparksql/generate.ts     | 14 +++++-
+ packages/rule-engine/src/engine.test.ts       | 39 +++++++++++++++
+ packages/rule-engine/src/engine.ts            | 50 ++++++++++++++++++-
+ packages/rule-engine/src/types.ts             |  2 +-
+ packages/rule-engine/src/values.ts            | 15 ++++++
+ packages/spec-model/src/parse.ts              | 28 ++++++++++-
+ packages/spec-model/src/types.ts              | 21 ++++++++
+ packages/spec-model/src/validate.ts           | 24 +++++++++
+ 17 files changed, 348 insertions(+), 9 deletions(-)
+
+diff --git a/README.md b/README.md
+index 3a6241a..e67779a 100644
+--- a/README.md
++++ b/README.md
+@@ -385,8 +385,9 @@ L’esempio completo si carica nel laboratorio con **Esempio**
+    (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
+    Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
+ 7. **add_rows**: accoda righe calcolate da un’altra sorgente.
+-8. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+-9. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
++8. **order**: ordinamento finale del target ed eventuale progressivo (per riga o per gruppo).
++9. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
++10. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+    `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
+ 
+ ### Espressioni
+@@ -480,6 +481,30 @@ dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorat
+ riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
+ progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
+ 
++### Ordinamento e progressivo (`order`)
++
++Ordina le righe finali del target (anche quelle di `add_rows`) e, se serve, le numera. Per ogni campo di `by`
++vengono prima i null, poi i numeri in ordine numerico, poi i testi; `campo desc` inverte. A parità resta l'ordine
++delle righe. `number` scrive un progressivo in `field` (sovrascritto, o aggiunto al target): uno per riga oppure,
++con `per`, lo stesso numero per tutte le righe del gruppo (i campi di `per` devono essere i primi di `by`).
++Con `width` il progressivo è testo con gli zeri davanti, comodo per un campo `PIC X(n)` di un tracciato host.
++
++```yaml
++order:
++  - target: flusso_pilota
++    by: [abi, rapporto, tipo_record, condizione]   # ordinamento del flusso
++    number:
++      field: identificativo                         # chiave dell'evento
++      per: [abi, rapporto]                          # uno per rapporto (senza per: uno per riga)
++      start: 1
++      width: 11                                     # 00000000001, 00000000002, …
++```
++
++L'uscita host e i CSV/Parquet si scrivono in quest'ordine. Nei progetti Spark e Spark SQL l'ordinamento è un
++ORDER BY finale; il progressivo per gruppo è un `row_number()` calcolato sui soli gruppi distinti e riportato
++sulle righe con un equi-join, quello per riga un `row_number()` su tutto il target (una partizione sola: per
++volumi molto grandi conviene numerare per gruppo).
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index 3b8208c..60c3a8f 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -167,6 +167,17 @@ export const BLOCKS: PaletteItem[] = [
+   source: sorgente
+   fields:
+     id: map(src.sorgente.id)
++`,
++  },
++  {
++    kind: 'block', id: 'order', section: 'order', label: 'Ordinamento · progressivo', doc: 'Ordina le righe del target (prima i null, poi i numeri, poi i testi; desc per invertire) e numera: un progressivo per riga o per gruppo di campi (i primi di by). Con width è testo con gli zeri davanti.',
++    snippet: `- target: nuovo_target
++  by: [rapporto, tipo_record, condizione]     # ordinamento finale (campo desc per invertire)
++  number:                                     # facoltativo: progressivo
++    field: identificativo                     # campo che lo riceve
++    per: [rapporto]                           # uno per rapporto (vuoto = uno per riga): i primi campi di by
++    start: 1
++    width: 11                                 # testo con gli zeri davanti
+ `,
+   },
+   {
+diff --git a/apps/web/src/pages/lab/components/results/phases.ts b/apps/web/src/pages/lab/components/results/phases.ts
+index 0981d7f..3043270 100644
+--- a/apps/web/src/pages/lab/components/results/phases.ts
++++ b/apps/web/src/pages/lab/components/results/phases.ts
+@@ -9,6 +9,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
+   timeline: 'timeline',
+   reduce: 'reduce',
+   add_rows: 'add_rows',
++  order: 'ordinamento',
+   reconcile: 'quadratura',
+   encode: 'scrittura',
+   policy: 'esito',
+diff --git a/apps/web/src/pages/lab/yaml/insert.ts b/apps/web/src/pages/lab/yaml/insert.ts
+index 02bfc91..8a4ecf1 100644
+--- a/apps/web/src/pages/lab/yaml/insert.ts
++++ b/apps/web/src/pages/lab/yaml/insert.ts
+@@ -3,7 +3,7 @@
+  * I blocchi strutturali vanno sempre nella loro sezione; campi ed espressioni dove li lasci.
+  */
+ 
+-export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'policy';
++export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'order' | 'reconcile' | 'policy';
+ 
+ export interface InsertResult {
+   text: string;
+diff --git a/packages/codegen/src/model.ts b/packages/codegen/src/model.ts
+index 0e602c2..6843ebb 100644
+--- a/packages/codegen/src/model.ts
++++ b/packages/codegen/src/model.ts
+@@ -120,7 +120,13 @@ export function columnPlan(spec: Spec, target: string) {
+       current = next;
+       return { block: a, after: next };
+     });
+-  return { afterMapping, expand, timeline, reduce, addRows, final: current };
++  const order = spec.order
++    .filter((x) => x.target === target)
++    .map((o) => {
++      if (o.number && !current.includes(o.number.field)) current = [...current, o.number.field];
++      return { block: o, columns: [...current] };
++    });
++  return { afterMapping, expand, timeline, reduce, addRows, order, final: current };
+ }
+ 
+ /** Il nome è una join? (per src.<join>.<campo>). */
+diff --git a/packages/codegen/src/quarkus/generate.ts b/packages/codegen/src/quarkus/generate.ts
+index 9c6bd1f..e9260f7 100644
+--- a/packages/codegen/src/quarkus/generate.ts
++++ b/packages/codegen/src/quarkus/generate.ts
+@@ -345,6 +345,15 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
+       c.close();
+     }
+ 
++    for (const o of plan.order) {
++      const b = o.block;
++      const n = b.number;
++      c.line().line(`// ── ordinamento per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}` : ''}`);
++      c.line(
++        `rows = Ops.order(rows, ${list(b.by.map((x) => x.field))}, java.util.List.of(${b.by.map((x) => String(x.desc)).join(', ')}), ${n ? jstr(n.field) : 'null'}, ${list(n?.per ?? [])}, ${n?.start ?? 1}L, ${n?.width ?? 0});`,
++      );
++    }
++
+     c.line().line(`List<String> cols = new ArrayList<>(${list(plan.final)});`);
+     c.line('Ops.align(rows, cols);').line('tr.columns = cols;').line('tr.rows = rows;');
+ 
+diff --git a/packages/codegen/src/quarkus/runtime.ts b/packages/codegen/src/quarkus/runtime.ts
+index 65e3bb6..151fa26 100644
+--- a/packages/codegen/src/quarkus/runtime.ts
++++ b/packages/codegen/src/quarkus/runtime.ts
+@@ -784,6 +784,53 @@ public final class Ops {
+         return java.time.LocalDate.parse(s.substring(0, 10)).toEpochDay();
+     }
+ 
++    /** Ordine totale degli ordinamenti: prima i null, poi i numeri (ordine numerico), poi i testi. Come il laboratorio. */
++    public static int orderCompare(Object a, Object b) {
++        if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
++        Double na = F.toNum(a);
++        Double nb = F.toNum(b);
++        if ((na == null) != (nb == null)) return na == null ? 1 : -1;
++        if (na != null && na.doubleValue() != nb.doubleValue()) return na < nb ? -1 : 1;
++        return Integer.signum(F.toStr(a).compareTo(F.toStr(b)));
++    }
++
++    /**
++     * Ordinamento stabile per i campi by (desc inverte) e progressivo facoltativo in numberField: uno per riga o
++     * uno per gruppo di per (i primi campi di by); con width > 0 è testo con gli zeri davanti.
++     */
++    public static List<Map<String, Object>> order(List<Map<String, Object>> rows, List<String> by, List<Boolean> desc, String numberField,
++            List<String> per, long start, int width) {
++        List<Map<String, Object>> out = new ArrayList<>(rows);
++        out.sort((x, y) -> {
++            for (int i = 0; i < by.size(); i++) {
++                int c = orderCompare(x.get(by.get(i)), y.get(by.get(i)));
++                if (c != 0) return desc.get(i) ? -c : c;
++            }
++            return 0;
++        });
++        if (numberField == null) return out;
++        long n = start - 1;
++        String prev = null;
++        for (Map<String, Object> r : out) {
++            String k = null;
++            if (!per.isEmpty()) {
++                List<Object> vs = new ArrayList<>();
++                for (String p : per) vs.add(r.get(p));
++                k = F.key(vs);
++            }
++            if (k == null || !k.equals(prev)) n++;
++            prev = k;
++            Object v;
++            if (width > 0) {
++                String d = Long.toString(Math.abs(n));
++                String pad = d.length() >= width - (n < 0 ? 1 : 0) ? d : "0".repeat(width - (n < 0 ? 1 : 0) - d.length()) + d;
++                v = n < 0 ? "-" + pad : pad;
++            } else v = n;
++            r.put(numberField, v);
++        }
++        return out;
++    }
++
+     /**
+      * Linea temporale di validità per gruppo: segmenti contigui senza sovrapposizioni. In ogni giorno vale la riga
+      * con priorità più alta, a parità quella iniziata più di recente, poi la prima letta. Come il laboratorio.
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index d53e95b..02fc9f7 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -1,4 +1,4 @@
+-import { q, timelineSql } from '../sparksql/expr';
++import { orderSql, q, timelineSql } from '../sparksql/expr';
+ import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+@@ -568,6 +568,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+       c.line(`d = d.unionByName(${v(b.source)}.select(${b.fields.map((f) => `${toSpark(parseExpr(f.expr), ctx).c}.as(${jstr(f.name)})`).join(', ')}), true);`);
+     }
+ 
++    for (const o of plan.order) {
++      const b = o.block;
++      c.line().line(`// ── ordinamento per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${b.number ? `, progressivo ${b.number.field}` : ''}: stessa query del generatore Spark SQL`);
++      c.line(`d.createOrReplaceTempView(${jstr(`__ord_${t.name}`)});`);
++      c.line(`d = d.sparkSession().sql(${jstr(orderSql(q(`__ord_${t.name}`), o.columns, b, seq, seq))});`);
++    }
++
+     c.line().line(`d = d.select(${cols(plan.final)}).cache();`);
+     c.line('out.data = d;');
+     const rejCols = plan.afterMapping;
+diff --git a/packages/codegen/src/sparksql/expr.ts b/packages/codegen/src/sparksql/expr.ts
+index 563bba7..78d527c 100644
+--- a/packages/codegen/src/sparksql/expr.ts
++++ b/packages/codegen/src/sparksql/expr.ts
+@@ -365,3 +365,51 @@ seg AS (
+ SELECT ${[...out, ...extra.map((c) => `__w.${q(c)} AS ${q(c)}`)].join(',\n       ')}
+ FROM seg`;
+ }
++
++/**
++ * Ordinamento e progressivo (blocco order) in Spark SQL, stessa semantica del laboratorio: per ogni campo prima i
++ * null, poi i numeri in ordine numerico, poi i testi (desc inverte); a parità l'ordine di lettura (`tie`).
++ * Il progressivo per gruppo si calcola sui soli gruppi distinti (row_number su una sola partizione, ma su poche
++ * righe) e torna sulle righe con un equi-join; quello per riga è un row_number su tutto il target.
++ */
++export function orderSql(
++  input: string,
++  /** Colonne in uscita (comprese quelle del progressivo, anche se la vista non lo ha ancora). */
++  cols: string[],
++  b: { by: { field: string; desc: boolean }[]; number?: { field: string; per: string[]; start: number; width?: number } },
++  extra: string[] = [],
++  tie: string[] = [],
++): string {
++  const ord = (c: string, desc: boolean, prefix = '') => {
++    const s = `CAST(${prefix}${q(c)} AS STRING)`;
++    const n = `TRY_CAST(replace(${s}, ',', '.') AS ${DEC})`;
++    const d = desc ? ' DESC' : '';
++    return [`${prefix}${q(c)} IS NOT NULL${d}`, `${n} IS NULL${d}`, `${n}${d}`, `${s}${d}`];
++  };
++  const byKeys = (prefix = '') => b.by.flatMap((x) => ord(x.field, x.desc, prefix));
++  const n = b.number;
++  const pass = [...cols.filter((c) => c !== n?.field), ...extra];
++  if (!n) return `SELECT ${[...cols, ...extra].map(q).join(', ')}\nFROM ${input}\nORDER BY ${[...byKeys(), ...tie].join(', ')}`;
++  const fmt = (x: string) => (n.width ? `lpad(CAST(${x} AS STRING), ${n.width}, '0')` : x);
++  const sel = (prefix: string) => [...cols, ...extra].map((c) => (c === n.field ? `${fmt('__n')} AS ${q(c)}` : `${prefix}${q(c)}`));
++  if (!n.per.length) {
++    return `SELECT ${sel('').join(', ')}\nFROM (\n  SELECT ${pass.map(q).join(', ')},\n         row_number() OVER (ORDER BY ${[...byKeys(), ...tie].join(', ')}) + ${n.start - 1} AS __n\n  FROM ${input}\n) v\nORDER BY __n`;
++  }
++  const per = n.per.map((c) => b.by.find((x) => x.field === c)!);
++  const gk = n.per.map((c, i) => `${key({ c: q(c), k: 'str' })} AS __g${i}`);
++  const reps = n.per.map((c, i) => `min(${q(c)}) AS __o${i}`);
++  const gOrd = per.flatMap((x, i) => ord(`__o${i}`, x.desc).map((s) => s.replace(/`__o(\d+)`/g, '__o$1')));
++  const on = n.per.map((c, i) => `${key({ c: `r.${q(c)}`, k: 'str' })} <=> g.__g${i}`).join(' AND ');
++  return `WITH g AS (
++  SELECT ${n.per.map((_, i) => `__g${i}`).join(', ')}, row_number() OVER (ORDER BY ${gOrd.join(', ')}) + ${n.start - 1} AS __n
++  FROM (
++    SELECT ${[...gk, ...reps].join(', ')}
++    FROM ${input}
++    GROUP BY ${n.per.map((c) => key({ c: q(c), k: 'str' })).join(', ')}
++  ) d
++)
++SELECT ${sel('r.').join(', ')}
++FROM ${input} r
++JOIN g ON ${on}
++ORDER BY __n, ${[...byKeys('r.'), ...tie.map((t) => `r.${t}`)].join(', ')}`;
++}
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index 8e046a0..c766766 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -6,7 +6,7 @@ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
+-import { aggSql, DEC, DEC_MUL, key, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
++import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+ 
+ /** Versione di Spark del progetto Spark SQL. */
+ export const SPARK_SQL_VERSION = '3.5.3';
+@@ -500,6 +500,18 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       current = a.after;
+     }
+ 
++    for (const o of plan.order) {
++      const b = o.block;
++      const v = next();
++      const n = b.number;
++      stmt(
++        `ordinamento di ${t.name} per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}${n.per.length ? ` per [${n.per.join(', ')}]` : ' per riga'}` : ''}`,
++        `CREATE OR REPLACE TEMPORARY VIEW ${v} AS\n${orderSql(prev, o.columns, b, seqCols, seqCols)}`,
++      );
++      prev = v;
++      current = o.columns;
++    }
++
+     // quadrature: un'unica riga con tutti gli aggregati, una scansione per dataset
+     const checks: CheckPlan[] = [];
+     const perDs = new Map<string, { from: string; cols: string[] }>();
+diff --git a/packages/rule-engine/src/engine.test.ts b/packages/rule-engine/src/engine.test.ts
+index 28c4f9b..d4250fc 100644
+--- a/packages/rule-engine/src/engine.test.ts
++++ b/packages/rule-engine/src/engine.test.ts
+@@ -497,4 +497,43 @@ timeline:
+     const st = r.steps.find((x) => x.phase === 'timeline')!;
+     expect(st.notes.join(' ')).toContain('1 riga ignorata');
+   });
++
++  it('order: ordinamento (null, numeri, testi; desc) e progressivo per gruppo con zeri davanti', () => {
++    const spec = `key: o
++version: 1.0.0
++sources:
++  input:
++    - name: r
++      type: csv
++targets:
++  - schema: t@1.0
++    rejected: t_scarti
++mapping:
++  - target: t
++    source: r
++    fields:
++      rap: map(src.r.rap)
++      cdz: map(src.r.cdz)
++order:
++  - target: t
++    by: [rap, cdz desc]
++    number:
++      field: id
++      per: [rap]
++      start: 7
++      width: 4
++`;
++    const r = runSpec(spec, { r: 'rap,cdz\nB,1\nA,10\n,x\nB,X\nA,9\nA,X\n' });
++    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
++    expect(r.targets[0]!.data.rows.map((x) => `${x.values.id} ${x.values.rap ?? '-'} ${x.values.cdz}`)).toEqual([
++      '0007 - x',
++      '0008 A X',
++      '0008 A 10',
++      '0008 A 9',
++      '0009 B X',
++      '0009 B 1',
++    ]);
++    const bad = runSpec(spec.replace('per: [rap]', 'per: [cdz]'), { r: 'rap,cdz\nA,1\n' });
++    expect(bad.diagnostics.some((d) => d.severity === 'error' && d.message.includes('i primi di by'))).toBe(true);
++  });
+ });
+diff --git a/packages/rule-engine/src/engine.ts b/packages/rule-engine/src/engine.ts
+index 9301626..7088b62 100644
+--- a/packages/rule-engine/src/engine.ts
++++ b/packages/rule-engine/src/engine.ts
+@@ -38,7 +38,7 @@ import type {
+   TargetOutput,
+   TargetResult,
+ } from './types';
+-import { compare, fmt, keyOf, truthy } from './values';
++import { compare, fmt, keyOf, orderCompare, truthy } from './values';
+ 
+ /** Riga sorgente: un oggetto per namespace (`clienti`, `prodotti`, …) e la provenienza. */
+ interface SourceRow {
+@@ -588,6 +588,52 @@ class Run {
+       );
+     }
+ 
++    for (const ob of spec.order.filter((x) => x.target === t.name)) {
++      const n = ob.number;
++      this.step(
++        'order',
++        `Ordinamento ${t.name} per [${ob.by.map((b) => b.field + (b.desc ? ' desc' : '')).join(', ')}]${n ? `, progressivo ${n.field}${n.per.length ? ` per [${n.per.join(', ')}]` : ' per riga'}` : ''}`,
++        (st) => {
++          st.rowsIn = rows.length;
++          const cmp = (x: TRow, y: TRow) => {
++            for (const b of ob.by) {
++              const c = orderCompare(x.values[b.field] ?? null, y.values[b.field] ?? null);
++              if (c) return b.desc ? -c : c;
++            }
++            return 0;
++          };
++          rows = rows.map((r, i) => ({ r, i })).sort((x, y) => cmp(x.r, y.r) || x.i - y.i).map((x) => x.r);
++          if (n) {
++            let num = n.start - 1;
++            let prevKey: string | null = null;
++            const fmtN = (v: number): Value => (n.width ? (v < 0 ? '-' + String(-v).padStart(n.width - 1, '0') : String(v).padStart(n.width, '0')) : v);
++            let tooLong = 0;
++            for (const r of rows) {
++              const k = n.per.length ? n.per.map((c) => keyOf(r.values[c] ?? null)).join('\u0001') : null;
++              if (k === null || k !== prevKey) num++;
++              prevKey = k;
++              const v = fmtN(num);
++              if (n.width && String(v).length > n.width) tooLong++;
++              r.values = { ...r.values, [n.field]: v };
++              const tr = traces.get(r.id);
++              if (tr) {
++                tr.fields[n.field] = { expr: `progressivo${n.per.length ? `(${n.per.join(', ')})` : ''}`, value: v, inputs: n.per.map((c) => ({ ref: c, value: r.values[c] ?? null })) };
++                tr.history.push({ phase: 'order', text: `${n.field} = ${fmt(v)}` });
++              }
++            }
++            if (!columns.includes(n.field)) columns.push(n.field);
++            const total = num - n.start + 1;
++            st.notes.push(`progressivo ${n.field}: da ${fmt(fmtN(n.start))} a ${fmt(fmtN(num))} (${plural(Math.max(0, total), n.per.length ? 'gruppo' : 'riga', n.per.length ? 'gruppi' : 'righe')})`);
++            if (tooLong) this.mark(st, 'warning', `${plural(tooLong, 'progressivo supera', 'progressivi superano')} le ${n.width} cifre di width`);
++          }
++          st.rowsOut = rows.length;
++          st.notes.unshift(`${plural(rows.length, 'riga ordinata', 'righe ordinate')}`);
++          st.snapshot = this.snapshot(`order:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
++        },
++        t.name,
++      );
++    }
++
+     // Allinea tutte le righe alle colonne finali.
+     for (const r of rows) for (const c of columns) if (!(c in r.values)) r.values[c] = null;
+     const finalKey = this.snapshot(`target:${t.name}`, t.name, columns, rows);
+@@ -877,6 +923,8 @@ class Run {
+         out.warnings = [...enc.warnings];
+         if (enc.unmapped.length) out.warnings.push(`colonne senza campo nel copybook (non scritte): ${enc.unmapped.join(', ')}`);
+         if (enc.missing.length) out.warnings.push(`campi del copybook senza colonna (scritti a spazi o zeri): ${enc.missing.join(', ')}`);
++        if (enc.unmapped.length && enc.missing.length && layout.fields.every((f) => f.filler || enc.missing.includes(f.column)))
++          out.warnings.unshift(`nessun campo del copybook ${o.copybook} corrisponde alle colonne del target: nella libreria «Copybook» c'è un altro tracciato con questo nome?`);
+         for (const e of enc.errors) {
+           const r = rows[e.row]!;
+           out.errors.push({ id: r.id, messages: e.messages });
+diff --git a/packages/rule-engine/src/types.ts b/packages/rule-engine/src/types.ts
+index 3c0a372..2dcbcb2 100644
+--- a/packages/rule-engine/src/types.ts
++++ b/packages/rule-engine/src/types.ts
+@@ -1,6 +1,6 @@
+ import type { Diagnostic, Value } from '@mapping-lab/spec-model';
+ 
+-export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'reconcile' | 'encode' | 'policy';
++export type Phase = 'source' | 'join' | 'mapping' | 'validate' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'order' | 'reconcile' | 'encode' | 'policy';
+ export type StepStatus = 'ok' | 'warning' | 'error';
+ export type RunStatus = 'ACCEPTED' | 'REJECTED' | 'INVALID' | 'ERROR';
+ 
+diff --git a/packages/rule-engine/src/values.ts b/packages/rule-engine/src/values.ts
+index 5407c76..91861f8 100644
+--- a/packages/rule-engine/src/values.ts
++++ b/packages/rule-engine/src/values.ts
+@@ -46,6 +46,21 @@ export function compare(a: Value, b: Value): number | null {
+   return sa === sb ? 0 : sa < sb ? -1 : 1;
+ }
+ 
++/**
++ * Ordine totale per gli ordinamenti (order): prima i null, poi i numeri in ordine numerico, poi i testi;
++ * a parità numerica decide il testo ("1" prima di "1.0").
++ */
++export function orderCompare(a: Value, b: Value): number {
++  if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
++  const na = toNum(a);
++  const nb = toNum(b);
++  if ((na === null) !== (nb === null)) return na === null ? 1 : -1;
++  if (na !== null && nb !== null && na !== nb) return na < nb ? -1 : 1;
++  const sa = String(a);
++  const sb = String(b);
++  return sa === sb ? 0 : sa < sb ? -1 : 1;
++}
++
+ export function equals(a: Value, b: Value): boolean {
+   if (a == null || b == null) return a == null && b == null;
+   return compare(a, b) === 0;
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 260070a..887470a 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -7,6 +7,7 @@ import type {
+   ParseOptions,
+   Diagnostic,
+   TimelineBlock,
++  OrderBlock,
+   DistinctSource,
+   ExpandBlock,
+   FieldDef,
+@@ -106,7 +107,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     return { spec: null, diagnostics: sink.items };
+   }
+ 
+-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'reconcile', 'policy']);
++  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'order', 'reconcile', 'policy']);
+   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
+ 
+   const key = str(root.key) ?? '';
+@@ -121,6 +122,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
+     expand: readExpand(root.expand, sink),
+     reduce: readReduce(root.reduce, sink),
+     timeline: readTimeline(root.timeline),
++    order: readOrder(root.order, sink),
+     addRows: readAddRows(root.add_rows, sink),
+     reconcile: readReconcile(root.reconcile, sink),
+     policy: readPolicy(root.policy, sink),
+@@ -351,6 +353,30 @@ function readTimeline(raw: unknown): TimelineBlock[] {
+   });
+ }
+ 
++function readOrder(raw: unknown, sink: DiagnosticSink): OrderBlock[] {
++  return asList(raw).flatMap((item, i) => {
++    if (!isObj(item)) return [];
++    const by = strList(item.by).map((x) => {
++      const m = /^\s*([\w$]+)(?:\s+(asc|desc))?\s*$/i.exec(x);
++      if (!m) sink.error(['order', i, 'by'], `"${x}": scrivi il nome del campo, eventualmente seguito da asc o desc`);
++      return { field: m ? m[1]! : x.trim(), desc: m?.[2]?.toLowerCase() === 'desc' };
++    });
++    const block: OrderBlock = { target: str(item.target) ?? '', by };
++    const n = item.number;
++    if (n != null) {
++      if (!isObj(n)) sink.error(['order', i, 'number'], 'number: indica almeno field (campo del progressivo)');
++      else {
++        const start = n.start == null ? 1 : Number(n.start);
++        const width = n.width == null ? undefined : Number(n.width);
++        if (!Number.isInteger(start)) sink.error(['order', i, 'number', 'start'], 'start: un numero intero');
++        if (width !== undefined && !(Number.isInteger(width) && width > 0)) sink.error(['order', i, 'number', 'width'], 'width: un intero maggiore di zero');
++        block.number = { field: str(n.field) ?? '', per: strList(n.per), start: Number.isInteger(start) ? start : 1, ...(width !== undefined && Number.isInteger(width) && width > 0 ? { width } : {}) };
++      }
++    }
++    return [block];
++  });
++}
++
+ function readAddRows(raw: unknown, sink: DiagnosticSink): AddRowsBlock[] {
+   return asList(raw).flatMap((item, i) => {
+     if (!isObj(item)) return [];
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index 98607ca..e54422c 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -139,6 +139,26 @@ export interface TimelineBlock {
+   merge: string[];
+ }
+ 
++/**
++ * Ordinamento finale del target ed eventuale progressivo. Valori: prima i null, poi i numeri (in ordine numerico),
++ * poi i testi; `desc` inverte. A parità resta l'ordine delle righe. Il progressivo segue l'ordinamento: uno per riga,
++ * oppure uno per gruppo di `per` (i campi di `per` devono essere i primi di `by`).
++ */
++export interface OrderBlock {
++  target: string;
++  by: { field: string; desc: boolean }[];
++  number?: {
++    /** Campo che riceve il progressivo (sovrascritto, o aggiunto al target). */
++    field: string;
++    /** Stesso numero per le righe con gli stessi valori di questi campi; vuoto = un numero per riga. */
++    per: string[];
++    /** Primo numero (default 1). */
++    start: number;
++    /** Se indicato il progressivo è testo di questa lunghezza, con gli zeri davanti. */
++    width?: number;
++  };
++}
++
+ export interface AddRowsBlock {
+   target: string;
+   source: string;
+@@ -168,6 +188,7 @@ export interface Spec {
+   reduce: ReduceBlock[];
+   timeline: TimelineBlock[];
+   addRows: AddRowsBlock[];
++  order: OrderBlock[];
+   reconcile: ReconcileBlock[];
+   policy: Policy;
+ }
+diff --git a/packages/spec-model/src/validate.ts b/packages/spec-model/src/validate.ts
+index b1f6ce1..b22b1ed 100644
+--- a/packages/spec-model/src/validate.ts
++++ b/packages/spec-model/src/validate.ts
+@@ -332,6 +332,28 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+     local.forEach((f) => fields.add(f));
+   });
+ 
++  const ordered = new Set<string>();
++  spec.order.forEach((o, i) => {
++    const p: PathSeg[] = ['order', i];
++    checkTarget(o.target, p);
++    if (ordered.has(o.target)) sink.warn(p, `più blocchi order per ${o.target}: vale l'ultimo ordinamento`);
++    ordered.add(o.target);
++    const fields = fieldsFor(o.target);
++    if (!o.by.length) sink.error([...p, 'by'], 'indica i campi di ordinamento, es. by: [rapporto, condizione]');
++    o.by.forEach((b) => {
++      if (!fields.has(b.field)) sink.error([...p, 'by'], `campo "${b.field}" non presente nel target`);
++    });
++    const n = o.number;
++    if (!n) return;
++    if (!n.field) sink.error([...p, 'number', 'field'], 'manca "field": il campo che riceve il progressivo');
++    n.per.forEach((c, k) => {
++      if (!fields.has(c)) sink.error([...p, 'number', 'per'], `campo "${c}" non presente nel target`);
++      else if (o.by[k]?.field !== c) sink.error([...p, 'number', 'per'], `i campi di per devono essere i primi di by, nello stesso ordine (atteso "${o.by[k]?.field ?? '…'}" in posizione ${k + 1})`);
++    });
++    if (n.per.includes(n.field) || o.by.some((b) => b.field === n.field)) sink.error([...p, 'number', 'field'], `"${n.field}" è anche un campo di ordinamento`);
++    if (n.field) fields.add(n.field);
++  });
++
+   spec.reconcile.forEach((r, i) => {
+     const p: PathSeg[] = ['reconcile', i];
+     checkTarget(r.target, p);
+@@ -362,6 +384,8 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
+     const colKeys = new Set([...cols].map(key));
+     const notWritten = [...cols].filter((c) => !fieldKeys.has(key(c)));
+     const blank = columnsOf(r.layout).filter((c) => !colKeys.has(key(c)));
++    if (notWritten.length && cols.size && notWritten.length === cols.size && blank.length)
++      sink.warn(p, `nessun campo del copybook ${r.name} corrisponde alle colonne del target: nella libreria «Copybook» c'è un altro tracciato con questo nome?`);
+     if (notWritten.length) sink.warn(p, `campi del target senza posto nel copybook (non scritti): ${notWritten.join(', ')}`);
+     if (blank.length) sink.warn(p, `campi del copybook che il target non valorizza (scritti a spazi o zeri): ${blank.join(', ')}`);
+   });
 -- 
 2.43.0
 

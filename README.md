@@ -385,8 +385,9 @@ L’esempio completo si carica nel laboratorio con **Esempio**
    (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
    Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
 7. **add_rows**: accoda righe calcolate da un’altra sorgente.
-8. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
-9. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
+8. **order**: ordinamento finale del target ed eventuale progressivo (per riga o per gruppo).
+9. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
+10. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
    `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
 
 ### Espressioni
@@ -479,6 +480,30 @@ Standard dal 01/01 per sempre e deroga dal 01/03 al 31/03 → standard 01/01–2
 dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorate (e segnalate), i periodi che nessuna
 riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
 progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
+
+### Ordinamento e progressivo (`order`)
+
+Ordina le righe finali del target (anche quelle di `add_rows`) e, se serve, le numera. Per ogni campo di `by`
+vengono prima i null, poi i numeri in ordine numerico, poi i testi; `campo desc` inverte. A parità resta l'ordine
+delle righe. `number` scrive un progressivo in `field` (sovrascritto, o aggiunto al target): uno per riga oppure,
+con `per`, lo stesso numero per tutte le righe del gruppo (i campi di `per` devono essere i primi di `by`).
+Con `width` il progressivo è testo con gli zeri davanti, comodo per un campo `PIC X(n)` di un tracciato host.
+
+```yaml
+order:
+  - target: flusso_pilota
+    by: [abi, rapporto, tipo_record, condizione]   # ordinamento del flusso
+    number:
+      field: identificativo                         # chiave dell'evento
+      per: [abi, rapporto]                          # uno per rapporto (senza per: uno per riga)
+      start: 1
+      width: 11                                     # 00000000001, 00000000002, …
+```
+
+L'uscita host e i CSV/Parquet si scrivono in quest'ordine. Nei progetti Spark e Spark SQL l'ordinamento è un
+ORDER BY finale; il progressivo per gruppo è un `row_number()` calcolato sui soli gruppi distinti e riportato
+sulle righe con un equi-join, quello per riga un `row_number()` su tutto il target (una partizione sola: per
+volumi molto grandi conviene numerare per gruppo).
 
 ### Filtro sulle righe e quadratura tra due flussi
 

@@ -1,4 +1,4 @@
-import { q, timelineSql } from '../sparksql/expr';
+import { orderSql, q, timelineSql } from '../sparksql/expr';
 import { parseExpr, printExpr, type Expr, type Spec } from '@mapping-lab/spec-model';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
 import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenarioSlug, scenariosOf, splitFields, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
@@ -566,6 +566,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
       const ctx: SparkCtx = { src: (ns, f) => `col(${jstr(`${ns}__${f}`)})`, tgt: (f) => `col(${jstr(f)})`, window: () => '', warn: (w) => warnings.push(w) };
       c.line().line(`// ── add_rows da ${b.source}`);
       c.line(`d = d.unionByName(${v(b.source)}.select(${b.fields.map((f) => `${toSpark(parseExpr(f.expr), ctx).c}.as(${jstr(f.name)})`).join(', ')}), true);`);
+    }
+
+    for (const o of plan.order) {
+      const b = o.block;
+      c.line().line(`// ── ordinamento per [${b.by.map((x) => x.field + (x.desc ? ' desc' : '')).join(', ')}]${b.number ? `, progressivo ${b.number.field}` : ''}: stessa query del generatore Spark SQL`);
+      c.line(`d.createOrReplaceTempView(${jstr(`__ord_${t.name}`)});`);
+      c.line(`d = d.sparkSession().sql(${jstr(orderSql(q(`__ord_${t.name}`), o.columns, b, seq, seq))});`);
     }
 
     c.line().line(`d = d.select(${cols(plan.final)}).cache();`);

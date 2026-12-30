@@ -170,6 +170,17 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
+    kind: 'block', id: 'order', section: 'order', label: 'Ordinamento · progressivo', doc: 'Ordina le righe del target (prima i null, poi i numeri, poi i testi; desc per invertire) e numera: un progressivo per riga o per gruppo di campi (i primi di by). Con width è testo con gli zeri davanti.',
+    snippet: `- target: nuovo_target
+  by: [rapporto, tipo_record, condizione]     # ordinamento finale (campo desc per invertire)
+  number:                                     # facoltativo: progressivo
+    field: identificativo                     # campo che lo riceve
+    per: [rapporto]                           # uno per rapporto (vuoto = uno per riga): i primi campi di by
+    start: 1
+    width: 11                                 # testo con gli zeri davanti
+`,
+  },
+  {
     kind: 'block', id: 'reconcile', section: 'reconcile', label: 'Quadratura', doc: 'Controlli fra sorgenti e target.',
     snippet: `- target: nuovo_target
   checks:

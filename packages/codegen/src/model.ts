@@ -120,7 +120,13 @@ export function columnPlan(spec: Spec, target: string) {
       current = next;
       return { block: a, after: next };
     });
-  return { afterMapping, expand, timeline, reduce, addRows, final: current };
+  const order = spec.order
+    .filter((x) => x.target === target)
+    .map((o) => {
+      if (o.number && !current.includes(o.number.field)) current = [...current, o.number.field];
+      return { block: o, columns: [...current] };
+    });
+  return { afterMapping, expand, timeline, reduce, addRows, order, final: current };
 }
 
 /** Il nome è una join? (per src.<join>.<campo>). */

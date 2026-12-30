@@ -7,6 +7,7 @@ import type {
   ParseOptions,
   Diagnostic,
   TimelineBlock,
+  OrderBlock,
   DistinctSource,
   ExpandBlock,
   FieldDef,
@@ -106,7 +107,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     return { spec: null, diagnostics: sink.items };
   }
 
-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'reconcile', 'policy']);
+  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'order', 'reconcile', 'policy']);
   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
 
   const key = str(root.key) ?? '';
@@ -121,6 +122,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     expand: readExpand(root.expand, sink),
     reduce: readReduce(root.reduce, sink),
     timeline: readTimeline(root.timeline),
+    order: readOrder(root.order, sink),
     addRows: readAddRows(root.add_rows, sink),
     reconcile: readReconcile(root.reconcile, sink),
     policy: readPolicy(root.policy, sink),
@@ -348,6 +350,30 @@ function readTimeline(raw: unknown): TimelineBlock[] {
         merge: strList(item.merge),
       } satisfies TimelineBlock,
     ];
+  });
+}
+
+function readOrder(raw: unknown, sink: DiagnosticSink): OrderBlock[] {
+  return asList(raw).flatMap((item, i) => {
+    if (!isObj(item)) return [];
+    const by = strList(item.by).map((x) => {
+      const m = /^\s*([\w$]+)(?:\s+(asc|desc))?\s*$/i.exec(x);
+      if (!m) sink.error(['order', i, 'by'], `"${x}": scrivi il nome del campo, eventualmente seguito da asc o desc`);
+      return { field: m ? m[1]! : x.trim(), desc: m?.[2]?.toLowerCase() === 'desc' };
+    });
+    const block: OrderBlock = { target: str(item.target) ?? '', by };
+    const n = item.number;
+    if (n != null) {
+      if (!isObj(n)) sink.error(['order', i, 'number'], 'number: indica almeno field (campo del progressivo)');
+      else {
+        const start = n.start == null ? 1 : Number(n.start);
+        const width = n.width == null ? undefined : Number(n.width);
+        if (!Number.isInteger(start)) sink.error(['order', i, 'number', 'start'], 'start: un numero intero');
+        if (width !== undefined && !(Number.isInteger(width) && width > 0)) sink.error(['order', i, 'number', 'width'], 'width: un intero maggiore di zero');
+        block.number = { field: str(n.field) ?? '', per: strList(n.per), start: Number.isInteger(start) ? start : 1, ...(width !== undefined && Number.isInteger(width) && width > 0 ? { width } : {}) };
+      }
+    }
+    return [block];
   });
 }
 

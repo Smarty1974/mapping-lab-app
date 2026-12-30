@@ -139,6 +139,26 @@ export interface TimelineBlock {
   merge: string[];
 }
 
+/**
+ * Ordinamento finale del target ed eventuale progressivo. Valori: prima i null, poi i numeri (in ordine numerico),
+ * poi i testi; `desc` inverte. A parità resta l'ordine delle righe. Il progressivo segue l'ordinamento: uno per riga,
+ * oppure uno per gruppo di `per` (i campi di `per` devono essere i primi di `by`).
+ */
+export interface OrderBlock {
+  target: string;
+  by: { field: string; desc: boolean }[];
+  number?: {
+    /** Campo che riceve il progressivo (sovrascritto, o aggiunto al target). */
+    field: string;
+    /** Stesso numero per le righe con gli stessi valori di questi campi; vuoto = un numero per riga. */
+    per: string[];
+    /** Primo numero (default 1). */
+    start: number;
+    /** Se indicato il progressivo è testo di questa lunghezza, con gli zeri davanti. */
+    width?: number;
+  };
+}
+
 export interface AddRowsBlock {
   target: string;
   source: string;
@@ -168,6 +188,7 @@ export interface Spec {
   reduce: ReduceBlock[];
   timeline: TimelineBlock[];
   addRows: AddRowsBlock[];
+  order: OrderBlock[];
   reconcile: ReconcileBlock[];
   policy: Policy;
 }
