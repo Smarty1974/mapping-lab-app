@@ -143,6 +143,8 @@ export interface RunResult {
   steps: StepEvidence[];
   snapshots: Record<string, DatasetSnapshot>;
   targets: TargetResult[];
+  /** Report markdown dell'esecuzione (blocco report della regola). */
+  report?: string;
 }
 
 /** Contenuto di un input: testo CSV o JSON, oppure byte di un dataset host in base64 (format: 'binary'). */

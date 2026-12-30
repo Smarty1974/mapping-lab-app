@@ -1,4 +1,5 @@
-import { parseSpec } from '@mapping-lab/spec-model';
+import { inputColumns, parseSpec } from '@mapping-lab/spec-model';
+import { scenariosOf } from './model';
 import type { CodegenOptions, CodegenResult } from './model';
 import { generateQuarkus } from './quarkus/generate';
 import { generateSpark } from './spark/generate';
@@ -8,7 +9,14 @@ export type CodegenTarget = 'quarkus' | 'spark' | 'spark-sql';
 
 /** Genera il progetto dal testo YAML. Rifiuta una regola con errori: va prima corretta e verificata. */
 export function generate(target: CodegenTarget, specText: string, opts: Omit<CodegenOptions, 'specText'> = {}): CodegenResult {
-  const { spec, diagnostics } = parseSpec(specText);
+  // formato pipeline: copybook e colonne dei dati di prova servono a copiare tutte le colonne di un passo
+  let parsed = parseSpec(specText, { copybooks: opts.copybooks });
+  if (parsed.spec?.format === 'pipeline') {
+    const sc = scenariosOf({ ...opts, specText })[0];
+    const columns = sc ? inputColumns(parsed.spec, sc.inputs) : {};
+    if (Object.keys(columns).length) parsed = parseSpec(specText, { copybooks: opts.copybooks, columns });
+  }
+  const { spec, diagnostics } = parsed;
   const errors = diagnostics.filter((d) => d.severity === 'error');
   if (!spec || errors.length) throw new Error(`La regola contiene ${errors.length} errori: correggila prima di generare il codice.`);
   const result = target === 'spark' ? generateSpark(spec, { ...opts, specText }) : target === 'spark-sql' ? generateSparkSql(spec, { ...opts, specText }) : generateQuarkus(spec, { ...opts, specText });

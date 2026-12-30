@@ -40,6 +40,8 @@ export interface HostFormat {
   float: 'ibm' | 'ieee';
   /** In scrittura: decimali in eccesso troncati (MOVE) o arrotondati (ROUNDED). */
   rounding: 'truncate' | 'round';
+  /** In lettura: i numeri DISPLAY (zoned) restano testo con tutte le cifre (es. "00123"), invece di diventare numeri. */
+  displayAsText?: boolean;
 }
 
 /** Formato in cui il target viene scritto. */
@@ -95,7 +97,21 @@ export interface TargetSource {
   fields?: FieldDef[];
 }
 
-export type Source = FileSource | JoinSource | DistinctSource | TargetSource;
+/**
+ * Righe di un'altra sorgente che soddisfano tutte le regole (le altre spariscono, non sono scarti).
+ * Se la sorgente ha un solo namespace le colonne si leggono come src.<nome del filtro>.<campo>;
+ * dopo una join restano i namespace della join.
+ */
+export interface FilterSource {
+  kind: 'filter';
+  name: string;
+  source: string;
+  rules: string[];
+  /** Un filtro non ha campi calcolati (sempre vuoto). */
+  fields?: FieldDef[];
+}
+
+export type Source = FileSource | JoinSource | DistinctSource | TargetSource | FilterSource;
 
 export interface TargetDef {
   name: string;
@@ -104,6 +120,12 @@ export interface TargetDef {
   rejected: string;
   /** Formato di uscita (default CSV). */
   output: OutputDef;
+  /** Passo intermedio del formato pipeline: non è un'uscita (non si scrive, non ha esito proprio). */
+  internal?: boolean;
+  /** Passi intermedi a monte i cui scarti appartengono anche a questo target. */
+  upstream?: string[];
+  /** Policy del target (formato pipeline); altrimenti vale quella generale. */
+  policy?: Policy;
 }
 
 export interface FieldDef {
@@ -140,6 +162,8 @@ export interface ReduceBlock {
   maintain: string[];
   /** Campi aggregati aggiuntivi: nome → espressione aggregata. */
   aggregate: FieldDef[];
+  /** Campi di maintain che devono avere lo stesso valore in tutto il gruppo: se no il gruppo va negli scarti. */
+  strict?: string[];
 }
 
 /**
@@ -227,6 +251,20 @@ export interface Spec {
   sparkSql: SparkSqlEdit[];
   reconcile: ReconcileBlock[];
   policy: Policy;
+  /** Formato del YAML: pipeline (passi con un nome) o quello precedente (sources/mapping/…). */
+  format?: 'pipeline' | 'legacy';
+  /** Report markdown dell'esecuzione. */
+  report?: ReportDef;
+}
+
+export interface ReportDef {
+  enabled: boolean;
+  /** Anche le prime righe di ogni passo (dati reali). */
+  debug: boolean;
+  /** Righe per passo con debug (default 100). */
+  rows: number;
+  path?: string;
+  name?: string;
 }
 
 /** Contesto facoltativo per una validazione più precisa. */
@@ -235,6 +273,8 @@ export interface ParseOptions {
   copybooks?: Record<string, string>;
   /** Colonne note di ciascun input (es. dall'intestazione dei CSV di prova). */
   columns?: Record<string, string[]>;
+  /** Uso interno: la specifica viene dal formato pipeline. */
+  pipeline?: boolean;
 }
 
 export interface ParseResult {

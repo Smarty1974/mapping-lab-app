@@ -1,5 +1,5 @@
 import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
-import { decodeDataset, fromBase64, parseCopybook } from '@mapping-lab/cobol';
+import { decodeDataset, fromBase64, parseCopybook, toBase64 } from '@mapping-lab/cobol';
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from './csv';
 import { runSpec } from './engine';
@@ -591,4 +591,167 @@ timeline:
       x: add_days(src.a.d, src.a.n)`), { a: 'd,n\n2024-02-28,1\n2024-03-01,-1\n9999-12-31,1\n2023-02-30,1\n,1\n0099-01-01,-1\n' });
     expect(r.targets[0]!.data.rows.map((x) => x.values.x)).toEqual(['2024-02-29', '2024-02-29', '9999-12-31', null, null, '0098-12-31']);
   });
+
+  it('formato pipeline: filter, validate, reduce con maintain, union, scarti dei passi a monte, report', () => {
+    const spec = `key: anagrafica.prodotto_cliente.full
+version: 1.0.0
+
+pipeline:
+
+  - name: clienti
+    type: csv
+    separator: "|"
+    fields:                                   # campi calcolati, in aggiunta alle colonne del file
+      saldo: to_number(src.clienti.saldo)     # stesso nome di una colonna la sostituisce
+      id_normalizzato: lower(trim(src.clienti.id))
+
+  - name: prodotti
+    type: parquet
+    fields:
+      id_cliente: lower(trim(id_cliente))
+
+  - name: host_cobol                          # tracciato posizionale host (COBOL)
+    type: host
+    copybook: MY_COPYBOOK.cpy
+    encoding: cp1144
+    record: fixed
+    float: ibm
+    options:
+      display_pic_always_string: true
+    fields:
+      id_cliente: lower(trim(src.host_cobol.SPE_ID_CLIENTE))
+      saldo: map(src.host_cobol.SPE_SALDO)
+      prodotto: concat("P", src.host_cobol.SPE_PRODOTTO)
+
+  # --- trasformazioni
+  - name: clienti_attivi                      # le righe escluse spariscono, non diventano scarti
+    type: filter
+    source: clienti
+    rules:
+      - saldo > -100
+
+  - name: clienti_prodotti
+    type: join
+    left: clienti_attivi
+    right: prodotti
+    how: left
+    on:
+      - left: id_normalizzato
+        right: id_cliente
+
+  - name: rapporti
+    type: mapping
+    source: clienti_prodotti
+    fields:
+      id_cliente: map(src.clienti_attivi.id_normalizzato)
+      saldo: map(src.clienti_attivi.saldo)
+      credit: condition(saldo < 0, "false", "true")
+      tipo_record: fixed("PROD0")
+      num_clienti_categoria: window(count($rows), group_by(src.prodotti.categoria))
+      saldo_massimo: window(max(saldo), group_by(id_cliente))
+      prd_0: map(src.prodotti.prd_0)
+      prd_1: map(src.prodotti.prd_1)
+
+  - name: rapporti_ok
+    type: validate
+    source: rapporti
+    rules:
+      - not_null(num_clienti_categoria)
+      - saldo_massimo < 2000
+
+  - name: rapporti_per_prodotto
+    type: expand
+    source: rapporti_ok
+    how: unpivot
+    columns: [prd_0, prd_1]
+    into: prodotto
+    drop: [prd_0, prd_1]
+    skip_null: true
+
+  - name: prodotti_validi
+    type: filter
+    source: rapporti_per_prodotto
+    rules:
+      - prodotto != "CA07"
+
+  - name: prodotti_unici
+    type: reduce
+    source: prodotti_validi
+    group_by: [prodotto]
+    keep: [min(saldo_massimo)]
+    into: [saldo_massimo]
+    maintain: [id_cliente]
+
+  - name: tutti_i_prodotti
+    type: union
+    sources: [prodotti_unici, host_cobol]
+
+targets:
+  - source: tutti_i_prodotti
+    schema: clienti_prodotto@1.0
+    rejected: clienti_prodotto_scarti
+    policy:
+      acceptance: threshold
+      threshold:
+      scope: rows
+      min_rate: 0.6
+
+reconcile:
+  - target: clienti_prodotto
+    checks:
+      - count_distinct(tgt.id_cliente) = count(src.clienti_attivi.$rows)
+
+report:
+  enabled: true
+  debug: true
+  path: target/reports
+  name: clienti_prodotto.md
+`;
+    const inputs = { clienti: EXAMPLE_INPUTS.clienti!, prodotti: EXAMPLE_INPUTS.prodotti!, host_cobol: EXAMPLE_INPUTS.speciale! } as never;
+    const r = runSpec(spec, inputs, { copybooks: EXAMPLE_COPYBOOKS });
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.targets.map((t) => t.name)).toEqual(['clienti_prodotto']);
+    const t = r.targets[0]!;
+    // CC01 ha due clienti diversi: maintain [id_cliente] manda il gruppo negli scarti
+    expect(t.data.rows.map((x) => `${x.values.prodotto} ${x.values.id_cliente}`)).toEqual(['DR05 c001', 'CC02 c005', 'PSPEC1 c900', 'PSPEC2 c901']);
+    expect(t.rejected.map((x) => x.reasons[0])).toEqual(['maintain id_cliente: valori diversi nel gruppo prodotto="CC01" ("c001", "c005")', 'maintain id_cliente: valori diversi nel gruppo prodotto="CC01" ("c001", "c005")']);
+    expect(t.policy.rate).toBe(0.5); // 2 valide su 4 arrivate al reduce (le righe aggiunte dalla union non contano)
+    expect(r.steps.find((s) => s.title.startsWith('Filtro clienti_attivi'))!.rowsOut).toBe(3);
+    expect(r.report).toContain('| clienti_prodotto | 4 | 2 | RIFIUTATO |');
+    expect(r.report).toContain('## Dati dei passi');
+    // con saldo_massimo < 1000 la validate scarta c001: gli scarti a monte contano nel target
+    const r2 = runSpec(spec.replace('saldo_massimo < 2000', 'saldo_massimo < 1000'), inputs, { copybooks: EXAMPLE_COPYBOOKS });
+    expect(r2.targets[0]!.rejected.map((x) => x.reasons[0]!.split(':')[0])).toEqual(['rapporti_per_prodotto', 'rapporti_per_prodotto']);
+    expect(r2.targets[0]!.policy.passed).toBe(false);
+  });
+
+  it('display_pic_always_string: i numeri DISPLAY restano testo con gli zeri', () => {
+    const spec = `key: d
+version: 1.0.0
+pipeline:
+  - name: h
+    type: host
+    encoding: latin1
+    record: lines
+    options:
+      display_pic_always_string: true
+    copybook: |
+      01 R.
+        05 A PIC 9(5).
+        05 B PIC S9(3)V99.
+  - name: m
+    type: mapping
+    source: h
+    fields:
+      a: map(A)
+      b: map(B)
+targets:
+  - source: m
+    schema: out@1.0
+`;
+    const r = runSpec(spec, { h: { content: toBase64(Uint8Array.from('0012300120\n000001234}\n', (c) => c.charCodeAt(0))), format: 'binary' } });
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.targets[0]!.data.rows.map((x) => `${x.values.a} ${x.values.b}`)).toEqual(['00123 001.20', '00000 -123.40']);
+  });
 });
+

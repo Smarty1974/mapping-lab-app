@@ -1,9 +1,10 @@
 key: test_pc9999
-version: 0.9.0
+version: 1.0.0
 
-# Riconduzione delle deroghe PC999 e condizioni complete del rapporto.
-#  A. rapporti presenti nelle deroghe (uno per chiave), con il legame alla convenzione e,
-#     tramite la convenzione, l'entità del listino (map_product_new)              → rapporti_conv
+# Riconduzione delle deroghe PC999 e condizioni complete del rapporto (formato pipeline: passi con un nome,
+# ognuno legge i precedenti; in fondo i target dicono quali passi sono le uscite).
+#  A. rapporti presenti nelle deroghe (uno per chiave), con il legame alla convenzione e, tramite la convenzione,
+#     l'entità del listino (map_product_new)                                    → rapporti_conv
 #     × tutte le condizioni dei listini della loro entità                       → rapporti_listino
 #     chiave del listino: cd_company, cd_entity, entity_type
 #     Ogni legame deve trovare la sua riga in map_product_new: altrimenti il processo è RIFIUTATO.
@@ -13,294 +14,253 @@ version: 0.9.0
 #  D. linee temporali di validità, nel periodo di adesione del rapporto alla convenzione (legame):
 #     periodi contigui senza buchi: standard, poi la deroga nel suo periodo, poi di nuovo lo standard.
 #     D1. per rapporto, listino e condizione nuova                              → timeline_condizione_nuova
-#     D2. per rapporto e condizione host (vecchia); tra i listini vince il più recente   → timeline_condizione_vecchia
-#  E. flusso pilota PCCON0GH000 (tracciato CNDZ0): i periodi a standard di D2, senza quelli in deroga → pc999_senza_deroghe
-#     un record per periodo; vedi ATE_TWS_PCCON0GH000 v.00.
-#     Ordinato per identificativo, rapporto e tipo record; I-IDENTIFICATIVO è un progressivo per rapporto.
+#     D2. per rapporto e condizione host (vecchia); tra i listini vince il più recente → timeline_condizione_vecchia
+#  E. flusso pilota PCCON0GH000 (tracciato CNDZ0): i periodi a standard di D2, senza quelli in deroga
+#                                                                                → pc999_senza_deroghe
+#     un record per periodo; vedi ATE_TWS_PCCON0GH000 v.00. Ordinato per identificativo, rapporto e tipo
+#     record; I-IDENTIFICATIVO è un progressivo per rapporto.
 #
 # Date: le linee temporali usano la validità vera (AAAA-MM-GG, estremi inclusi). Le decorrenze host (deroghe,
 # legami e flusso PC999) sono "data validità - 1 giorno": in lettura si aggiunge un giorno, in scrittura si toglie.
 # Una deroga con decorrenza = scadenza non vale nessun giorno: non entra nelle linee temporali.
 
-sources:
-  input:
-    - name: deroghe
-      type: host
-      copybook: TRACCIATO_DEROGHE.cpy       # dalla libreria «Copybook»
-      encoding: latin1                      # file di testo (non EBCDIC)
-      record: lines                         # un record per riga
-      float: ibm
-      fields:
-        cd_company: condition(src.deroghe.COD_ABI = "01025", "01",
-                    condition(src.deroghe.COD_ABI = "03069", "02", "99"))
-        # validità della deroga come AAAA-MM-GG (i file hanno GG.MM.AAAA): la decorrenza host è "validità - 1 giorno"
-        dal: add_days(concat(substr(src.deroghe.DATA_DECO_RAP_COND, 7, 4), "-", substr(src.deroghe.DATA_DECO_RAP_COND, 4, 2), "-", substr(src.deroghe.DATA_DECO_RAP_COND, 1, 2)), 1)
-        al: concat(substr(src.deroghe.DATA_DECA_RAP_COND, 7, 4), "-", substr(src.deroghe.DATA_DECA_RAP_COND, 4, 2), "-", substr(src.deroghe.DATA_DECA_RAP_COND, 1, 2))
-        # valore "vecchio": numero con segno (TIPO N), codice (TIPO C), parametro + spread (FORMATO P)
-        valore_deroga: condition(src.deroghe.FORMATO_CDZ = "P",
-                         concat(trim(src.deroghe.COD_PARAMETRO), " ", src.deroghe.PERC_PARAMETRO, "% ", src.deroghe.SEGNO_SPREAD, src.deroghe.SPREAD),
-                       condition(src.deroghe.TIPO_CDZ = "C", trim(src.deroghe.RAP_COND_CODICE),
-                       condition(src.deroghe.SEGNO_VALORE = "-", 0 - src.deroghe.VAL_RAP_CONDIZIONE, src.deroghe.VAL_RAP_CONDIZIONE)))
+pipeline:
+  # ═══ input
+  - name: deroghe
+    type: host
+    copybook: TRACCIATO_DEROGHE.cpy # dalla libreria «Copybook»
+    encoding: latin1 # file di testo (non EBCDIC)
+    record: lines # un record per riga
+    float: ibm
+    fields:
+      cd_company: condition(src.deroghe.COD_ABI = "01025", "01", condition(src.deroghe.COD_ABI = "03069", "02", "99"))
+      # validità della deroga come AAAA-MM-GG (i file hanno GG.MM.AAAA): la decorrenza host è "validità - 1 giorno"
+      dal: add_days(concat(substr(src.deroghe.DATA_DECO_RAP_COND, 7, 4), "-", substr(src.deroghe.DATA_DECO_RAP_COND, 4, 2), "-", substr(src.deroghe.DATA_DECO_RAP_COND, 1, 2)), 1)
+      al: concat(substr(src.deroghe.DATA_DECA_RAP_COND, 7, 4), "-", substr(src.deroghe.DATA_DECA_RAP_COND, 4, 2), "-", substr(src.deroghe.DATA_DECA_RAP_COND, 1, 2))
+      # valore "vecchio": numero con segno (TIPO N), codice (TIPO C), parametro + spread (FORMATO P)
+      valore_deroga: condition(src.deroghe.FORMATO_CDZ = "P", concat(trim(src.deroghe.COD_PARAMETRO), " ", src.deroghe.PERC_PARAMETRO, "% ", src.deroghe.SEGNO_SPREAD, src.deroghe.SPREAD), condition(src.deroghe.TIPO_CDZ = "C", trim(src.deroghe.RAP_COND_CODICE), condition(src.deroghe.SEGNO_VALORE = "-", 0 - src.deroghe.VAL_RAP_CONDIZIONE, src.deroghe.VAL_RAP_CONDIZIONE)))
 
-    - name: legami
-      type: host
-      copybook: TRACCIATO_LEGAMI_A_CV.cpy
-      encoding: latin1
-      record: lines
-      float: ibm
+  - name: legami
+    type: host
+    copybook: TRACCIATO_LEGAMI_A_CV.cpy
+    encoding: latin1
+    record: lines
+    float: ibm
 
-    - name: map_new_to_old
-      type: csv
-      separator: ","
+  - name: map_new_to_old
+    type: csv
+    separator: ","
 
-    - name: map_product_new
-      type: csv
-      separator: ","
+  - name: map_product_new
+    type: csv
+    separator: ","
 
-    - name: standard_value
-      type: csv
-      separator: ","
-      fields:
-        inizio: replace(substr(src.standard_value.val_begin_date, 1, 10), "-", "")
-        fine: replace(substr(src.standard_value.val_end_date, 1, 10), "-", "")
-        # validità dello standard come AAAA-MM-GG (vuota = da sempre / per sempre)
-        dal: substr(src.standard_value.val_begin_date, 1, 10)
-        al: substr(src.standard_value.val_end_date, 1, 10)
-        valore_standard: condition(src.standard_value.value_type = "C", trim(src.standard_value.value_std), to_number(src.standard_value.value_std))
+  - name: standard_value
+    type: csv
+    separator: ","
+    fields:
+      inizio: replace(substr(src.standard_value.val_begin_date, 1, 10), "-", "")
+      fine: replace(substr(src.standard_value.val_end_date, 1, 10), "-", "")
+      # validità dello standard come AAAA-MM-GG (vuota = da sempre / per sempre)
+      dal: substr(src.standard_value.val_begin_date, 1, 10)
+      al: substr(src.standard_value.val_end_date, 1, 10)
+      valore_standard: condition(src.standard_value.value_type = "C", trim(src.standard_value.value_std), to_number(src.standard_value.value_std))
 
-    # A1. i rapporti da considerare: quelli delle deroghe, una riga per rapporto
-    - name: rapporti
-      type: distinct
-      source: deroghe
-      by: [COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP]
-      fields:
-        cd_company: condition(src.rapporti.COD_ABI = "01025", "01",
-                    condition(src.rapporti.COD_ABI = "03069", "02", "99"))
-        # tipo entità del listino (l'entità viene dalla convenzione: map_product_new.cd_entity)
-        entity_type: map("B")
+  # A1. i rapporti da considerare: quelli delle deroghe, una riga per rapporto
+  - name: rapporti
+    type: distinct
+    source: deroghe
+    by: [ COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP ]
+    fields:
+      cd_company: condition(src.rapporti.COD_ABI = "01025", "01", condition(src.rapporti.COD_ABI = "03069", "02", "99"))
+      # tipo entità del listino (l'entità viene dalla convenzione: map_product_new.cd_entity)
+      entity_type: map("B")
 
-    # A2. ogni legame con l'entità del listino della sua convenzione (left: il legame senza mappatura resta,
-    #     così finisce in «legami_senza_prodotto» e fa fallire il processo invece di sparire)
-    - name: legami_conv
-      type: join
-      left: legami
-      right: map_product_new
-      how: left
-      on:
-        - left: COD_CONVENZIONE_RF         # colonna di legami (convenzione di riferimento)
-          right: cd_convention_reference   # colonna di map_product_new
-        - left: COD_CONVENZIONE_PC         # convenzione default o commerciale
-          right: cd_convention_default
+  # A2. ogni legame con l'entità del listino della sua convenzione (left: il legame senza mappatura resta,
+  #     così finisce in «legami_senza_prodotto» e fa fallire il processo invece di sparire)
+  - name: legami_conv
+    type: join
+    left: legami
+    right: map_product_new
+    how: left
+    on:
+      - left: COD_CONVENZIONE_RF # colonna di legami (convenzione di riferimento)
+        right: cd_convention_reference # colonna di map_product_new
+      - left: COD_CONVENZIONE_PC # convenzione default o commerciale
+        right: cd_convention_default
 
-    # entità di ogni rapporto (una riga per rapporto ed entità): serve a ricondurre le deroghe
-    - name: entita_rapporti
-      type: distinct
-      source: legami_conv
-      by: [COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP, map_product_new.cd_entity]
+  # entità di ogni rapporto (una riga per rapporto ed entità): serve a ricondurre le deroghe
+  - name: entita_rapporti
+    type: distinct
+    source: legami_conv
+    by: [ COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP, map_product_new.cd_entity ]
 
-    # A3. il legame alla convenzione del rapporto, con la sua entità (left: il rapporto resta anche senza legame
-    #     e finisce in «rapporti_senza_entita»)
-    - name: rapporti_conv
-      type: join
-      left: rapporti
-      right: legami_conv
-      how: left
-      on:
-        - left: COD_ABI
-          right: COD_ABI
-        - left: COD_FIL_RAPP
-          right: COD_FIL_RAPP
-        - left: COD_CAT_RAPP
-          right: COD_CAT_RAPP
-        - left: NUM_PROG_RAPP
-          right: NUM_PROG_RAPP
-      fields:
-        # data di riferimento per la validità dello standard: decorrenza del legame, AAAAMMGG
-        data_rif: concat(substr(src.legami.DATA_DECO_RAP_CONV, 7, 4), substr(src.legami.DATA_DECO_RAP_CONV, 4, 2), substr(src.legami.DATA_DECO_RAP_CONV, 1, 2))
-        # periodo di adesione alla convenzione (validità vera, AAAA-MM-GG): limita le linee temporali
-        ade_dal: coalesce(add_days(concat(substr(src.legami.DATA_DECO_RAP_CONV, 7, 4), "-", substr(src.legami.DATA_DECO_RAP_CONV, 4, 2), "-", substr(src.legami.DATA_DECO_RAP_CONV, 1, 2)), 1), "")
-        ade_al: condition(not_empty(src.legami.DATA_DECA_RAP_CONV),
-                  concat(substr(src.legami.DATA_DECA_RAP_CONV, 7, 4), "-", substr(src.legami.DATA_DECA_RAP_CONV, 4, 2), "-", substr(src.legami.DATA_DECA_RAP_CONV, 1, 2)), "9999-12-31")
+  # A3. il legame alla convenzione del rapporto, con la sua entità (left: il rapporto resta anche senza legame
+  #     e finisce in «rapporti_senza_entita»)
+  - name: rapporti_conv
+    type: join
+    left: rapporti
+    right: legami_conv
+    how: left
+    on:
+      - left: COD_ABI
+        right: COD_ABI
+      - left: COD_FIL_RAPP
+        right: COD_FIL_RAPP
+      - left: COD_CAT_RAPP
+        right: COD_CAT_RAPP
+      - left: NUM_PROG_RAPP
+        right: NUM_PROG_RAPP
+    fields:
+      # data di riferimento per la validità dello standard: decorrenza del legame, AAAAMMGG
+      data_rif: concat(substr(src.legami.DATA_DECO_RAP_CONV, 7, 4), substr(src.legami.DATA_DECO_RAP_CONV, 4, 2), substr(src.legami.DATA_DECO_RAP_CONV, 1, 2))
+      # periodo di adesione alla convenzione (validità vera, AAAA-MM-GG): limita le linee temporali
+      ade_dal: coalesce(add_days(concat(substr(src.legami.DATA_DECO_RAP_CONV, 7, 4), "-", substr(src.legami.DATA_DECO_RAP_CONV, 4, 2), "-", substr(src.legami.DATA_DECO_RAP_CONV, 1, 2)), 1), "")
+      ade_al: condition(not_empty(src.legami.DATA_DECA_RAP_CONV), concat(substr(src.legami.DATA_DECA_RAP_CONV, 7, 4), "-", substr(src.legami.DATA_DECA_RAP_CONV, 4, 2), "-", substr(src.legami.DATA_DECA_RAP_CONV, 1, 2)), "9999-12-31")
 
-    # A4. ogni rapporto con tutte le condizioni dei listini (cd_version) della sua entità
-    - name: rapporti_listino
-      type: join
-      left: rapporti_conv
-      right: standard_value
-      how: inner
-      on:
-        - left: rapporti.cd_company
-          right: cd_company
-        - left: map_product_new.cd_entity
-          right: entity
-        - left: rapporti.entity_type
-          right: entity_type
-      fields:
-        # lo standard vale alla data di riferimento (senza date, o senza legame, vale sempre)
-        std_valido: (is_null(src.standard_value.inizio) or src.standard_value.inizio = "" or src.rapporti_conv.data_rif = "" or src.standard_value.inizio <= src.rapporti_conv.data_rif)
-                    and (is_null(src.standard_value.fine) or src.standard_value.fine = "" or src.rapporti_conv.data_rif = "" or src.standard_value.fine >= src.rapporti_conv.data_rif)
-        # periodo dello standard dentro l'adesione (vuoto se l'inizio supera la fine: lo standard non vale nell'adesione)
-        tl_dal: condition(coalesce(src.standard_value.dal, "") > src.rapporti_conv.ade_dal, src.standard_value.dal, src.rapporti_conv.ade_dal)
-        tl_al: condition(not_empty(src.standard_value.al) and src.standard_value.al < src.rapporti_conv.ade_al, src.standard_value.al, src.rapporti_conv.ade_al)
-        in_adesione: src.rapporti_listino.tl_dal <= src.rapporti_listino.tl_al
+  # A4. ogni rapporto con tutte le condizioni dei listini (cd_version) della sua entità
+  - name: rapporti_listino
+    type: join
+    left: rapporti_conv
+    right: standard_value
+    how: inner
+    on:
+      - left: rapporti.cd_company
+        right: cd_company
+      - left: map_product_new.cd_entity
+        right: entity
+      - left: rapporti.entity_type
+        right: entity_type
+    fields:
+      # lo standard vale alla data di riferimento (senza date, o senza legame, vale sempre)
+      std_valido: (is_null(src.standard_value.inizio) or src.standard_value.inizio = "" or src.rapporti_conv.data_rif = "" or src.standard_value.inizio <= src.rapporti_conv.data_rif) and (is_null(src.standard_value.fine) or src.standard_value.fine = "" or src.rapporti_conv.data_rif = "" or src.standard_value.fine >= src.rapporti_conv.data_rif)
+      # periodo dello standard dentro l'adesione (vuoto se l'inizio supera la fine: lo standard non vale nell'adesione)
+      tl_dal: condition(coalesce(src.standard_value.dal, "") > src.rapporti_conv.ade_dal, src.standard_value.dal, src.rapporti_conv.ade_dal)
+      tl_al: condition(not_empty(src.standard_value.al) and src.standard_value.al < src.rapporti_conv.ade_al, src.standard_value.al, src.rapporti_conv.ade_al)
+      in_adesione: src.rapporti_listino.tl_dal <= src.rapporti_listino.tl_al
 
-    # B1. ogni deroga con l'entità del suo rapporto
-    - name: deroghe_entita
-      type: join
-      left: deroghe
-      right: entita_rapporti
-      how: left                             # left: senza entità la deroga non si riconduce e va in «non_ricondotte»
-      on:
-        - left: COD_ABI
-          right: COD_ABI
-        - left: COD_FIL_RAPP
-          right: COD_FIL_RAPP
-        - left: COD_CAT_RAPP
-          right: COD_CAT_RAPP
-        - left: NUM_PROG_RAPP
-          right: NUM_PROG_RAPP
+  # B1. ogni deroga con l'entità del suo rapporto
+  - name: deroghe_entita
+    type: join
+    left: deroghe
+    right: entita_rapporti
+    how: left # left: senza entità la deroga non si riconduce e va in «non_ricondotte»
+    on:
+      - left: COD_ABI
+        right: COD_ABI
+      - left: COD_FIL_RAPP
+        right: COD_FIL_RAPP
+      - left: COD_CAT_RAPP
+        right: COD_CAT_RAPP
+      - left: NUM_PROG_RAPP
+        right: NUM_PROG_RAPP
 
-    # B2. condizione vecchia della deroga → condizione nuova (per società ed entità)
-    - name: deroghe_ricondotte
-      type: join
-      left: deroghe_entita
-      right: map_new_to_old
-      how: left                             # left: chi non si riconduce va in «non_ricondotte»
-      on:
-        - left: deroghe.cd_company
-          right: cd_company
-        - left: entita_rapporti.cd_entity
-          right: cd_entity
-        - left: COD_CONDIZIONE
-          right: cd_condition_old
+  # B2. condizione vecchia della deroga → condizione nuova (per società ed entità)
+  - name: deroghe_ricondotte
+    type: join
+    left: deroghe_entita
+    right: map_new_to_old
+    how: left # left: chi non si riconduce va in «non_ricondotte»
+    on:
+      - left: deroghe.cd_company
+        right: cd_company
+      - left: entita_rapporti.cd_entity
+        right: cd_entity
+      - left: COD_CONDIZIONE
+        right: cd_condition_old
 
-    # C. condizioni del rapporto: lo standard, sostituito dalla deroga quando c'è ed è diversa
-    - name: condizioni
-      type: join
-      left: rapporti_listino
-      right: deroghe_ricondotte
-      how: left                             # tutte le condizioni del listino, con o senza deroga
-      on:
-        - left: rapporti.COD_ABI
-          right: deroghe.COD_ABI
-        - left: rapporti.COD_FIL_RAPP
-          right: deroghe.COD_FIL_RAPP
-        - left: rapporti.COD_CAT_RAPP
-          right: deroghe.COD_CAT_RAPP
-        - left: rapporti.NUM_PROG_RAPP
-          right: deroghe.NUM_PROG_RAPP
-        - left: cd_condition
-          right: cd_condition_new
-        - left: cd_condition_progr
-          right: cd_condition_new_progr
-      fields:
-        ha_deroga: not_null(src.deroghe.COD_CONDIZIONE)
-        diverso: src.condizioni.ha_deroga and not(coalesce(src.deroghe.valore_deroga = src.standard_value.valore_standard, false))
-        esito: condition(src.condizioni.diverso, "DEROGA", condition(src.condizioni.ha_deroga, "DEROGA_UGUALE_STANDARD", "STANDARD"))
-        valore: condition(src.condizioni.diverso, src.deroghe.valore_deroga, src.standard_value.valore_standard)
-        # periodo della deroga dentro l'adesione
-        tl_dal: condition(coalesce(src.deroghe.dal, "") > src.rapporti_conv.ade_dal, src.deroghe.dal, src.rapporti_conv.ade_dal)
-        tl_al: condition(not_empty(src.deroghe.al) and src.deroghe.al < src.rapporti_conv.ade_al, src.deroghe.al, src.rapporti_conv.ade_al)
+  # C. condizioni del rapporto: lo standard, sostituito dalla deroga quando c'è ed è diversa
+  - name: condizioni
+    type: join
+    left: rapporti_listino
+    right: deroghe_ricondotte
+    how: left # tutte le condizioni del listino, con o senza deroga
+    on:
+      - left: rapporti.COD_ABI
+        right: deroghe.COD_ABI
+      - left: rapporti.COD_FIL_RAPP
+        right: deroghe.COD_FIL_RAPP
+      - left: rapporti.COD_CAT_RAPP
+        right: deroghe.COD_CAT_RAPP
+      - left: rapporti.NUM_PROG_RAPP
+        right: deroghe.NUM_PROG_RAPP
+      - left: cd_condition
+        right: cd_condition_new
+      - left: cd_condition_progr
+        right: cd_condition_new_progr
+    fields:
+      ha_deroga: not_null(src.deroghe.COD_CONDIZIONE)
+      diverso: src.condizioni.ha_deroga and not(coalesce(src.deroghe.valore_deroga = src.standard_value.valore_standard, false))
+      esito: condition(src.condizioni.diverso, "DEROGA", condition(src.condizioni.ha_deroga, "DEROGA_UGUALE_STANDARD", "STANDARD"))
+      valore: condition(src.condizioni.diverso, src.deroghe.valore_deroga, src.standard_value.valore_standard)
+      # periodo della deroga dentro l'adesione
+      tl_dal: condition(coalesce(src.deroghe.dal, "") > src.rapporti_conv.ade_dal, src.deroghe.dal, src.rapporti_conv.ade_dal)
+      tl_al: condition(not_empty(src.deroghe.al) and src.deroghe.al < src.rapporti_conv.ade_al, src.deroghe.al, src.rapporti_conv.ade_al)
 
-    # verifica: deroghe ricondotte la cui condizione nuova non è in nessun listino
-    - name: verifica_listino
-      type: join
-      left: deroghe_ricondotte
-      right: standard_value
-      how: left
-      on:
-        - left: deroghe.cd_company
-          right: cd_company
-        - left: entita_rapporti.cd_entity
-          right: entity
-        - left: cd_condition_new
-          right: cd_condition
-        - left: cd_condition_new_progr
-          right: cd_condition_progr
+  # verifica: deroghe ricondotte la cui condizione nuova non è in nessun listino
+  - name: verifica_listino
+    type: join
+    left: deroghe_ricondotte
+    right: standard_value
+    how: left
+    on:
+      - left: deroghe.cd_company
+        right: cd_company
+      - left: entita_rapporti.cd_entity
+        right: entity
+      - left: cd_condition_new
+        right: cd_condition
+      - left: cd_condition_new_progr
+        right: cd_condition_progr
 
-    # D2. condizioni dei listini con il codice condizione host (vecchio): una condizione nuova può avere più
-    #     codici vecchi (n:1), ognuno ha la sua linea temporale
-    - name: standard_host
-      type: join
-      left: rapporti_listino
-      right: map_new_to_old
-      how: inner                            # senza codice vecchio la condizione non si può scrivere su host
-      on:
-        - left: rapporti.cd_company
-          right: cd_company
-        - left: map_product_new.cd_entity
-          right: cd_entity
-        - left: rapporti.entity_type
-          right: cd_entity_type
-        - left: standard_value.cd_condition
-          right: cd_condition_new
-        - left: standard_value.cd_condition_progr
-          right: cd_condition_new_progr
+  # D2. condizioni dei listini con il codice condizione host (vecchio): una condizione nuova può avere più
+  #     codici vecchi (n:1), ognuno ha la sua linea temporale
+  - name: standard_host
+    type: join
+    left: rapporti_listino
+    right: map_new_to_old
+    how: inner # senza codice vecchio la condizione non si può scrivere su host
+    on:
+      - left: rapporti.cd_company
+        right: cd_company
+      - left: map_product_new.cd_entity
+        right: cd_entity
+      - left: rapporti.entity_type
+        right: cd_entity_type
+      - left: standard_value.cd_condition
+        right: cd_condition_new
+      - left: standard_value.cd_condition_progr
+        right: cd_condition_new_progr
 
-    # D2. ogni deroga (codice vecchio) con il legame del suo rapporto, per limitarla al periodo di adesione
-    - name: deroghe_legame
-      type: join
-      left: deroghe
-      right: rapporti_conv
-      how: inner                            # il rapporto delle deroghe ha sempre la riga (vedi rapporti_senza_entita)
-      on:
-        - left: COD_ABI
-          right: rapporti.COD_ABI
-        - left: COD_FIL_RAPP
-          right: rapporti.COD_FIL_RAPP
-        - left: COD_CAT_RAPP
-          right: rapporti.COD_CAT_RAPP
-        - left: NUM_PROG_RAPP
-          right: rapporti.NUM_PROG_RAPP
-      fields:
-        tl_dal: condition(coalesce(src.deroghe.dal, "") > src.rapporti_conv.ade_dal, src.deroghe.dal, src.rapporti_conv.ade_dal)
-        tl_al: condition(not_empty(src.deroghe.al) and src.deroghe.al < src.rapporti_conv.ade_al, src.deroghe.al, src.rapporti_conv.ade_al)
+  # D2. ogni deroga (codice vecchio) con il legame del suo rapporto, per limitarla al periodo di adesione
+  - name: deroghe_legame
+    type: join
+    left: deroghe
+    right: rapporti_conv
+    how: inner # il rapporto delle deroghe ha sempre la riga (vedi rapporti_senza_entita)
+    on:
+      - left: COD_ABI
+        right: rapporti.COD_ABI
+      - left: COD_FIL_RAPP
+        right: rapporti.COD_FIL_RAPP
+      - left: COD_CAT_RAPP
+        right: rapporti.COD_CAT_RAPP
+      - left: NUM_PROG_RAPP
+        right: rapporti.NUM_PROG_RAPP
+    fields:
+      tl_dal: condition(coalesce(src.deroghe.dal, "") > src.rapporti_conv.ade_dal, src.deroghe.dal, src.rapporti_conv.ade_dal)
+      tl_al: condition(not_empty(src.deroghe.al) and src.deroghe.al < src.rapporti_conv.ade_al, src.deroghe.al, src.rapporti_conv.ade_al)
 
-    # E. la linea temporale per codice vecchio, già calcolata (target timeline_condizione_vecchia), come sorgente
-    - name: linea_vecchia
-      type: target
-      target: timeline_condizione_vecchia
-      fields:
-        # date host GG.MM.AAAA: decorrenza = inizio del periodo - 1 giorno, scadenza = fine del periodo
-        deco: add_days(src.linea_vecchia.data_inizio, -1)
-        deco_host: condition(not_empty(src.linea_vecchia.deco),
-                     concat(substr(src.linea_vecchia.deco, 9, 2), ".", substr(src.linea_vecchia.deco, 6, 2), ".", substr(src.linea_vecchia.deco, 1, 4)), "01.01.1951")
-        scad_host: condition(not_empty(src.linea_vecchia.data_fine),
-                     concat(substr(src.linea_vecchia.data_fine, 9, 2), ".", substr(src.linea_vecchia.data_fine, 6, 2), ".", substr(src.linea_vecchia.data_fine, 1, 4)), "31.12.9999")
-
-# TODO: Eventualmente gestire le Promozioni -> Sconti di struttura; meglio non gestirla in migrazione
-
-targets:
-  - schema: condizioni_rapporto@1.0         # tutte le condizioni di ogni rapporto, per listino
-    rejected: condizioni_rapporto_scarti
-  - schema: deroghe_da_applicare@1.0        # solo le condizioni con valore della deroga
-    rejected: deroghe_da_applicare_scarti
-  - schema: non_ricondotte@1.0              # COD_CONDIZIONE senza riga in map_new_to_old
-    rejected: non_ricondotte_scarti
-  - schema: fuori_listino@1.0               # condizione nuova assente da tutti i listini
-    rejected: fuori_listino_scarti
-  - schema: timeline_condizione_nuova@1.0   # linea temporale per condizione nuova (e listino): standard e deroghe
-    rejected: timeline_condizione_nuova_scarti
-  - schema: timeline_condizione_vecchia@1.0 # linea temporale per condizione host (vecchia): base del flusso PC999
-    rejected: timeline_condizione_vecchia_scarti
-  - schema: legami_senza_prodotto@1.0       # legami senza riga in map_product_new: devono essere zero
-    rejected: legami_senza_prodotto_scarti
-  - schema: rapporti_senza_entita@1.0       # rapporti delle deroghe senza legame o senza entità: devono essere zero
-    rejected: rapporti_senza_entita_scarti
-  - schema: condizioni_PC999@1.0            # Flusso verso PC999 tutte le condizioni a standard o con convenzione non presente nel file
-                                            # deroghe. Passare a PC999 tutti i recod delle deroghe n:1 CNZ0 e i valori standard
-  - schema: pc999_senza_deroghe@1.0         # flusso pilota PCCON0GH000: i periodi a standard della linea per codice vecchio
-    rejected: pc999_senza_deroghe_scarti
-    output:
-      format: host
-      copybook: PCCON0_CNDZ0.cpy            # tracciato del cap. 6 della specifica
-      encoding: latin1                      # flusso di testo, un record per riga
-      record: lines
-
-mapping:
-  - target: condizioni_rapporto
+  # ═══ C. condizioni del rapporto, per listino (lo standard valido alla decorrenza del legame)
+  - name: condizioni_valide
+    type: filter
     source: condizioni
-    where: src.rapporti_listino.std_valido
+    rules:
+      - src.rapporti_listino.std_valido
+
+  - name: condizioni_righe
+    type: mapping
+    source: condizioni_valide
     fields:
       cd_company: map(src.rapporti.cd_company)
       cd_entity: map(src.map_product_new.cd_entity)
@@ -322,11 +282,133 @@ mapping:
       data_decorrenza: coalesce(src.deroghe.DATA_DECO_RAP_COND, src.legami.DATA_DECO_RAP_CONV)
       data_scadenza: coalesce(src.deroghe.DATA_DECA_RAP_COND, src.legami.DATA_DECA_RAP_CONV)
 
-  # D1. linea temporale per condizione nuova: una riga per periodo di ogni standard (anche più periodi, es. T001),
-  #     limitato all'adesione …
-  - target: timeline_condizione_nuova
+  # Più condizioni vecchie possono confluire nella stessa condizione nuova (es. 32016, 32017, 32025 → B001/0000):
+  # una sola riga per rapporto, listino e condizione; n_deroghe e valori_diversi dicono quante deroghe sono confluite.
+  - name: condizioni_rapporto
+    type: reduce
+    source: condizioni_righe
+    group_by: [abi, filiale, categoria, rapporto, cd_version, cd_condition, cd_condition_progr]
+    maintain: [cd_company, cd_entity, entity_type, convenzione, value_type, valore_standard]   # uguali nel gruppo
+    keep:                                     # dalla prima deroga confluita
+      cod_condizione_old: first(cod_condizione_old)
+      valore_deroga: first(valore_deroga)
+      esito: first(esito)
+      valore: first(valore)
+      data_decorrenza: first(data_decorrenza)
+      data_scadenza: first(data_scadenza)
+      n_deroghe: count(cod_condizione_old)
+      valori_diversi: count_distinct(valore_deroga)
+
+  # solo le condizioni con il valore della deroga
+  - name: deroghe_diverse
+    type: filter
+    source: condizioni
+    rules:
+      - src.rapporti_listino.std_valido and src.condizioni.diverso
+
+  - name: deroghe_righe
+    type: mapping
+    source: deroghe_diverse
+    fields:
+      cd_version: map(src.standard_value.cd_version)
+      rapporto: map(src.rapporti.NUM_PROG_RAPP)
+      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
+      cd_condition: map(src.standard_value.cd_condition)
+      cd_condition_progr: map(src.standard_value.cd_condition_progr)
+      value_type: map(src.standard_value.value_type)
+      valore_standard: map(src.standard_value.valore_standard)
+      valore: map(src.deroghe.valore_deroga)
+
+  - name: deroghe_da_applicare
+    type: reduce
+    source: deroghe_righe
+    group_by: [rapporto, cd_version, cd_condition, cd_condition_progr]
+    maintain: [value_type, valore_standard]
+    keep:
+      cod_condizione_old: first(cod_condizione_old)
+      valore: first(valore)
+      n_deroghe: count(cod_condizione_old)
+      valori_diversi: count_distinct(valore)
+
+  # ═══ verifiche: devono essere tutte vuote
+  # COD_CONDIZIONE senza riga in map_new_to_old
+  - name: deroghe_non_ricondotte
+    type: filter
+    source: deroghe_ricondotte
+    rules:
+      - is_null(src.map_new_to_old.cd_condition_new)
+
+  - name: non_ricondotte
+    type: mapping
+    source: deroghe_non_ricondotte
+    fields:
+      rapporto: map(src.deroghe.NUM_PROG_RAPP)
+      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
+      valore_deroga: map(src.deroghe.valore_deroga)
+
+  # condizione nuova assente da tutti i listini
+  - name: deroghe_fuori_listino
+    type: filter
+    source: verifica_listino
+    rules:
+      - not_null(src.map_new_to_old.cd_condition_new) and is_null(src.standard_value.cd_condition)
+
+  - name: fuori_listino
+    type: mapping
+    source: deroghe_fuori_listino
+    fields:
+      rapporto: map(src.deroghe.NUM_PROG_RAPP)
+      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
+      cd_condition_new: map(src.map_new_to_old.cd_condition_new)
+      cd_condition_new_progr: map(src.map_new_to_old.cd_condition_new_progr)
+      valore_deroga: map(src.deroghe.valore_deroga)
+
+  # ogni legame deve andare in join con map_product_new
+  - name: legami_senza_mappatura
+    type: filter
+    source: legami_conv
+    rules:
+      - is_null(src.map_product_new.cd_entity)
+
+  - name: legami_senza_prodotto
+    type: mapping
+    source: legami_senza_mappatura
+    fields:
+      abi: map(src.legami.COD_ABI)
+      filiale: map(src.legami.COD_FIL_RAPP)
+      categoria: map(src.legami.COD_CAT_RAPP)
+      rapporto: map(src.legami.NUM_PROG_RAPP)
+      convenzione_pc: map(src.legami.COD_CONVENZIONE_PC)
+      convenzione_rf: map(src.legami.COD_CONVENZIONE_RF)
+
+  # ogni rapporto delle deroghe deve avere un legame con entità, altrimenti le sue condizioni sparirebbero
+  - name: rapporti_senza_mappatura
+    type: filter
+    source: rapporti_conv
+    rules:
+      - is_null(src.map_product_new.cd_entity)
+
+  - name: rapporti_senza_entita
+    type: mapping
+    source: rapporti_senza_mappatura
+    fields:
+      abi: map(src.rapporti.COD_ABI)
+      filiale: map(src.rapporti.COD_FIL_RAPP)
+      categoria: map(src.rapporti.COD_CAT_RAPP)
+      rapporto: map(src.rapporti.NUM_PROG_RAPP)
+      ha_legame: not_null(src.legami.COD_ABI)
+
+  # ═══ D1. linea temporale per condizione nuova (e listino)
+  # una riga per periodo di ogni standard (anche più periodi, es. T001), limitato all'adesione …
+  - name: standard_in_adesione
+    type: filter
     source: rapporti_listino
-    where: src.rapporti_listino.in_adesione
+    rules:
+      - src.rapporti_listino.in_adesione
+
+  - name: periodi_standard_nuova
+    type: mapping
+    source: standard_in_adesione
     fields:
       abi: map(src.rapporti.COD_ABI)
       filiale: map(src.rapporti.COD_FIL_RAPP)
@@ -345,11 +427,18 @@ mapping:
       cod_condizione_old: fixed(null)
       valore: map(src.standard_value.valore_standard)
       valore_standard: map(src.standard_value.valore_standard)
-  # … e una per ogni deroga ricondotta, nel suo periodo (dentro l'adesione) e su ogni listino della condizione:
-  #     vince sullo standard; una deroga che non vale nessun giorno dell'adesione non entra
-  - target: timeline_condizione_nuova
+
+  # … e una per ogni deroga ricondotta, nel suo periodo dentro l'adesione e su ogni listino della condizione;
+  # una deroga che non vale nessun giorno dell'adesione non entra
+  - name: deroghe_in_adesione
+    type: filter
     source: condizioni
-    where: src.condizioni.ha_deroga and src.condizioni.tl_dal <= src.condizioni.tl_al
+    rules:
+      - src.condizioni.ha_deroga and src.condizioni.tl_dal <= src.condizioni.tl_al
+
+  - name: periodi_deroga_nuova
+    type: mapping
+    source: deroghe_in_adesione
     fields:
       abi: map(src.rapporti.COD_ABI)
       filiale: map(src.rapporti.COD_FIL_RAPP)
@@ -369,13 +458,34 @@ mapping:
       valore: map(src.deroghe.valore_deroga)
       valore_standard: map(src.standard_value.valore_standard)
 
-  # D2. linea temporale per condizione host (vecchia): i periodi di ogni listino che ha la condizione, nell'adesione.
-  #     Se più listini valgono nello stesso giorno vince il più recente (priorità 1,cd_version: 00003 su 00000);
-  #     uno standard numerico senza valore (es. T010/T015 nel listino 00003) non entra: resta l'altro listino.
-  - target: timeline_condizione_vecchia
+  - name: periodi_nuova
+    type: union
+    sources: [periodi_standard_nuova, periodi_deroga_nuova]
+
+  # in ogni giorno vale la riga con priorità più alta (la deroga sullo standard); dove la deroga finisce torna lo
+  # standard. Periodi consecutivi con stessa origine e stesso valore diventano uno solo (merge).
+  - name: timeline_condizione_nuova
+    type: timeline
+    source: periodi_nuova
+    group_by: [abi, filiale, categoria, rapporto, cd_version, cd_condition, cd_condition_progr]
+    from: data_inizio
+    to: data_fine
+    priority: priorita
+    merge: [origine, valore]
+
+  # ═══ D2. linea temporale per condizione host (vecchia): i periodi di ogni listino che ha la condizione,
+  # nell'adesione. Se più listini valgono nello stesso giorno vince il più recente (priorità 1,cd_version:
+  # 00003 su 00000); uno standard numerico senza valore (es. T010/T015 nel listino 00003) non entra.
+  - name: standard_host_in_adesione
+    type: filter
     source: standard_host
-    where: src.rapporti_listino.in_adesione
-           and (src.standard_value.value_type = "C" or not_empty(src.standard_value.value_std))
+    rules:
+      - src.rapporti_listino.in_adesione
+      - src.standard_value.value_type = "C" or not_empty(src.standard_value.value_std)
+
+  - name: periodi_standard_vecchia
+    type: mapping
+    source: standard_host_in_adesione
     fields:
       abi: map(src.rapporti.COD_ABI)
       filiale: map(src.rapporti.COD_FIL_RAPP)
@@ -394,10 +504,17 @@ mapping:
       convenzione: map(src.legami.COD_CONVENZIONE_PC)
       deco_adesione: map(src.legami.DATA_DECO_RAP_CONV)
       deca_adesione: map(src.legami.DATA_DECA_RAP_CONV)
+
   # … e le deroghe del rapporto sullo stesso codice host, nel loro periodo dentro l'adesione: vincono sullo standard
-  - target: timeline_condizione_vecchia
+  - name: deroghe_host_in_adesione
+    type: filter
     source: deroghe_legame
-    where: src.deroghe_legame.tl_dal <= src.deroghe_legame.tl_al
+    rules:
+      - src.deroghe_legame.tl_dal <= src.deroghe_legame.tl_al
+
+  - name: periodi_deroga_vecchia
+    type: mapping
+    source: deroghe_host_in_adesione
     fields:
       abi: map(src.deroghe.COD_ABI)
       filiale: map(src.deroghe.COD_FIL_RAPP)
@@ -417,151 +534,125 @@ mapping:
       deco_adesione: map(src.legami.DATA_DECO_RAP_CONV)
       deca_adesione: map(src.legami.DATA_DECA_RAP_CONV)
 
-  - target: deroghe_da_applicare
-    source: condizioni
-    where: src.rapporti_listino.std_valido and src.condizioni.diverso
-    fields:
-      cd_version: map(src.standard_value.cd_version)
-      rapporto: map(src.rapporti.NUM_PROG_RAPP)
-      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
-      cd_condition: map(src.standard_value.cd_condition)
-      cd_condition_progr: map(src.standard_value.cd_condition_progr)
-      value_type: map(src.standard_value.value_type)
-      valore_standard: map(src.standard_value.valore_standard)
-      valore: map(src.deroghe.valore_deroga)
+  - name: periodi_vecchia
+    type: union
+    sources: [periodi_standard_vecchia, periodi_deroga_vecchia]
 
-  # verifica: ogni legame deve andare in join con map_product_new
-  - target: legami_senza_prodotto
-    source: legami_conv
-    where: is_null(src.map_product_new.cd_entity)
-    fields:
-      abi: map(src.legami.COD_ABI)
-      filiale: map(src.legami.COD_FIL_RAPP)
-      categoria: map(src.legami.COD_CAT_RAPP)
-      rapporto: map(src.legami.NUM_PROG_RAPP)
-      convenzione_pc: map(src.legami.COD_CONVENZIONE_PC)
-      convenzione_rf: map(src.legami.COD_CONVENZIONE_RF)
-
-  # verifica: ogni rapporto delle deroghe deve avere un legame con entità, altrimenti le sue condizioni sparirebbero
-  - target: rapporti_senza_entita
-    source: rapporti_conv
-    where: is_null(src.map_product_new.cd_entity)
-    fields:
-      abi: map(src.rapporti.COD_ABI)
-      filiale: map(src.rapporti.COD_FIL_RAPP)
-      categoria: map(src.rapporti.COD_CAT_RAPP)
-      rapporto: map(src.rapporti.NUM_PROG_RAPP)
-      ha_legame: not_null(src.legami.COD_ABI)
-
-  # E. flusso pilota PCCON0GH000: un record condizione ('02', deroga 'D') per ogni periodo a standard della linea
-  #    temporale per codice vecchio; i periodi in deroga non si scrivono (li porterà il flusso delle deroghe)
-  - target: pc999_senza_deroghe
-    source: linea_vecchia
-    where: src.linea_vecchia.origine = "STANDARD"
-    fields:
-      # I_IDENTIFICATIVO: progressivo per rapporto, assegnato dopo l'ordinamento (blocco order in fondo)
-      I_RAP: concat(src.linea_vecchia.filiale, src.linea_vecchia.categoria, src.linea_vecchia.rapporto)
-      I_ATTRIBUTO: fixed("")                # attributo anagrafico: non presente negli input
-      I_DIVISA: fixed("EUR")
-      I_ABI: map(src.linea_vecchia.abi)
-      I_TIPO_RECORD: fixed("02")            # condizione
-      # sezione convenzione: adesione del rapporto alla convenzione del legame, con il periodo del legame
-      I_IND_CNV: fixed("A")                 # adesione: decorrenza e scadenza significative
-      I_CNV: map(src.linea_vecchia.convenzione)
-      I_DATA_DECO_ADE: map(src.linea_vecchia.deco_adesione)   # GG.MM.AAAA, già "validità - 1 giorno"
-      I_DATA_DECA_ADE: map(src.linea_vecchia.deca_adesione)
-      # sezione condizione
-      I_CDZ: map(src.linea_vecchia.cd_condition_old)
-      I_DIVISA_CDZ: fixed("EUR")
-      I_TIPO_OPE_CDZ: fixed("D")            # deroga: nuovo periodo di validità con il valore
-      I_TIPO_CDZ: condition(src.linea_vecchia.value_type = "C", "C", "N")
-      I_FORMATO_CDZ: condition(src.linea_vecchia.value_type = "P", "P", "N")
-      I_STRUTTURA_CDZ: fixed("N")           # singola: le condizioni a pacchetto (R/C) non sono riconoscibili dagli input
-      # periodo: decorrenza = inizio - 1 giorno ("data validità - 1 giorno"), scadenza = fine del periodo
-      I_DECO_CDZ: map(src.linea_vecchia.deco_host)
-      I_SCAD_CDZ: map(src.linea_vecchia.scad_host)
-      I_SEGNO_VALORE: condition(src.linea_vecchia.value_type != "C" and src.linea_vecchia.valore < 0, "-", "+")
-      I_VALORE: condition(src.linea_vecchia.value_type = "C", 0, abs(src.linea_vecchia.valore))
-      I_CODICE: condition(src.linea_vecchia.value_type = "C", src.linea_vecchia.valore, "")
-      # formula del parametro: non presente negli input (per 'P' I_VALORE è già il valore calcolato)
-      I_COD_PARAMETRO: fixed("")
-      I_PERC_PARAMETRO: fixed(0)
-      I_IND_SPREAD: fixed("N")
-      I_SEGNO_SPREAD: fixed("+")
-      I_SPREAD: fixed(0)
-    validate_post:
-      - not_null(I_VALORE)                  # standard numerico senza valore: scartato
-      - len(I_CDZ) = 5
-
-  - target: non_ricondotte
-    source: deroghe_ricondotte
-    where: is_null(src.map_new_to_old.cd_condition_new)
-    fields:
-      rapporto: map(src.deroghe.NUM_PROG_RAPP)
-      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
-      valore_deroga: map(src.deroghe.valore_deroga)
-
-  - target: fuori_listino
-    source: verifica_listino
-    where: not_null(src.map_new_to_old.cd_condition_new) and is_null(src.standard_value.cd_condition)
-    fields:
-      rapporto: map(src.deroghe.NUM_PROG_RAPP)
-      cod_condizione_old: map(src.deroghe.COD_CONDIZIONE)
-      cd_condition_new: map(src.map_new_to_old.cd_condition_new)
-      cd_condition_new_progr: map(src.map_new_to_old.cd_condition_new_progr)
-      valore_deroga: map(src.deroghe.valore_deroga)
-
-# Linea temporale: in ogni giorno vale la riga con priorità più alta (la deroga sullo standard); dove la deroga
-# finisce torna lo standard. Periodi consecutivi con stessa origine e stesso valore diventano uno solo (merge), così
-# i cambi di data dovuti ad altre righe non frammentano la linea. Nessuna sovrapposizione e nessun buco dove lo
-# standard è valido (con merge: [valore] anche una deroga uguale allo standard si fonderebbe con lo standard).
-timeline:
-  - target: timeline_condizione_nuova
-    group_by: [abi, filiale, categoria, rapporto, cd_version, cd_condition, cd_condition_progr]
-    from: data_inizio
-    to: data_fine
-    priority: priorita
-    merge: [origine, valore]
   # per codice vecchio: i listini sono nello stesso gruppo e la priorità sceglie il più recente
-  - target: timeline_condizione_vecchia
+  - name: timeline_condizione_vecchia
+    type: timeline
+    source: periodi_vecchia
     group_by: [abi, filiale, categoria, rapporto, cd_condition_old]
     from: data_inizio
     to: data_fine
     priority: priorita
     merge: [origine, valore]
 
-# Più condizioni vecchie possono confluire nella stessa condizione nuova (es. 32016, 32017, 32025 → B001/0000):
-# una sola riga per rapporto, listino e condizione; n_deroghe e valori_diversi dicono quante deroghe sono confluite.
-reduce:
-  - target: condizioni_rapporto
-    group_by: [abi, filiale, categoria, rapporto, cd_version, cd_condition, cd_condition_progr]
-    keep: min(valore_standard)
-    maintain: [cd_company, cd_entity, entity_type, convenzione, value_type, valore_standard,
-               cod_condizione_old, valore_deroga, esito, valore, data_decorrenza, data_scadenza]
-    aggregate:
-      n_deroghe: count(cod_condizione_old)
-      valori_diversi: count_distinct(valore_deroga)
-  - target: deroghe_da_applicare
-    group_by: [rapporto, cd_version, cd_condition, cd_condition_progr]
-    keep: first
-    maintain: [cod_condizione_old, value_type, valore_standard, valore]
-    aggregate:
-      n_deroghe: count(cod_condizione_old)
-      valori_diversi: count_distinct(valore)
+  # ═══ E. flusso pilota PCCON0GH000: un record condizione ('02', deroga 'D') per ogni periodo a standard della
+  # linea temporale per codice vecchio; i periodi in deroga non si scrivono (li porterà il flusso delle deroghe)
+  - name: periodi_a_standard
+    type: filter
+    source: timeline_condizione_vecchia
+    rules:
+      - origine = "STANDARD"                # nome semplice: colonna del passo letto
 
+  - name: pc999_record
+    type: mapping
+    source: periodi_a_standard
+    fields:
+      # I_IDENTIFICATIVO: progressivo per rapporto, assegnato dopo l'ordinamento (passo pc999_ordinato)
+      I_RAP: concat(filiale, categoria, rapporto)
+      I_ATTRIBUTO: fixed("")                # attributo anagrafico: non presente negli input
+      I_DIVISA: fixed("EUR")
+      I_ABI: map(abi)
+      I_TIPO_RECORD: fixed("02")            # condizione
+      # sezione convenzione: adesione del rapporto alla convenzione del legame, con il periodo del legame
+      I_IND_CNV: fixed("A")                 # adesione: decorrenza e scadenza significative
+      I_CNV: map(convenzione)
+      I_DATA_DECO_ADE: map(deco_adesione)   # GG.MM.AAAA, già "validità - 1 giorno"
+      I_DATA_DECA_ADE: map(deca_adesione)
+      # sezione condizione
+      I_CDZ: map(cd_condition_old)
+      I_DIVISA_CDZ: fixed("EUR")
+      I_TIPO_OPE_CDZ: fixed("D")            # deroga: nuovo periodo di validità con il valore
+      I_TIPO_CDZ: condition(value_type = "C", "C", "N")
+      I_FORMATO_CDZ: condition(value_type = "P", "P", "N")
+      I_STRUTTURA_CDZ: fixed("N")           # singola: le condizioni a pacchetto (R/C) non sono riconoscibili dagli input
+      # periodo GG.MM.AAAA: decorrenza = inizio - 1 giorno ("data validità - 1 giorno"), scadenza = fine del periodo
+      I_DECO_CDZ: condition(not_empty(data_inizio),
+                    concat(substr(add_days(data_inizio, -1), 9, 2), ".", substr(add_days(data_inizio, -1), 6, 2), ".", substr(add_days(data_inizio, -1), 1, 4)),
+                    "01.01.1951")
+      I_SCAD_CDZ: condition(not_empty(data_fine),
+                    concat(substr(data_fine, 9, 2), ".", substr(data_fine, 6, 2), ".", substr(data_fine, 1, 4)),
+                    "31.12.9999")
+      I_SEGNO_VALORE: condition(value_type != "C" and valore < 0, "-", "+")
+      I_VALORE: condition(value_type = "C", 0, abs(valore))
+      I_CODICE: condition(value_type = "C", valore, "")
+      # formula del parametro: non presente negli input (per 'P' I_VALORE è già il valore calcolato)
+      I_COD_PARAMETRO: fixed("")
+      I_PERC_PARAMETRO: fixed(0)
+      I_IND_SPREAD: fixed("N")
+      I_SEGNO_SPREAD: fixed("+")
+      I_SPREAD: fixed(0)
 
-# Il flusso pilota va ordinato per I-IDENTIFICATIVO, I-RAP, I-TIPO-RECORD (cap. 6 della specifica): l'identificativo
-# è la chiave dell'evento (COMMIT o ROLLBACK al cambio), uno per rapporto, numerato nell'ordine dei rapporti.
-order:
-  - target: pc999_senza_deroghe
+  - name: pc999_validi
+    type: validate
+    source: pc999_record
+    rules:
+      - not_null(I_VALORE)                  # standard numerico senza valore: scartato
+      - len(I_CDZ) = 5
+
+  # Il flusso pilota va ordinato per I-IDENTIFICATIVO, I-RAP, I-TIPO-RECORD (cap. 6 della specifica): l'identificativo
+  # è la chiave dell'evento (COMMIT o ROLLBACK al cambio), uno per rapporto, numerato nell'ordine dei rapporti.
+  - name: pc999_ordinato
+    type: order
+    source: pc999_validi
     by: [I_ABI, I_RAP, I_TIPO_RECORD, I_CDZ]
     number:
       field: I_IDENTIFICATIVO
-      per: [I_ABI, I_RAP]                   # stesso numero per tutti i record del rapporto (vuoto = uno per record)
+      per: [I_ABI, I_RAP]                   # stesso numero per tutti i record del rapporto
       start: 1
       width: 11                             # PIC X(11): 00000000001, 00000000002, …
 
-reconcile:
+# TODO: Eventualmente gestire le Promozioni -> Sconti di struttura; meglio non gestirla in migrazione
+
+targets:                                    # quali passi sono le uscite
+  - source: condizioni_rapporto             # tutte le condizioni di ogni rapporto, per listino
+    schema: condizioni_rapporto@1.0
+    rejected: condizioni_rapporto_scarti
+  - source: deroghe_da_applicare            # solo le condizioni con valore della deroga
+    schema: deroghe_da_applicare@1.0
+    rejected: deroghe_da_applicare_scarti
+  - source: non_ricondotte                  # COD_CONDIZIONE senza riga in map_new_to_old
+    schema: non_ricondotte@1.0
+    rejected: non_ricondotte_scarti
+  - source: fuori_listino                   # condizione nuova assente da tutti i listini
+    schema: fuori_listino@1.0
+    rejected: fuori_listino_scarti
+  - source: timeline_condizione_nuova       # linea temporale per condizione nuova (e listino): standard e deroghe
+    schema: timeline_condizione_nuova@1.0
+    rejected: timeline_condizione_nuova_scarti
+  - source: timeline_condizione_vecchia     # linea temporale per condizione host (vecchia): base del flusso PC999
+    schema: timeline_condizione_vecchia@1.0
+    rejected: timeline_condizione_vecchia_scarti
+  - source: legami_senza_prodotto           # legami senza riga in map_product_new: devono essere zero
+    schema: legami_senza_prodotto@1.0
+    rejected: legami_senza_prodotto_scarti
+  - source: rapporti_senza_entita           # rapporti delle deroghe senza legame o senza entità: devono essere zero
+    schema: rapporti_senza_entita@1.0
+    rejected: rapporti_senza_entita_scarti
+  # TODO condizioni_PC999@1.0: flusso verso PC999 di tutte le condizioni a standard o con convenzione non presente
+  # nel file deroghe. Passare a PC999 tutti i record delle deroghe n:1 CNZ0 e i valori standard
+  - source: pc999_ordinato                  # flusso pilota PCCON0GH000: i periodi a standard della linea per codice vecchio
+    schema: pc999_senza_deroghe@1.0
+    rejected: pc999_senza_deroghe_scarti
+    output:
+      format: host
+      copybook: PCCON0_CNDZ0.cpy            # tracciato del cap. 6 della specifica
+      encoding: latin1                      # flusso di testo, un record per riga
+      record: lines
+
+reconcile:                                  # quadrature dopo tutta la pipeline
   - target: condizioni_rapporto
     checks:
       # deroghe confluite nella stessa condizione nuova con valori diversi: va scelto quale applicare
@@ -583,3 +674,9 @@ reconcile:
 policy:
   acceptance: strict
   reconcile: block                          # una quadratura fallita rifiuta il processo
+
+report:
+  enabled: true
+  debug: false                              # true: anche le prime 100 righe di ogni passo (dati reali)
+  path: target/reports
+  name: test_pc9999.md

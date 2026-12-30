@@ -137,6 +137,14 @@ function formatNum(neg: string, digits: string, nDigits: number, scale: number):
   return `concat(${sign}CASE WHEN ${int} = '' THEN '0' ELSE ${int} END, '.', substr(${dd}, ${len - scale + 1}, ${scale}))`;
 }
 
+/** display_pic_always_string: le cifre come sono, con il punto dei decimali e il meno se negativo. */
+function zonedText(neg: string, digits: string, nDigits: number, scale: number): string {
+  const sign = neg === 'false' ? '' : `CASE WHEN ${neg} AND ${digits} RLIKE '[1-9]' THEN '-' ELSE '' END, `;
+  if (scale <= 0) return `concat(${sign}${digits})`;
+  if (nDigits > scale) return `concat(${sign}substr(${digits}, 1, ${nDigits - scale}), '.', substr(${digits}, ${nDigits - scale + 1}, ${scale}))`;
+  return `concat(${sign}'0.', ${nDigits < scale ? `lpad(${digits}, ${scale}, '0')` : digits})`;
+}
+
 /** Espressione SQL di un campo: `h` è hex dei suoi byte, `t` il testo decodificato. */
 function fieldExpr(f: Field, host: HostFormat): { expr: string; needsHex: boolean; needsText: boolean } {
   const n = f.size;
@@ -211,7 +219,7 @@ function fieldExpr(f: Field, host: HostFormat): { expr: string; needsHex: boolea
       ok = `${zones} RLIKE '^F+$'`;
       neg = 'false';
     }
-    return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${ok} AND ${digits} RLIKE '^[0-9]+$' THEN ${formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: false };
+    return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${ok} AND ${digits} RLIKE '^[0-9]+$' THEN ${host.displayAsText ? zonedText(neg, digits, nd, scale) : formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: false };
   }
   // zoned in un file di testo: cifre in chiaro, segno sovrapposto { A-I (+), } J-R e p-y (-)
   let digits: string;
@@ -231,7 +239,7 @@ function fieldExpr(f: Field, host: HostFormat): { expr: string; needsHex: boolea
     digits = t;
     neg = 'false';
   }
-  return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${digits} RLIKE '^[0-9]+$'${ok} THEN ${formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: true };
+  return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${digits} RLIKE '^[0-9]+$'${ok} THEN ${host.displayAsText ? zonedText(neg, digits, nd, scale) : formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: true };
 }
 
 /** Vista in_<s>: una colonna STRING per campo del copybook, dai byte di rec_<s>. */

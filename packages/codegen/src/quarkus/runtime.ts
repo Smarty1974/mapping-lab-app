@@ -658,6 +658,32 @@ public final class Ops {
         return out;
     }
 
+    /** filter: le righe che rispettano le regole; con rename il namespace prende il nome del filtro. */
+    public static List<SrcRow> filter(List<SrcRow> rows, java.util.function.Predicate<SrcRow> ok, String from, String to, Map<String, Set<String>> columns) {
+        List<SrcRow> out = new ArrayList<>();
+        for (SrcRow r : rows) {
+            if (!ok.test(r)) continue;
+            if (from == null) out.add(r);
+            else {
+                Map<String, Map<String, Object>> ns = new LinkedHashMap<>();
+                ns.put(to, r.ns.get(from));
+                out.add(new SrcRow(ns, r.origin));
+            }
+        }
+        if (from != null) columns.put(to, new java.util.HashSet<>(columns.getOrDefault(from, Set.of())));
+        return out;
+    }
+
+    /** Scarti di un passo a monte, con il suo nome davanti al motivo. */
+    public static void addUpstream(RunResult.Target tr, RunResult.Target up, String name) {
+        for (RunResult.Rejected r : up.ownRejected) {
+            List<String> why = new ArrayList<>();
+            for (String m : r.reasons) why.add(name + ": " + m);
+            tr.rejected.add(new RunResult.Rejected(r.values, why));
+        }
+        tr.mapped += up.ownRejected.size();
+    }
+
     public static List<SrcRow> distinct(List<SrcRow> rows, List<Function<SrcRow, Object>> keys, String name, List<String> cols) {
         Map<String, SrcRow> seen = new LinkedHashMap<>();
         for (SrcRow r : rows) {
@@ -773,6 +799,12 @@ public final class Ops {
      */
     public static List<Map<String, Object>> reduce(List<Map<String, Object>> rows, List<String> columns, List<String> groupBy, String keep, String keepField,
             List<String> maintain, Map<String, GroupAgg> aggregates) {
+        return reduce(rows, columns, groupBy, keep, keepField, maintain, aggregates, List.of(), null);
+    }
+
+    /** Come sopra; i campi strict devono valere uguale in tutto il gruppo, altrimenti il gruppo va negli scarti. */
+    public static List<Map<String, Object>> reduce(List<Map<String, Object>> rows, List<String> columns, List<String> groupBy, String keep, String keepField,
+            List<String> maintain, Map<String, GroupAgg> aggregates, List<String> strict, RunResult.Target tr) {
         Map<String, List<Map<String, Object>>> groups = new LinkedHashMap<>();
         for (Map<String, Object> r : rows) {
             List<Object> k = new ArrayList<>();
@@ -781,6 +813,16 @@ public final class Ops {
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (List<Map<String, Object>> members : groups.values()) {
+            List<String> why = new ArrayList<>();
+            for (String f : strict) {
+                java.util.Set<String> vals = new java.util.HashSet<>();
+                for (Map<String, Object> m : members) vals.add(F.key(java.util.Collections.singletonList(m.get(f))));
+                if (vals.size() > 1) why.add("maintain " + f + ": valori diversi nel gruppo");
+            }
+            if (!why.isEmpty()) {
+                for (Map<String, Object> m : members) tr.rejected.add(new RunResult.Rejected(m, why));
+                continue;
+            }
             Map<String, Object> kept = members.get(0);
             if (keep.equals("last")) kept = members.get(members.size() - 1);
             else if (keep.equals("min") || keep.equals("max")) {
@@ -985,6 +1027,10 @@ public final class RunResult {
         public List<String> columns = new ArrayList<>();
         public List<Map<String, Object>> rows = new ArrayList<>();
         public final List<Rejected> rejected = new ArrayList<>();
+        /** Scarti di questo passo soltanto (senza quelli dei passi a monte). */
+        public List<Rejected> ownRejected = new ArrayList<>();
+        /** Passo intermedio del formato pipeline: non è un'uscita. */
+        public boolean internal;
         public final List<Check> reconcile = new ArrayList<>();
         public int mapped;
         public Policy policy;
@@ -1071,6 +1117,56 @@ public final class RunResult {
     public void finish() {
         if (!errors.isEmpty()) status = "ERROR";
         else status = targets.stream().allMatch(t -> t.policy != null && t.policy.passed) ? "ACCEPTED" : "REJECTED";
+    }
+
+    /** Report markdown dell'esecuzione (blocco report della regola); con debug le prime n righe di dati e scarti. */
+    public String report;
+
+    public String markdown(boolean debug, int n) {
+        StringBuilder b = new StringBuilder();
+        b.append("# Report ").append(key).append(' ').append(version).append("\n\n- esito: **").append(status).append("**\n\n");
+        if (!errors.isEmpty()) b.append("## Errori\n\n").append(String.join("\n", errors.stream().map(e -> "- " + e).toList())).append("\n\n");
+        b.append("## Target\n\n| target | righe | scarti | esito | motivi |\n| --- | --- | --- | --- | --- |\n");
+        for (Target t : targets)
+            b.append("| ").append(t.name).append(" | ").append(t.rows.size()).append(" | ").append(t.rejected.size()).append(" | ")
+                    .append(t.policy != null && t.policy.passed ? "ACCETTATO" : "RIFIUTATO").append(" | ").append(cell(t.policy == null ? "" : String.join("; ", t.policy.reasons))).append(" |\n");
+        b.append("\n## Quadrature\n\n| target | controllo | esito | valori |\n| --- | --- | --- | --- |\n");
+        for (Target t : targets)
+            for (Check c : t.reconcile) b.append("| ").append(t.name).append(" | ").append(cell(c.check)).append(" | ").append(c.passed ? "✔" : "✘").append(" | ").append(cell(c.terms + (c.error == null ? "" : " " + c.error))).append(" |\n");
+        Map<String, Integer> why = new LinkedHashMap<>();
+        for (Target t : targets) for (Rejected r : t.rejected) for (String m : r.reasons) why.merge(t.name + " | " + cell(m), 1, Integer::sum);
+        if (!why.isEmpty()) {
+            b.append("\n## Scarti per motivo\n\n| target | motivo | righe |\n| --- | --- | --- |\n");
+            why.forEach((k, v) -> b.append("| ").append(k).append(" | ").append(v).append(" |\n"));
+        }
+        if (debug) {
+            b.append("\n## Dati (prime ").append(n).append(" righe)\n\n> Contiene dati reali: trattare il report come i dati elaborati.\n");
+            for (Target t : targets) {
+                b.append("\n### ").append(t.name).append("\n\n").append(table(t.columns, t.rows, n));
+                List<Map<String, Object>> rej = new ArrayList<>();
+                for (Rejected r : t.rejected) rej.add(r.values);
+                if (!rej.isEmpty()) b.append("\n### ").append(t.rejectedName).append("\n\n").append(table(new ArrayList<>(rej.get(0).keySet()), rej, n));
+            }
+        }
+        return b.toString();
+    }
+
+    private static String cell(Object v) {
+        return v == null ? "" : String.valueOf(v).replace("|", "\\|").replace("\n", " ");
+    }
+
+    private static String table(List<String> cols, List<Map<String, Object>> rows, int n) {
+        StringBuilder b = new StringBuilder("|");
+        for (String c : cols) b.append(' ').append(cell(c)).append(" |");
+        b.append("\n|");
+        for (int i = 0; i < cols.size(); i++) b.append(" --- |");
+        b.append('\n');
+        for (Map<String, Object> r : rows.subList(0, Math.min(n, rows.size()))) {
+            b.append('|');
+            for (String c : cols) b.append(' ').append(cell(r.get(c))).append(" |");
+            b.append('\n');
+        }
+        return b.toString();
     }
 }
 `;

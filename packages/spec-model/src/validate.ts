@@ -25,6 +25,10 @@ export function namespacesOf(name: string, sources: Source[], seen = new Set<str
   const s = sources.find((x) => x.name === name);
   if (!s || seen.has(name)) return [];
   seen.add(name);
+  if (s.kind === 'filter') {
+    const inner = namespacesOf(s.source, sources, seen);
+    return inner.length === 1 ? [s.name] : inner;
+  }
   if (s.kind !== 'join') return [s.name];
   return [...namespacesOf(s.left, sources, seen), ...namespacesOf(s.right, sources, seen), ...(s.fields?.length ? [s.name] : [])];
 }
@@ -82,6 +86,10 @@ function checkExpressionWith(text: string, path: PathSeg[], ctx: ExprContext, si
       }
       if (info.kind === 'group' && !(parent?.type === 'call' && parent.name === 'window' && argIndex === 1))
         sink.error(path, 'group_by() si usa solo come secondo argomento di window()', n.pos);
+      if (n.name === 'min_by' || n.name === 'max_by') {
+        sink.error(path, `${n.name} si usa solo come campo di keep in un reduce, es. id: ${n.name}(id, saldo)`, n.pos);
+        return;
+      }
       if (info.kind === 'aggregate') {
         if (inAggregate) sink.error(path, `aggregato "${n.name}" annidato in un altro aggregato`, n.pos);
         const allowed = ctx.kind === 'dataset' || inWindow;
@@ -131,7 +139,7 @@ function checkExpressionWith(text: string, path: PathSeg[], ctx: ExprContext, si
     }
     if (field === '$rows') return;
     if (ctx.kind === 'dataset' && !inAggregate) sink.error(path, `in reconcile "${p.join('.')}" va dentro un aggregato`, pos);
-    if (!ctx.fields.has(field)) sink.error(path, `campo target "${field}" non definito (o definito dopo)`, pos);
+    if (!ctx.fields.has(field)) sink.error(path, `campo "${field}" non definito (o definito dopo); per una colonna del dataset letto usa src.<sorgente>.<campo>`, pos);
   };
 
   visit(expr, false, false, null, 0);
@@ -156,7 +164,7 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
   const names = new Set<string>();
   spec.sources.forEach((s, i) => {
     const p: PathSeg[] = ['sources', 'input', i];
-    if (names.has(s.name)) sink.error([...p, 'name'], `sorgente "${s.name}" dichiarata due volte`);
+    if (names.has(s.name) && !options.pipeline) sink.error([...p, 'name'], `sorgente "${s.name}" dichiarata due volte`);
     if (s.kind === 'join') {
       for (const side of ['left', 'right'] as const) {
         const ref = s[side];
@@ -189,6 +197,14 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
                 ? `"${s.name}" legge il target ${s.target}, che a sua volta legge "${s.name}": ciclo`
                 : `il target ${s.target} legge "${u}", dichiarata dopo "${s.name}": spostala prima (il target si calcola qui)`,
             );
+      }
+    }
+    if (s.kind === 'filter') {
+      if (s.source && !names.has(s.source)) sink.error([...p, 'source'], `sorgente "${s.source}" inesistente o dichiarata dopo`);
+      else {
+        const inner = namespacesOf(s.source, spec.sources);
+        s.rules.forEach((r, j) => checkExpression(r, [...p, 'rules', j], { kind: 'field', namespaces: inner, fields: new Set(), allowWindow: false }, sink));
+        if (inner.length === 1 && known.has(inner[0]!)) known.set(s.name, known.get(inner[0]!)!);
       }
     }
     if (s.kind === 'distinct') {
@@ -244,7 +260,7 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
     checkTarget(m.target, p);
     if (!m.source) sink.error(p, 'manca "source": la sorgente (input o join) del blocco');
     else if (!names.has(m.source)) sink.error([...p, 'source'], `sorgente "${m.source}" inesistente`);
-    if (fieldsOf.has(m.target)) sink.warn([...p, 'target'], `più blocchi mapping per "${m.target}": le righe vengono accodate`);
+    if (fieldsOf.has(m.target) && !options.pipeline) sink.warn([...p, 'target'], `più blocchi mapping per "${m.target}": le righe vengono accodate`);
     const namespaces = namespacesOf(m.source, spec.sources);
     const fields = new Set<string>();
     const all = new Set(m.fields.map((f) => f.name));
@@ -323,7 +339,7 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
       else if (!fields.has(m[2]!)) sink.error([...p, 'keep'], `campo "${m[2]}" non presente nel target`);
     }
     r.maintain.forEach((c) => {
-      if (!fields.has(c)) sink.error([...p, 'maintain'], `campo "${c}" non presente nel target`);
+      if (!fields.has(c)) sink.error([...p, 'maintain'], `campo "${c}" non presente${options.pipeline ? ' nel dataset letto' : ' nel target'}`);
     });
     r.aggregate.forEach((a) => {
       const res = checkExpression(a.expr, [...p, 'aggregate', a.name], { kind: 'dataset', inputs: [], fields }, sink);

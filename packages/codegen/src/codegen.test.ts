@@ -119,7 +119,7 @@ describe('Spark SQL', () => {
   });
 
   it('Spark SQL: lettura dal percorso ufficiale con i copybook e configurazione degli input/uscite', () => {
-    const yaml = EXAMPLE_SPEC.replace('    - name: speciale', '    - name: speciale\n      path: /prod/in/speciale.dat').replace('      copybook: OUT_CLIPROD.cpy', '      copybook: OUT_CLIPROD.cpy\n      path: /prod/out/clienti_prodotto.dat');
+    const yaml = EXAMPLE_SPEC.replace('  - name: speciale ', '  - name: speciale\n    path: /prod/in/speciale.dat\n    # ').replace('      copybook: OUT_CLIPROD.cpy', '      copybook: OUT_CLIPROD.cpy\n      path: /prod/out/clienti_prodotto.dat');
     const spec = parseSpec(yaml).spec!;
     const w: string[] = [];
     const s = sparkSqlScript(spec, { copybooks: EXAMPLE_COPYBOOKS, scenarios: [{ name: 'x', inputs: EXAMPLE_INPUTS, expected: undefined as never }] }, w);

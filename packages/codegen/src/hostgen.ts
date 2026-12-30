@@ -61,7 +61,7 @@ export function layoutsJava(pkg: string, className: string, refs: HostLayoutRef[
     });
     lines.push('    ));');
     lines.push(
-      `    public static final Host.Options ${r.constant}_OPTS = new Host.Options(${jstr(r.host.encoding)}, ${tableOf(r.host.encoding).toUpperCase()}, ${jstr(r.host.record)}, ${r.host.float === 'ieee'}, ${r.host.rounding === 'round'});`,
+      `    public static final Host.Options ${r.constant}_OPTS = new Host.Options(${jstr(r.host.encoding)}, ${tableOf(r.host.encoding).toUpperCase()}, ${jstr(r.host.record)}, ${r.host.float === 'ieee'}, ${r.host.rounding === 'round'}${r.host.displayAsText ? ', true' : ''});`,
       '',
     );
   }

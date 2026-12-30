@@ -5,7 +5,7 @@ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
 import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
 import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
-import { jobTest, pom, sparkHelpers } from '../spark/generate';
+import { jobReport, jobReportWrite, jobTest, pom, sparkHelpers } from '../spark/generate';
 import { readPlans, type ReadPlan, pathVar, outputVar } from './read';
 import { applyEdits, type StatementInfo } from './statements';
 import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
@@ -28,6 +28,8 @@ interface TargetPlan {
   name: string;
   rejected: string;
   checks: CheckPlan[];
+  /** Passo intermedio del formato pipeline: non è un'uscita. */
+  internal?: boolean;
 }
 
 export interface SqlScript {
@@ -259,15 +261,21 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       });
       return d;
     });
-    const layers = lv.map((fs) =>
-      fs.map((f) => {
+    // un campo con il nome di una colonna la sostituisce: quella colonna non si ripete con SELECT *
+    let sql = '';
+    lv.forEach((fs, i) => {
+      const replaced = fs.map((f) => colOf(s.name, f.name)).filter((c) => cols.has(c));
+      const keep = replaced.length ? [...[...cols.keys()].filter((c) => !replaced.includes(c)).map(q), ...(needSeq ? seqOf(s.name) : [])] : ['*'];
+      const items = fs.map((f) => {
         const v = toSql(f.ast, srcCtx(cols));
         collectUdfs(f.ast, udfs);
-        cols.set(colOf(s.name, f.name), v.k);
-        return `-- ${f.expr.replace(/\s+/g, ' ')}\n${v.c} AS ${q(colOf(s.name, f.name))}`;
-      }),
-    );
-    return nest(from, layers);
+        return { name: colOf(s.name, f.name), v, text: `-- ${f.expr.replace(/\s+/g, ' ')}\n${v.c} AS ${q(colOf(s.name, f.name))}` };
+      });
+      for (const it of items) cols.set(it.name, it.v.k);
+      const body = items.map((x) => x.text.replace(/\n/g, '\n       ')).join(',\n       ');
+      sql = `SELECT ${keep.join(', ')},\n       ${body}\nFROM ${i === 0 ? from : `(\n${indent(sql)}\n) l${i}`}`;
+    });
+    return sql;
   };
 
   out.push(
@@ -325,6 +333,31 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       views.set(s.name, cols);
       const join = `(\n  SELECT l.*, r.*\n  FROM ${srcView(s.left)} l\n  ${how} ${srcView(s.right)} r\n    ON ${on.join('\n   AND ')}\n) j`;
       stmt(`join ${s.name} = ${s.left} ${s.how.toUpperCase()} JOIN ${s.right}`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\n${computed(s, join, cols)}`);
+    } else if (s.kind === 'filter') {
+      // righe che rispettano tutte le regole; con un solo namespace le colonne prendono il nome del filtro
+      const S = views.get(s.source)!;
+      const SN = namespacesOf(s.source, spec.sources);
+      const where = s.rules.map((r) => {
+        const ast = parseExpr(r);
+        collectUdfs(ast, udfs);
+        return truthy(toSql(ast, srcCtx(S)));
+      });
+      const rename = SN.length === 1 ? SN[0]! : undefined;
+      let sel = '*';
+      if (rename) {
+        const pre = `${rename}__`;
+        const items: string[] = [];
+        for (const [c, k] of S)
+          if (c.startsWith(pre)) {
+            cols.set(colOf(s.name, c.slice(pre.length)), k);
+            items.push(`${q(c)} AS ${q(colOf(s.name, c.slice(pre.length)))}`);
+          }
+        if (needSeq) items.push(`__seq__${rename} AS __seq__${s.name}`);
+        if (!S.size) warn(`filtro ${s.name}: colonne di ${s.source} non note, la vista non le rinomina`);
+        sel = items.join(', ') || '*';
+      } else for (const [c, k] of S) cols.set(c, k);
+      views.set(s.name, cols);
+      stmt(`filtro ${s.name} = ${s.source} dove ${s.rules.join(' e ').replace(/\s+/g, ' ')} (le righe escluse non sono scarti)`, `CREATE OR REPLACE TEMPORARY VIEW ${srcView(s.name)} AS\nSELECT ${sel}\nFROM ${srcView(s.source)}\nWHERE ${where.join('\n  AND ') || 'true'}`);
     } else if (s.kind === 'target') {
       // righe valide del target (vista tgt_<target>, già calcolata): colonne <sorgente>__<campo>
       const tcols = columnPlan(spec, s.target).final;
@@ -356,6 +389,8 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
   // ── target
   const targets: TargetPlan[] = [];
   const emitted = new Set<string>();
+  /** Colonne della vista rej_<target> (senza motivi_scarto). */
+  const rejCols = new Map<string, string[]>();
   const emitTarget = (t: TargetDef) => {
     if (emitted.has(t.name)) return;
     emitted.add(t.name);
@@ -419,10 +454,14 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       `CREATE OR REPLACE TEMPORARY VIEW ${q(`mb_${t.name}`)} AS\n${blocks.length ? blocks.map((_, i) => `SELECT ${all} FROM ${q(`m_${t.name}_${i + 1}`)}`).join('\nUNION ALL\n') : `SELECT ${[...cols.map((c) => `CAST(NULL AS STRING) AS ${q(c)}`), 'true AS __ok', 'CAST(NULL AS STRING) AS __motivi', ...(seq ? [`${seqExpr(0, null)} AS __seq`] : [])].join(', ')} WHERE false`}`,
     );
     stmt(`in cache: evita di ricalcolare join e mapping per dati, scarti e conteggi`, `CACHE LAZY TABLE ${q(`mb_${t.name}`)} ${MAX_CACHE}`);
-    stmt(`conteggi di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${q(`met_${t.name}`)} AS\nSELECT count(*) AS mapped, count_if(NOT __ok) AS rejected FROM ${q(`mb_${t.name}`)}`);
+    // scarti anche dal reduce (maintain diversi nel gruppo) o dai passi a monte: dati e conteggi si compongono alla fine
+    const strictReduce = plan.reduce.some((r) => r.block.strict?.length);
+    const composed = strictReduce || !!t.upstream?.length;
+    const rejParts: { view: string; cols: string[]; prefix?: string }[] = [{ view: q(composed ? `rej0_${t.name}` : `rej_${t.name}`), cols: [...cols] }];
+    if (!composed) stmt(`conteggi di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${q(`met_${t.name}`)} AS\nSELECT count(*) AS mapped, count_if(NOT __ok) AS rejected FROM ${q(`mb_${t.name}`)}`);
     stmt(
       `scarti di ${t.name}`,
-      `CREATE OR REPLACE TEMPORARY VIEW ${q(`rej_${t.name}`)} AS\nSELECT ${[...cols.map(q), '__motivi AS motivi_scarto'].join(', ')}\nFROM ${q(`mb_${t.name}`)}\nWHERE NOT __ok`,
+      `CREATE OR REPLACE TEMPORARY VIEW ${rejParts[0]!.view} AS\nSELECT ${[...cols.map(q), '__motivi AS motivi_scarto'].join(', ')}\nFROM ${q(`mb_${t.name}`)}\nWHERE NOT __ok`,
     );
 
     let prev = q(`v_${t.name}_0`);
@@ -463,6 +502,24 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
 
     for (const r of plan.reduce) {
       const b = r.block;
+      if (b.strict?.length) {
+        // maintain: i campi devono valere uguale in tutto il gruppo, altrimenti tutte le righe del gruppo sono scarti
+        const part = `PARTITION BY ${b.groupBy.map((g) => key({ c: q(g), k: 'str' })).join(', ')}`;
+        const kk = (f: string) => `COALESCE(CAST(${q(f)} AS STRING), chr(0))`;
+        const flags = b.strict.map((f, j) => `(max(${kk(f)}) OVER (${part}) <> min(${kk(f)}) OVER (${part})) AS __diverso${j}`);
+        const fv = next();
+        stmt(`reduce ${t.name}: maintain [${b.strict.join(', ')}] deve valere uguale nel gruppo [${b.groupBy.join(', ')}]`, `CREATE OR REPLACE TEMPORARY VIEW ${fv} AS\nSELECT *, ${flags.join(',\n       ')}\nFROM ${prev}`);
+        const any = b.strict.map((_, j) => `__diverso${j}`).join(' OR ');
+        const rv = q(`rejr_${t.name}_${rejParts.length}`);
+        stmt(
+          `scarti del reduce di ${t.name}: gruppi con valori diversi nei campi di maintain`,
+          `CREATE OR REPLACE TEMPORARY VIEW ${rv} AS\nSELECT ${[...current.map(q), `concat_ws('; ', ${b.strict.map((f, j) => `CASE WHEN __diverso${j} THEN ${sq(`maintain ${f}: valori diversi nel gruppo`)} END`).join(', ')}) AS motivi_scarto`].join(', ')}\nFROM ${fv}\nWHERE ${any}`,
+        );
+        rejParts.push({ view: rv, cols: [...current] });
+        const ok = next();
+        stmt(`righe dei gruppi coerenti di ${t.name}`, `CREATE OR REPLACE TEMPORARY VIEW ${ok} AS\nSELECT ${[...current.map(q), ...seqCols].join(', ')}\nFROM ${fv}\nWHERE NOT (${any})`);
+        prev = ok;
+      }
       const v = next();
       const aggNames = new Set(b.aggregate.map((a) => a.name));
       const kept = r.after.filter((c) => !aggNames.has(c));
@@ -535,6 +592,26 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       current = o.columns;
     }
 
+    if (composed) {
+      for (const u of t.upstream ?? []) {
+        const uc = rejCols.get(u);
+        if (uc) rejParts.push({ view: q(`rej_${u}`), cols: uc, prefix: `${u}: ` });
+      }
+      const allCols = [...new Set(rejParts.flatMap((x) => x.cols))];
+      stmt(
+        `scarti di ${t.name}${t.upstream?.length ? ` (anche dei passi a monte: ${t.upstream.join(', ')})` : ''}`,
+        `CREATE OR REPLACE TEMPORARY VIEW ${q(`rej_${t.name}`)} AS\n${rejParts
+          .map((x) => `SELECT ${[...allCols.map((c) => (x.cols.includes(c) ? q(c) : `CAST(NULL AS STRING) AS ${q(c)}`)), x.prefix ? `concat(${sq(x.prefix)}, motivi_scarto) AS motivi_scarto` : 'motivi_scarto'].join(', ')} FROM ${x.view}`)
+          .join('\nUNION ALL\n')}`,
+      );
+      const upstreamCount = (t.upstream ?? []).filter((u) => rejCols.has(u)).map((u) => `(SELECT count(*) FROM ${q(`rej_${u}`)})`);
+      stmt(
+        `conteggi di ${t.name}`,
+        `CREATE OR REPLACE TEMPORARY VIEW ${q(`met_${t.name}`)} AS\nSELECT (SELECT count(*) FROM ${q(`mb_${t.name}`)})${upstreamCount.map((x) => ` + ${x}`).join('')} AS mapped, (SELECT count(*) FROM ${q(`rej_${t.name}`)}) AS rejected`,
+      );
+      rejCols.set(t.name, allCols);
+    } else rejCols.set(t.name, [...cols]);
+
     // quadrature: un'unica riga con tutti gli aggregati, una scansione per dataset
     const checks: CheckPlan[] = [];
     const perDs = new Map<string, { from: string; cols: string[] }>();
@@ -569,7 +646,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
         `quadrature di ${t.name}`,
         `CREATE OR REPLACE TEMPORARY VIEW ${q(`chk_${t.name}`)} AS\nSELECT *\nFROM ${[...perDs.values()].map((d, i) => `(\n  SELECT ${d.cols.join(',\n         ')}\n  FROM ${d.from}\n) a${i}`).join('\nCROSS JOIN ')}`,
       );
-    targets.push({ name: t.name, rejected: t.rejected, checks });
+    targets.push({ name: t.name, rejected: t.rejected, checks, ...(t.internal ? { internal: true } : {}) });
   };
 
   // sorgenti in ordine; una sorgente di tipo target fa calcolare prima il suo target
@@ -609,7 +686,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       ...r.statements.map((x) => `-- ${x.comment}\n${x.sql};`),
     ]),
   ].join('\n\n');
-  const outs = spec.targets.map((t) => {
+  const outs = spec.targets.filter((t) => !t.internal).map((t) => {
     const o = t.output;
     const how = o.format === 'host' ? `host, copybook ${o.copybook}, ${o.host?.encoding}, ${o.host?.record}` : o.format === 'csv' ? `csv, separatore ${JSON.stringify(o.separator)}` : o.format;
     return `--   tgt_${t.name} → ${o.path ?? '(percorso non indicato)'} (${how}); scarti rej_${t.name} → ${o.rejectedPath ?? (o.path ? `accanto, ${t.rejected}` : '—')}\n-- SET ${outputVar(t.name)}=${o.path ?? `<percorso di ${t.name}>`}`;
@@ -657,7 +734,7 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.line('/**').line(` * Regola ${spec.key} ${spec.version} in Spark SQL (script ${sqlPath}), generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' *');
   c.line(' * Percorsi ufficiali (dallo YAML; si sostituiscono con --input <sorgente>=<percorso> e --target <target>=<percorso>):');
   for (const s of files) c.line(` *   input  ${s.name}: ${(s as { path?: string }).path ?? '(non indicato)'}`);
-  for (const t of spec.targets) c.line(` *   uscita ${t.name}: ${t.output.path ?? '(non indicato)'}`);
+  for (const t of spec.targets.filter((x) => !x.internal)) c.line(` *   uscita ${t.name}: ${t.output.path ?? '(non indicato)'}`);
   c.line(' *');
   c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar [--input <sorgente>=<percorso> …] [--no-cache]`);
   c.line(' */');
@@ -722,7 +799,7 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
     if (r.records === 'fixed' || r.records === 'variable') c.line(`RECORDS.put(${jstr(r.source)}, ${jstr(r.records)});`).line(`LENGTHS.put(${jstr(r.source)}, ${r.recordLength});`);
     if (!r.prefixed) c.line(`UNPREFIXED.add(${jstr(r.source)});`);
   }
-  for (const t of spec.targets) {
+  for (const t of spec.targets.filter((x) => !x.internal)) {
     c.line(`OUTPUTS.put(${jstr(t.name)}, ${t.output.path ? jstr(t.output.path) : 'null'});`);
     c.line(`REJECTED.put(${jstr(t.name)}, ${t.output.rejectedPath ? jstr(t.output.rejectedPath) : 'null'});`);
     c.line(`FORMATS.put(${jstr(t.name)}, ${jstr(t.output.format)});`).line(`SEPARATORS.put(${jstr(t.name)}, ${jstr(t.output.separator)});`);
@@ -857,12 +934,12 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.line('spark.sql(st);');
   c.close();
   c.line('Result res = new Result();');
-  for (const t of script.targets) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(spark));`);
+  for (const t of script.targets.filter((x) => !x.internal)) c.line(`res.targets.put(${jstr(t.name)}, target${pascal(t.name)}(spark));`);
   c.line('res.status = res.targets.values().stream().allMatch(t -> t.passed) ? "ACCEPTED" : "REJECTED";');
   c.line('return res;');
   c.close();
 
-  for (const t of script.targets) {
+  for (const t of script.targets.filter((x) => !x.internal)) {
     c.line();
     c.open(`private static TargetOutput target${pascal(t.name)}(SparkSession spark) {`);
     c.line(`TargetOutput out = new TargetOutput(${jstr(t.name)}, ${jstr(t.rejected)});`);
@@ -900,7 +977,7 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
         c.close();
       }
     }
-    const p = spec.policy;
+    const p = spec.targets.find((x) => x.name === t.name)?.policy ?? spec.policy;
     c.line().line('// policy');
     c.line('long valid = out.mapped - out.rejectedCount;');
     c.line('out.rejectedCount += out.encodeErrors;');
@@ -963,10 +1040,12 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.line('for (Check k : t.checks) System.out.println("  " + (k.passed ? "OK " : "KO ") + k.check + " " + k.terms + (k.error == null ? "" : " " + k.error));');
   c.close();
   c.line('System.out.println(KEY + " " + VERSION + ": " + res.status);');
+  jobReportWrite(c, spec);
   c.line('spark.catalog().clearCache();');
   c.line('spark.stop();');
   c.line('System.exit(res.status.equals("ACCEPTED") ? 0 : 1);');
   c.close();
+  jobReport(c, spec, false);
   c.close();
   return c.toString();
 }
@@ -991,7 +1070,7 @@ mvn package    # target/${artifactId}-*.jar (Spark escluso: è "provided")
 | | Percorso | Formato |
 |---|---|---|
 ${files.map((s) => `| input \`${s.name}\` | ${(s as FileSource).path ? `\`${(s as FileSource).path}\`` : '_da indicare_'} | ${(s as FileSource).type === 'host' ? `host, copybook ${(s as FileSource).copybook}, ${(s as FileSource).host?.encoding}, record ${(s as FileSource).host?.record}` : (s as FileSource).type} |`).join('\n')}
-${spec.targets.map((t) => `| uscita \`${t.name}\` | ${t.output.path ? `\`${t.output.path}\`` : '_da indicare_'} | ${t.output.format === 'host' ? `host, copybook ${t.output.copybook}, ${t.output.host?.encoding}` : t.output.format} |`).join('\n')}
+${spec.targets.filter((t) => !t.internal).map((t) => `| uscita \`${t.name}\` | ${t.output.path ? `\`${t.output.path}\`` : '_da indicare_'} | ${t.output.format === 'host' ? `host, copybook ${t.output.copybook}, ${t.output.host?.encoding}` : t.output.format} |`).join('\n')}
 
 I percorsi vengono dallo YAML (\`path\` nelle sorgenti e nel blocco \`output\` dei target). Lo script li dichiara in
 testa (\`SET mappinglab.input.<sorgente>=…\`) e la sezione 2 legge ogni input da lì: CSV/JSON/Parquet con il loro data

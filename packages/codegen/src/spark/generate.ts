@@ -436,6 +436,11 @@ public final class S {
         return df.select(Arrays.stream(df.columns()).map(c -> col("\u0060" + c + "\u0060").as(ns + "__" + c)).toArray(Column[]::new));
     }
 
+    /** Colonne <da>__x rinominate <a>__x (filtro su una sorgente con un solo namespace). */
+    public static Dataset<Row> rename(Dataset<Row> df, String from, String to) {
+        return df.select(Arrays.stream(df.columns()).map(c -> c.startsWith(from + "__") ? col("\u0060" + c + "\u0060").as(to + "__" + c.substring(from.length() + 2)) : col("\u0060" + c + "\u0060")).toArray(Column[]::new));
+    }
+
     /** Colonna di join: il primo namespace che ha il campo. */
     public static Column pick(Dataset<Row> df, List<String> namespaces, String field) {
         List<String> names = Arrays.asList(df.columns());
@@ -474,11 +479,12 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
   c.close().line();
   c.open('public static final class TargetOutput {');
   c.line('public final String name;').line('public final String rejectedName;').line('public Dataset<Row> data;').line('public Dataset<Row> rejected;');
-  c.line('public long mapped;').line('public long rejectedCount;').line('public long encodeErrors;').line(`/** Dataset host di uscita (se il target lo dichiara). */`).line(`public ${pkg}.runtime.Host.Encoded hostOutput;`).line('public final List<Check> checks = new ArrayList<>();').line('public boolean passed;').line('public final List<String> reasons = new ArrayList<>();');
+  c.line('public long mapped;').line('public long rejectedCount;').line('/** Scarti di questo passo soltanto (senza quelli a monte). */').line('public Dataset<Row> ownRejected;').line('public long ownRejectedCount;').line('public long encodeErrors;').line(`/** Dataset host di uscita (se il target lo dichiara). */`).line(`public ${pkg}.runtime.Host.Encoded hostOutput;`).line('public final List<Check> checks = new ArrayList<>();').line('public boolean passed;').line('public final List<String> reasons = new ArrayList<>();');
   c.open('TargetOutput(String name, String rejectedName) {').line('this.name = name;').line('this.rejectedName = rejectedName;').close();
   c.close().line();
   c.open('public static final class Result {');
   c.line('/** ACCEPTED o REJECTED. */').line('public String status;').line('public final Map<String, TargetOutput> targets = new LinkedHashMap<>();');
+  c.line('/** Passi intermedi (formato pipeline): dati letti da altri passi e scarti che contano nei target a valle. */').line('public final Map<String, TargetOutput> steps = new LinkedHashMap<>();');
   c.close().line();
 
   // Lettura
@@ -523,16 +529,23 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
   // un target letto da una sorgente si calcola prima: le sorgenti non ancora dichiarate gli arrivano null (non le usa)
   const declared = new Set<string>();
   const called = new Set<string>();
+  const mapOf = (tn: string) => (spec.targets.find((x) => x.name === tn)?.internal ? 'res.steps' : 'res.targets');
   const callTarget = (tn: string) => {
     if (called.has(tn)) return;
     called.add(tn);
-    c.line(`res.targets.put(${jstr(tn)}, target${pascal(tn)}(${spec.sources.map((s) => (declared.has(s.name) ? v(s.name) : 'null')).join(', ')}));`);
+    c.line(`${mapOf(tn)}.put(${jstr(tn)}, target${pascal(tn)}(res${spec.sources.map((s) => `, ${declared.has(s.name) ? v(s.name) : 'null'}`).join('')}));`);
   };
   for (const s of spec.sources) {
     if (s.kind === 'file') c.line(`Dataset<Row> ${v(s.name)} = S.prefix(inputs.get(${jstr(s.name)}), ${jstr(s.name)});`);
     else if (s.kind === 'target') {
       callTarget(s.target);
-      c.line(`Dataset<Row> ${v(s.name)} = S.prefix(res.targets.get(${jstr(s.target)}).data, ${jstr(s.name)}); // righe valide del target ${s.target}`);
+      c.line(`Dataset<Row> ${v(s.name)} = S.prefix(${mapOf(s.target)}.get(${jstr(s.target)}).data, ${jstr(s.name)}); // righe valide di ${s.target}`);
+    } else if (s.kind === 'filter') {
+      const N = namespacesOf(s.source, spec.sources);
+      const fctx: SparkCtx = { src: (ns, f) => `col(${jstr(`${ns}__${f}`)})`, tgt: () => 'lit(null)', window: () => '', warn: (w) => warnings.push(`Spark (${s.name}): ${w}`) };
+      const cond = s.rules.map((r) => truthy(toSpark(parseExpr(r), fctx)));
+      const filtered = `${v(s.source)}.filter(${cond.join('.and(') + ')'.repeat(Math.max(0, cond.length - 1))})`;
+      c.line(`Dataset<Row> ${v(s.name)} = ${N.length === 1 ? `S.rename(${filtered}, ${jstr(N[0]!)}, ${jstr(s.name)})` : filtered}; // filtro: ${s.rules.join(' e ').replace(/\s+/g, ' ')}`);
     } else if (s.kind === 'distinct') {
       const N = namespacesOf(s.source, spec.sources);
       const sel = s.by.map((b) => {
@@ -542,7 +555,7 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
         return `${from}.as(${jstr(`${s.name}__${col}`)})`;
       });
       c.line(`Dataset<Row> ${v(s.name)} = ${v(s.source)}.select(${sel.join(', ')}).dropDuplicates();`);
-    } else {
+    } else if (s.kind === 'join') {
       const L = namespacesOf(s.left, spec.sources);
       const R = namespacesOf(s.right, spec.sources);
       const k = (df: string, side: string[], f: string) => {
@@ -568,7 +581,7 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
     const plan = columnPlan(spec, t.name);
     let seq = ['__seq'];
     c.line();
-    c.open(`private static TargetOutput target${pascal(t.name)}(${spec.sources.map((s) => `Dataset<Row> ${v(s.name)}`).join(', ')}) {`);
+    c.open(`private static TargetOutput target${pascal(t.name)}(Result res${spec.sources.map((s) => `, Dataset<Row> ${v(s.name)}`).join('')}) {`);
     c.line(`TargetOutput out = new TargetOutput(${jstr(t.name)}, ${jstr(t.rejected)});`);
     c.line('Dataset<Row> d = null;').line('Dataset<Row> rej = null;');
     spec.mapping
@@ -644,6 +657,17 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
         const ctx: SparkCtx = { src: (ns, f) => `col(${jstr(`${ns}__${f}`)})`, tgt: (f) => `col(${jstr(f)})`, window: () => '', warn: (w) => warnings.push(w) };
         c.line(`d = d.withColumn(${jstr(a.name)}, ${sparkAgg(call.name, isRows ? null : toSpark(arg, ctx), `S.w(${cols(b.groupBy)})`).c});`);
       }
+      if (b.strict?.length) {
+        c.line(`// maintain [${b.strict.join(', ')}]: valori diversi nel gruppo → tutte le righe del gruppo negli scarti`);
+        c.line(`org.apache.spark.sql.expressions.WindowSpec wg = Window.partitionBy(${cols(b.groupBy)});`);
+        const k = (f: string) => `coalesce(col(${jstr(f)}).cast("string"), lit("\\u0000"))`;
+        b.strict.forEach((f, j) => c.line(`d = d.withColumn("__diverso${j}", max(${k(f)}).over(wg).notEqual(min(${k(f)}).over(wg)));`));
+        const any = b.strict.map((_, j) => `col("__diverso${j}")`).join('.or(') + ')'.repeat(b.strict.length - 1);
+        const why = `concat_ws("; ", ${b.strict.map((f, j) => `when(col("__diverso${j}"), lit(${jstr(`maintain ${f}: valori diversi nel gruppo`)}))`).join(', ')})`;
+        c.line(`Dataset<Row> badr = d.filter(${any}).withColumn("motivi_scarto", ${why}).select(${cols([...r.before, 'motivi_scarto'])});`);
+        c.line('rej = rej == null ? badr : rej.unionByName(badr, true);');
+        c.line(`d = d.filter(not(${any})).drop(${b.strict.map((_, j) => jstr(`__diverso${j}`)).join(', ')});`);
+      }
       c.line(`d = d.withColumn("__rn", row_number().over(Window.partitionBy(${cols(b.groupBy)}).orderBy(${order.join(', ')}))).filter(col("__rn").equalTo(1)).drop("__rn");`);
       c.line(`d = d.select(${cols([...r.after, ...seq])});`);
     }
@@ -667,6 +691,13 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
     const rejCols = plan.afterMapping;
     c.line(`out.rejected = rej == null ? d.limit(0).select(${cols(plan.final.filter((x) => rejCols.includes(x)))}) : rej;`);
     c.line('out.rejectedCount = rej == null ? 0 : rej.count();');
+    c.line('out.ownRejected = out.rejected;').line('out.ownRejectedCount = out.rejectedCount;');
+    for (const u of t.upstream ?? []) {
+      const um = spec.targets.find((x) => x.name === u)?.internal ? 'res.steps' : 'res.targets';
+      c.line(`// scarti del passo a monte ${u}`);
+      c.line(`out.rejected = out.rejected.unionByName(${um}.get(${jstr(u)}).ownRejected.withColumn("motivi_scarto", concat(lit(${jstr(`${u}: `)}), col("motivi_scarto"))), true);`);
+      c.line(`out.rejectedCount += ${um}.get(${jstr(u)}).ownRejectedCount;`).line(`out.mapped += ${um}.get(${jstr(u)}).ownRejectedCount;`);
+    }
     const hout = hl.outputs.get(t.name);
     if (hout) {
       c.line(`// uscita host (${hout.layout.name}, ${hout.layout.recordLength} byte, ${hout.host.encoding}): codificata sul driver con Host.java`);
@@ -702,7 +733,7 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
       }
     }
 
-    const p = spec.policy;
+    const p = t.policy ?? spec.policy;
     c.line().line('// ── policy');
     c.line('long valid = out.mapped - out.rejectedCount;');
     c.line('out.rejectedCount += out.encodeErrors;');
@@ -742,14 +773,72 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
   c.line('for (Check k : t.checks) System.out.println("  " + (k.passed ? "OK " : "KO ") + k.check + " " + k.terms + (k.error == null ? "" : " " + k.error));');
   c.close();
   c.line('System.out.println(KEY + " " + VERSION + ": " + res.status);');
+  jobReportWrite(c, spec);
   c.line('spark.stop();');
   c.line('System.exit(res.status.equals("ACCEPTED") ? 0 : 1);');
   c.close();
+  jobReport(c, spec, true);
   c.close();
   return c.toString();
 }
 
 /** Aggregato di quadratura su sorgente, target o scarti. */
+
+/**
+ * Report markdown del job (blocco report della regola): esito, target, quadrature; con debug le prime righe dei
+ * dati e degli scarti di ogni target. Lo scrive il main nel percorso report.path/report.name.
+ */
+export function jobReport(c: Code, spec: Spec, withSteps: boolean): void {
+  const r = spec.report;
+  if (!r?.enabled) return;
+  c.line();
+  c.line('/** Report markdown dell\'esecuzione (blocco report della regola). */');
+  c.open('public static String report(Result res) {');
+  c.line('StringBuilder b = new StringBuilder();');
+  c.line('b.append("# Report ").append(KEY).append(\' \').append(VERSION).append("\\n\\n- esito: **").append(res.status).append("**\\n- eseguito: ").append(java.time.OffsetDateTime.now()).append("\\n\\n## Target\\n\\n| target | righe | scarti | esito | motivi |\\n| --- | --- | --- | --- | --- |\\n");');
+  c.line('for (TargetOutput t : res.targets.values()) b.append("| ").append(t.name).append(" | ").append(t.data.count()).append(" | ").append(t.rejectedCount).append(" | ").append(t.passed ? "ACCETTATO" : "RIFIUTATO").append(" | ").append(cell(String.join("; ", t.reasons))).append(" |\\n");');
+  c.line('b.append("\\n## Quadrature\\n\\n| target | controllo | esito | valori |\\n| --- | --- | --- | --- |\\n");');
+  c.line('for (TargetOutput t : res.targets.values()) for (Check k : t.checks) b.append("| ").append(t.name).append(" | ").append(cell(k.check)).append(" | ").append(k.passed ? "✔" : "✘").append(" | ").append(cell(k.terms + (k.error == null ? "" : " " + k.error))).append(" |\\n");');
+  if (r.debug) {
+    c.line(`b.append("\\n## Dati (prime ${r.rows} righe)\\n\\n> Contiene dati reali: trattare il report come i dati elaborati.\\n");`);
+    c.open('for (TargetOutput t : res.targets.values()) {');
+    c.line(`b.append("\\n### ").append(t.name).append("\\n\\n").append(table(t.data, ${r.rows}));`);
+    c.line(`b.append("\\n### ").append(t.rejectedName).append("\\n\\n").append(table(t.rejected, ${r.rows}));`);
+    c.close();
+    if (withSteps) c.line(`for (TargetOutput t : res.steps.values()) b.append("\\n### passo ").append(t.name).append("\\n\\n").append(table(t.data, ${r.rows}));`);
+  }
+  c.line('return b.toString();');
+  c.close().line();
+  c.open('private static String cell(Object v) {');
+  c.line('return v == null ? "" : String.valueOf(v).replace("|", "\\\\|").replace("\\n", " ");');
+  c.close().line();
+  if (r.debug) {
+    c.open('private static String table(Dataset<Row> d, int n) {');
+    c.line('String[] cols = d.columns();');
+    c.line('StringBuilder b = new StringBuilder("|");');
+    c.line('for (String col : cols) b.append(\' \').append(cell(col)).append(" |");');
+    c.line('b.append("\\n|");');
+    c.line('for (String col : cols) b.append(" --- |");');
+    c.line('b.append(\'\\n\');');
+    c.open('for (Row r : d.limit(n).collectAsList()) {');
+    c.line('b.append(\'|\');');
+    c.line('for (int i = 0; i < cols.length; i++) b.append(\' \').append(cell(r.isNullAt(i) ? null : r.get(i))).append(" |");');
+    c.line('b.append(\'\\n\');');
+    c.close();
+    c.line('return b.toString();');
+    c.close().line();
+  }
+}
+
+/** Nel main: scrive il report nel percorso della regola (relativo alla cartella di lavoro, o assoluto/HDFS). */
+export function jobReportWrite(c: Code, spec: Spec): void {
+  const r = spec.report;
+  if (!r?.enabled) return;
+  const path = `${(r.path ?? '.').replace(/\/+$/, '')}/${r.name ?? `${spec.key}-report.md`}`;
+  c.line(`S.writeBytes(spark, ${jstr(path)}, report(res).getBytes(java.nio.charset.StandardCharsets.UTF_8));`);
+  c.line(`System.out.println("report: " + ${jstr(path)});`);
+}
+
 function datasetAgg(_spec: Spec, call: Extract<Expr, { type: 'call' }>, v: (s: string) => string, warnings: string[]): string {
   const arg = call.args[0]!;
   const isRows = arg.type === 'ref' && arg.path[arg.path.length - 1] === '$rows';

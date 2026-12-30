@@ -28,6 +28,7 @@ import type {
   TargetDef,
 } from './types';
 import { validateSpec } from './validate';
+import { lowerPipeline } from './pipeline';
 
 export type PathSeg = string | number;
 
@@ -81,11 +82,11 @@ export class DiagnosticSink {
 const INPUT_TYPES: InputType[] = ['csv', 'parquet', 'host', 'json'];
 const JOIN_TYPES: JoinType[] = ['inner', 'left', 'right', 'full'];
 
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
-const str = (v: unknown): string | undefined => (v == null ? undefined : typeof v === 'object' ? undefined : String(v));
-const strList = (v: unknown): string[] => asList(v).map((x) => String(x));
+export type Obj = Record<string, unknown>;
+export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+export const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null ? [] : [v]);
+export const str = (v: unknown): string | undefined => (v == null ? undefined : typeof v === 'object' ? undefined : String(v));
+export const strList = (v: unknown): string[] => asList(v).map((x) => String(x));
 
 /** Legge il testo YAML, lo normalizza in `Spec` e lo valida. */
 export function parseSpec(text: string, options: ParseOptions = {}): ParseResult {
@@ -109,6 +110,8 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     return { spec: null, diagnostics: sink.items };
   }
 
+  if ('pipeline' in root) return lowerPipeline(root, doc, sink, options);
+
   const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'order', 'reconcile', 'policy', 'spark_sql']);
   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
 
@@ -129,6 +132,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     addRows: readAddRows(root.add_rows, sink),
     reconcile: readReconcile(root.reconcile, sink),
     policy: readPolicy(root.policy, sink),
+    format: 'legacy',
   };
 
   validateSpec(spec, sink, options);
@@ -142,84 +146,86 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
   if (!list.length) sink.error(['sources'], 'nessuna sorgente dichiarata in sources.input');
   const out: Source[] = [];
   list.forEach((item, i) => {
-    const p = [...base, i];
-    if (!isObj(item)) return sink.error(p, 'ogni sorgente deve essere una mappa con name e type');
-    const name = str(item.name);
-    if (!name) return sink.error(p, 'sorgente senza "name"');
-    const type = str(item.type)?.toLowerCase();
-    if (type === 'distinct') {
-      const by = strList(item.by ?? item.group_by);
-      const from = str(item.source) ?? str(item.from) ?? '';
-      if (!from) sink.error(p, `distinct "${name}": serve "source", la sorgente da cui prendere le righe`);
-      if (!by.length) sink.error(p, `distinct "${name}": serve "by", l'elenco delle colonne della chiave`);
-      const d: DistinctSource = { kind: 'distinct', name, source: from, by };
-      if (item.fields !== undefined) d.fields = readFields(item.fields, [...p, 'fields'], sink);
-      out.push(d);
-      return;
-    }
-    if (type === 'target') {
-      const target = str(item.target) ?? '';
-      if (!target) sink.error(p, `sorgente "${name}" di tipo target: serve "target", il target da leggere`);
-      const t: TargetSource = { kind: 'target', name, target };
-      if (item.fields !== undefined) t.fields = readFields(item.fields, [...p, 'fields'], sink);
-      out.push(t);
-      return;
-    }
-    if (type === 'join') {
-      const on = asList(item.on);
-      const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
-      const kinds = new Set(on.filter(isObj).map((c) => (str(c.type) ?? str(item.how) ?? 'inner').toLowerCase()));
-      let how = (str(item.how) ?? [...kinds][0] ?? 'inner').toLowerCase() as JoinType;
-      if (kinds.size > 1) sink.warn([...p, 'on'], `tipi di join diversi tra le condizioni (${[...kinds].join(', ')}): uso "${how}"`);
-      if (!JOIN_TYPES.includes(how)) {
-        sink.error([...p, 'on'], `tipo di join "${how}" non valido (ammessi: ${JOIN_TYPES.join(', ')})`);
-        how = 'inner';
-      }
-      if (!conds.length) sink.error([...p, 'on'], `join "${name}" senza condizioni "on"`);
-      conds.forEach((c, j) => {
-        if (!c.left || !c.right) sink.error([...p, 'on', j], 'ogni condizione richiede "left" e "right"');
-      });
-      const join: JoinSource = { kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds };
-      if (item.fields !== undefined) join.fields = readFields(item.fields, [...p, 'fields'], sink);
-      out.push(join);
-      if (!str(item.left) || !str(item.right)) sink.error(p, `join "${name}": servono "left" e "right"`);
-      return;
-    }
-    if (!type || !INPUT_TYPES.includes(type as InputType)) {
-      sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct', 'target'].join(', ')})`);
-    }
-    const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
-    if (type === 'csv') {
-      const node = doc.getIn([...p, 'separator'], true);
-      const sep = str(item.separator);
-      if (isScalar(node) && (node.type === 'BLOCK_LITERAL' || node.type === 'BLOCK_FOLDED') && !String(node.value).trim()) {
-        // `separator: |` in YAML apre un blocco di testo (vuoto), non è il carattere pipe.
-        src.separator = node.type === 'BLOCK_LITERAL' ? '|' : '>';
-        sink.warn([...p, 'separator'], `"separator: ${src.separator}" per YAML è un blocco di testo vuoto; interpretato come "${src.separator}". Scrivi separator: "${src.separator}"`);
-      } else if (sep != null) {
-        src.separator = sep === '\\t' ? '\t' : sep;
-        if (src.separator.length !== 1) sink.error([...p, 'separator'], 'il separatore deve essere un solo carattere');
-      }
-    }
-    if (type === 'host') {
-      src.copybook = str(item.copybook);
-      if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
-      src.host = readHost(item, p, sink);
-    }
-    if (type === 'csv' || type === 'json') {
-      const enc = str(item.encoding);
-      if (enc) {
-        const e = normalizeEncoding(enc);
-        if (!e || isEbcdic(e)) sink.error([...p, 'encoding'], `encoding "${enc}" non valido per un file ${type} (utf-8, latin1, cp1252)`);
-        else src.encoding = e;
-      }
-    }
-    const path = readPath(item.path, [...p, 'path'], sink);
-    if (path) src.path = path;
-    if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
-    out.push(src);
+    const s = readSourceItem(item, [...base, i], doc, sink);
+    if (s) out.push(s);
   });
   return out;
+}
+
+/** Una sorgente (file, join, distinct, target): usata anche per i passi del formato pipeline. */
+export function readSourceItem(item: unknown, p: PathSeg[], doc: Document, sink: DiagnosticSink): Source | undefined {
+  if (!isObj(item)) return void sink.error(p, 'ogni sorgente deve essere una mappa con name e type');
+  const name = str(item.name);
+  if (!name) return void sink.error(p, 'sorgente senza "name"');
+  const type = str(item.type)?.toLowerCase();
+  if (type === 'distinct') {
+    const by = strList(item.by ?? item.group_by);
+    const from = str(item.source) ?? str(item.from) ?? '';
+    if (!from) sink.error(p, `distinct "${name}": serve "source", la sorgente da cui prendere le righe`);
+    if (!by.length) sink.error(p, `distinct "${name}": serve "by", l'elenco delle colonne della chiave`);
+    const d: DistinctSource = { kind: 'distinct', name, source: from, by };
+    if (item.fields !== undefined) d.fields = readFields(item.fields, [...p, 'fields'], sink);
+    return d;
+  }
+  if (type === 'target') {
+    const target = str(item.target) ?? '';
+    if (!target) sink.error(p, `sorgente "${name}" di tipo target: serve "target", il target da leggere`);
+    const t: TargetSource = { kind: 'target', name, target };
+    if (item.fields !== undefined) t.fields = readFields(item.fields, [...p, 'fields'], sink);
+    return t;
+  }
+  if (type === 'join') {
+    const on = asList(item.on);
+    const conds = on.filter(isObj).map((c) => ({ left: str(c.left) ?? '', right: str(c.right) ?? '' }));
+    const kinds = new Set(on.filter(isObj).map((c) => (str(c.type) ?? str(item.how) ?? 'inner').toLowerCase()));
+    let how = (str(item.how) ?? [...kinds][0] ?? 'inner').toLowerCase() as JoinType;
+    if (kinds.size > 1) sink.warn([...p, 'on'], `tipi di join diversi tra le condizioni (${[...kinds].join(', ')}): uso "${how}"`);
+    if (!JOIN_TYPES.includes(how)) {
+      sink.error([...p, 'on'], `tipo di join "${how}" non valido (ammessi: ${JOIN_TYPES.join(', ')})`);
+      how = 'inner';
+    }
+    if (!conds.length) sink.error([...p, 'on'], `join "${name}" senza condizioni "on"`);
+    conds.forEach((c, j) => {
+      if (!c.left || !c.right) sink.error([...p, 'on', j], 'ogni condizione richiede "left" e "right"');
+    });
+    const join: JoinSource = { kind: 'join', name, left: str(item.left) ?? '', right: str(item.right) ?? '', how, on: conds };
+    if (item.fields !== undefined) join.fields = readFields(item.fields, [...p, 'fields'], sink);
+    if (!str(item.left) || !str(item.right)) sink.error(p, `join "${name}": servono "left" e "right"`);
+    return join;
+  }
+  if (!type || !INPUT_TYPES.includes(type as InputType)) {
+    sink.error([...p, 'type'], `tipo "${type ?? ''}" non valido (ammessi: ${[...INPUT_TYPES, 'join', 'distinct', 'target'].join(', ')})`);
+  }
+  const src: FileSource = { kind: 'file', name, type: (type as InputType) ?? 'csv', separator: ',' };
+  if (type === 'csv') {
+    const node = doc.getIn([...p, 'separator'], true);
+    const sep = str(item.separator);
+    if (isScalar(node) && (node.type === 'BLOCK_LITERAL' || node.type === 'BLOCK_FOLDED') && !String(node.value).trim()) {
+      // `separator: |` in YAML apre un blocco di testo (vuoto), non è il carattere pipe.
+      src.separator = node.type === 'BLOCK_LITERAL' ? '|' : '>';
+      sink.warn([...p, 'separator'], `"separator: ${src.separator}" per YAML è un blocco di testo vuoto; interpretato come "${src.separator}". Scrivi separator: "${src.separator}"`);
+    } else if (sep != null) {
+      src.separator = sep === '\\t' ? '\t' : sep;
+      if (src.separator.length !== 1) sink.error([...p, 'separator'], 'il separatore deve essere un solo carattere');
+    }
+  }
+  if (type === 'host') {
+    src.copybook = str(item.copybook);
+    if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
+    src.host = readHost(item, p, sink);
+  }
+  if (type === 'csv' || type === 'json') {
+    const enc = str(item.encoding);
+    if (enc) {
+      const e = normalizeEncoding(enc);
+      if (!e || isEbcdic(e)) sink.error([...p, 'encoding'], `encoding "${enc}" non valido per un file ${type} (utf-8, latin1, cp1252)`);
+      else src.encoding = e;
+    }
+  }
+  const path = readPath(item.path, [...p, 'path'], sink);
+  if (path) src.path = path;
+  if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
+  return src;
 }
 
 function readTargets(raw: unknown, sink: DiagnosticSink): TargetDef[] {
@@ -241,7 +247,7 @@ function readTargets(raw: unknown, sink: DiagnosticSink): TargetDef[] {
 }
 
 /** Opzioni del formato host: code page, record fissi/variabili, virgola mobile, arrotondamento. */
-function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
+export function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
   const h: HostFormat = { encoding: 'cp037', record: 'fixed', float: 'ibm', rounding: 'truncate' };
   const encRaw = str(item.encoding);
   if (encRaw) {
@@ -268,6 +274,8 @@ function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
     else if (fl === 'ieee') h.float = 'ieee';
     else sink.error([...p, 'float'], `float "${fl}" non valido (ibm / ieee)`);
   }
+  const opts = isObj(item.options) ? item.options : {};
+  if (opts.display_pic_always_string === true || item.display_pic_always_string === true) h.displayAsText = true;
   const ro = str(item.rounding)?.toLowerCase();
   if (ro) {
     if (ro === 'truncate' || ro === 'round') h.rounding = ro;
@@ -276,7 +284,7 @@ function readHost(item: Obj, p: PathSeg[], sink: DiagnosticSink): HostFormat {
   return h;
 }
 
-function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef {
+export function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef {
   const out: OutputDef = { format: 'csv', separator: ',' };
   if (raw == null) return out;
   if (!isObj(raw)) {
@@ -300,7 +308,7 @@ function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef
 }
 
 /** Percorso ufficiale: testo su una riga (file system, HDFS, s3a://, abfss:// …). */
-function readPath(raw: unknown, p: PathSeg[], sink: DiagnosticSink): string | undefined {
+export function readPath(raw: unknown, p: PathSeg[], sink: DiagnosticSink): string | undefined {
   if (raw == null || raw === '') return undefined;
   if (typeof raw !== 'string') {
     sink.error(p, 'il percorso deve essere un testo, es. path: /dati/prod/deroghe.txt');
@@ -314,7 +322,7 @@ function readPath(raw: unknown, p: PathSeg[], sink: DiagnosticSink): string | un
   return v || undefined;
 }
 
-function readFields(raw: unknown, path: PathSeg[], sink: DiagnosticSink): FieldDef[] {
+export function readFields(raw: unknown, path: PathSeg[], sink: DiagnosticSink): FieldDef[] {
   if (!isObj(raw)) {
     sink.error(path, '"fields" deve essere una mappa campo: espressione');
     return [];
@@ -342,11 +350,11 @@ function readMapping(raw: unknown, sink: DiagnosticSink): MappingBlock[] {
   });
 }
 
-function readExpand(raw: unknown, sink: DiagnosticSink): ExpandBlock[] {
+export function readExpand(raw: unknown, sink: DiagnosticSink, at: (i: number) => PathSeg[] = (i) => ['expand', i]): ExpandBlock[] {
   return asList(raw).flatMap((item, i) => {
     if (!isObj(item)) return [];
     const how = (str(item.how) ?? 'unpivot').toLowerCase();
-    if (how !== 'unpivot' && how !== 'split') sink.error(['expand', i, 'how'], `modalità "${how}" non supportata (unpivot, split)`);
+    if (how !== 'unpivot' && how !== 'split') sink.error([...at(i), 'how'], `modalità "${how}" non supportata (unpivot, split)`);
     return [
       {
         target: str(item.target) ?? '',
@@ -376,7 +384,7 @@ function readReduce(raw: unknown, sink: DiagnosticSink): ReduceBlock[] {
   });
 }
 
-function readTimeline(raw: unknown): TimelineBlock[] {
+export function readTimeline(raw: unknown): TimelineBlock[] {
   return asList(raw).flatMap((item) => {
     if (!isObj(item)) return [];
     const priority = str(item.priority);
@@ -393,7 +401,7 @@ function readTimeline(raw: unknown): TimelineBlock[] {
   });
 }
 
-function readSparkSql(raw: unknown, sink: DiagnosticSink): SparkSqlEdit[] {
+export function readSparkSql(raw: unknown, sink: DiagnosticSink): SparkSqlEdit[] {
   return asList(raw).flatMap((item, i): SparkSqlEdit[] => {
     const p: PathSeg[] = ['spark_sql', i];
     if (!isObj(item)) {
@@ -418,23 +426,23 @@ function readSparkSql(raw: unknown, sink: DiagnosticSink): SparkSqlEdit[] {
   });
 }
 
-function readOrder(raw: unknown, sink: DiagnosticSink): OrderBlock[] {
+export function readOrder(raw: unknown, sink: DiagnosticSink, at: (i: number) => PathSeg[] = (i) => ['order', i]): OrderBlock[] {
   return asList(raw).flatMap((item, i) => {
     if (!isObj(item)) return [];
     const by = strList(item.by).map((x) => {
       const m = /^\s*([\w$]+)(?:\s+(asc|desc))?\s*$/i.exec(x);
-      if (!m) sink.error(['order', i, 'by'], `"${x}": scrivi il nome del campo, eventualmente seguito da asc o desc`);
+      if (!m) sink.error([...at(i), 'by'], `"${x}": scrivi il nome del campo, eventualmente seguito da asc o desc`);
       return { field: m ? m[1]! : x.trim(), desc: m?.[2]?.toLowerCase() === 'desc' };
     });
     const block: OrderBlock = { target: str(item.target) ?? '', by };
     const n = item.number;
     if (n != null) {
-      if (!isObj(n)) sink.error(['order', i, 'number'], 'number: indica almeno field (campo del progressivo)');
+      if (!isObj(n)) sink.error([...at(i), 'number'], 'number: indica almeno field (campo del progressivo)');
       else {
         const start = n.start == null ? 1 : Number(n.start);
         const width = n.width == null ? undefined : Number(n.width);
-        if (!Number.isInteger(start)) sink.error(['order', i, 'number', 'start'], 'start: un numero intero');
-        if (width !== undefined && !(Number.isInteger(width) && width > 0)) sink.error(['order', i, 'number', 'width'], 'width: un intero maggiore di zero');
+        if (!Number.isInteger(start)) sink.error([...at(i), 'number', 'start'], 'start: un numero intero');
+        if (width !== undefined && !(Number.isInteger(width) && width > 0)) sink.error([...at(i), 'number', 'width'], 'width: un intero maggiore di zero');
         block.number = { field: str(n.field) ?? '', per: strList(n.per), start: Number.isInteger(start) ? start : 1, ...(width !== undefined && Number.isInteger(width) && width > 0 ? { width } : {}) };
       }
     }
@@ -453,23 +461,24 @@ function readReconcile(raw: unknown, _sink: DiagnosticSink): ReconcileBlock[] {
   return asList(raw).flatMap((item) => (isObj(item) ? [{ target: str(item.target) ?? '', checks: strList(item.checks) }] : []));
 }
 
-function readPolicy(raw: unknown, sink: DiagnosticSink): Policy {
-  const policy: Policy = { acceptance: 'strict', scope: 'rows', minRate: 1, reconcile: 'block' };
+export function readPolicy(raw: unknown, sink: DiagnosticSink, base: PathSeg[] = ['policy'], fallback?: Policy): Policy {
+  const policy: Policy = fallback ? { ...fallback } : { acceptance: 'strict', scope: 'rows', minRate: 1, reconcile: 'block' };
   if (raw == null) return policy;
   if (!isObj(raw)) {
-    sink.error(['policy'], '"policy" deve essere una mappa');
+    sink.error(base, '"policy" deve essere una mappa');
     return policy;
   }
-  const acc = (str(raw.acceptance) ?? 'strict').toLowerCase();
-  if (acc !== 'threshold' && acc !== 'strict' && acc !== 'lenient') sink.error(['policy', 'acceptance'], `acceptance "${acc}" non valida (threshold, strict, lenient)`);
+  const acc = (str(raw.acceptance) ?? policy.acceptance).toLowerCase();
+  if (acc !== 'threshold' && acc !== 'strict' && acc !== 'lenient') sink.error([...base, 'acceptance'], `acceptance "${acc}" non valida (threshold, strict, lenient)`);
   else policy.acceptance = acc;
   const th = isObj(raw.threshold) ? raw.threshold : raw;
   const rate = th.min_rate == null ? undefined : Number(th.min_rate);
   if (policy.acceptance === 'threshold') {
-    if (rate == null || Number.isNaN(rate) || rate < 0 || rate > 1) sink.error(['policy', 'threshold', 'min_rate'], 'min_rate deve essere un numero tra 0 e 1');
+    if (rate == null && fallback?.acceptance === 'threshold') policy.minRate = fallback.minRate;
+    else if (rate == null || Number.isNaN(rate) || rate < 0 || rate > 1) sink.error([...base, ...(isObj(raw.threshold) ? ['threshold'] : []), 'min_rate'], 'min_rate deve essere un numero tra 0 e 1');
     else policy.minRate = rate;
     const scope = str(th.scope) ?? 'rows';
-    if (scope !== 'rows') sink.warn(['policy', 'threshold', 'scope'], `scope "${scope}" non supportato: uso "rows"`);
+    if (scope !== 'rows') sink.warn([...base, ...(isObj(raw.threshold) ? ['threshold'] : []), 'scope'], `scope "${scope}" non supportato: uso "rows"`);
   }
   const rec = str(raw.reconcile);
   if (rec === 'warn' || rec === 'block') policy.reconcile = rec;

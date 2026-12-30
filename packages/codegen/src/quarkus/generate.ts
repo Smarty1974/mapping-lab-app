@@ -191,7 +191,11 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
   };
   for (const s of spec.sources) {
     const v = srcVar.get(s.name)!;
-    if (s.kind === 'target') {
+    if (s.kind === 'filter') {
+      const N = namespacesOf(s.source, spec.sources);
+      const cond = s.rules.map((r) => `F.truthy((Object) ${toJava(parseSafe(r), rowCtx())})`).join(' && ');
+      c.line(`List<SrcRow> ${v} = Ops.filter(${srcVar.get(s.source)}, r -> check(() -> (Object) (${cond || 'true'})), ${N.length === 1 ? jstr(N[0]!) : 'null'}, ${jstr(s.name)}, columns); // filtro: ${s.rules.join(' e ').replace(/\s+/g, ' ')}`);
+    } else if (s.kind === 'target') {
       const tv = callTarget(s.target);
       c.line(`List<SrcRow> ${v} = Ops.fromTarget(${jstr(s.name)}, ${tv}, columns); // righe valide del target ${s.target}`);
     } else if (s.kind === 'file' && hl.inputs.has(s.name)) {
@@ -239,7 +243,10 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
     c.line(`List<String> order = ${list(spec.targets.map((t) => t.name))};`);
     c.line('res.targets.sort(java.util.Comparator.comparingInt(x -> order.indexOf(x.name)));');
   }
-  c.line('res.finish();').line('return res;');
+  if (spec.targets.some((t) => t.internal)) c.line('res.targets.removeIf(x -> x.internal); // i passi intermedi non sono uscite');
+  c.line('res.finish();');
+  if (spec.report?.enabled) c.line(`res.report = res.markdown(${spec.report.debug}, ${spec.report.rows}); // blocco report della regola`);
+  c.line('return res;');
   c.close().line();
 
   c.line('/** Campo di join: il primo namespace del lato che ha la colonna. */');
@@ -350,7 +357,9 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
         const vals = isRows ? 'List.of()' : `Ops.col(g, t -> ${toJava(arg, rowCtx())})`;
         c.line(`aggregates.put(${jstr(a.name)}, g -> F.agg(${jstr(call.name)}, ${vals}, g.size(), ${isRows}));`);
       }
-      c.line(`rows = Ops.reduce(rows, ${list(r.before)}, ${list(b.groupBy)}, ${jstr(keep)}, ${km ? jstr(km[2]!) : 'null'}, ${list(b.maintain)}, aggregates);`);
+      if (b.strict?.length)
+        c.line(`rows = Ops.reduce(rows, ${list(r.before)}, ${list(b.groupBy)}, ${jstr(keep)}, ${km ? jstr(km[2]!) : 'null'}, ${list(b.maintain)}, aggregates, ${list(b.strict)}, tr); // maintain: valori uguali nel gruppo`);
+      else c.line(`rows = Ops.reduce(rows, ${list(r.before)}, ${list(b.groupBy)}, ${jstr(keep)}, ${km ? jstr(km[2]!) : 'null'}, ${list(b.maintain)}, aggregates);`);
       c.close();
     }
 
@@ -375,6 +384,9 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
 
     c.line().line(`List<String> cols = new ArrayList<>(${list(plan.final)});`);
     c.line('Ops.align(rows, cols);').line('tr.columns = cols;').line('tr.rows = rows;');
+    c.line('tr.ownRejected = new ArrayList<>(tr.rejected);');
+    if (t.internal) c.line('tr.internal = true; // passo intermedio: i suoi scarti contano nei target a valle');
+    for (const u of t.upstream ?? []) c.line(`Ops.addUpstream(tr, res.target(${jstr(u)}), ${jstr(u)}); // scarti del passo a monte ${u}`);
 
     const checks = spec.reconcile.filter((x) => x.target === t.name).flatMap((x) => x.checks);
     if (checks.length) {
@@ -404,10 +416,10 @@ function pipeline(spec: Spec, pkg: string, name: string, warnings: string[], hl:
         c.close();
       }
     }
-    const p = spec.policy;
+    const p = t.policy ?? spec.policy;
     const out = hl.outputs.get(t.name);
     if (out) c.line().line(`// ── uscita host (${out.layout.name}, ${out.layout.recordLength} byte, ${out.host.encoding})`).line(`Ops.writeHost(tr, ${name}Layouts.${out.constant}, ${name}Layouts.${out.constant}_OPTS);`);
-    c.line().line(`res.applyPolicy(tr, ${jstr(p.acceptance)}, ${jnum(p.minRate)}, ${p.reconcile === 'block'});`);
+    if (!t.internal) c.line().line(`res.applyPolicy(tr, ${jstr(p.acceptance)}, ${jnum(p.minRate)}, ${p.reconcile === 'block'});`);
     c.line('return tr;');
     c.close();
   }

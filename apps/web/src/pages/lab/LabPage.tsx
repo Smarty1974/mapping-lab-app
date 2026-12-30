@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isInlineCopybook, setYamlKey, type PathTarget } from '@mapping-lab/spec-model';
+import { convertLegacy, isInlineCopybook, setYamlKey, type PathTarget } from '@mapping-lab/spec-model';
 import { CodegenDialog } from './components/codegen-dialog/CodegenDialog';
 import { CopybookLibrary } from './components/copybooks/CopybookLibrary';
 import { ExportDialog } from './components/export-dialog/ExportDialog';
@@ -37,6 +37,13 @@ export function LabPage() {
   };
   const [library, setLibrary] = useState(false);
   const [rules, setRules] = useState<null | 'list' | 'save'>(null);
+  /** Formato precedente → pipeline: stessa regola, stessi risultati; lo YAML resta annullabile con Ctrl+Z. */
+  const convertToPipeline = () => {
+    const r = convertLegacy(lab.yaml, { copybooks: lab.copybooks, columns: lab.csvColumns });
+    if (r.error || !r.yaml) return setNotice(r.error ?? 'conversione non riuscita');
+    lab.setYaml(r.yaml);
+    setNotice(r.warnings.length ? `Convertita nel formato pipeline · da ricontrollare: ${r.warnings.join(' · ')}` : 'Convertita nel formato pipeline: stessi passi, stessi risultati');
+  };
 
   /** Salva sulla regola aperta; se non è mai stata salvata, chiede nome e posto. */
   const quickSave = () => {
@@ -241,6 +248,16 @@ export function LabPage() {
             <PaneControls pane="editor" layout={layout} />
           </div>
           {help && view === 'yaml' && <FunctionHelp onClose={() => setHelp(false)} />}
+          {lab.parsed.spec?.format === 'legacy' && view === 'yaml' && (
+            <div className={styles.legacyBar} role="note">
+              <span>
+                Regola nel <strong>formato precedente</strong> (sources, mapping, reduce…): il formato attuale è <code>pipeline</code>, con passi che hanno un nome.
+              </span>
+              <button type="button" className={styles.legacyBtn} onClick={convertToPipeline}>
+                Converti al formato pipeline
+              </button>
+            </div>
+          )}
           <div className={styles.editorRow} hidden={view !== 'yaml'}>
             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
@@ -320,6 +337,7 @@ export function LabPage() {
               <PaneControls pane="results" layout={layout} />
             </div>
             <Results
+              reportName={lab.parsed.spec?.report?.name}
               result={lab.result}
               running={lab.running}
               stale={lab.stale}

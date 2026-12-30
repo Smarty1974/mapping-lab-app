@@ -21,6 +21,8 @@ export interface HostOptions {
   float?: 'ibm' | 'ieee';
   /** In scrittura: decimali in eccesso troncati (MOVE) o arrotondati (ROUNDED). */
   rounding?: 'truncate' | 'round';
+  /** In lettura: i numeri DISPLAY (zoned) restano testo con tutte le cifre ("00123", "-001.20"). */
+  displayAsText?: boolean;
 }
 
 const ALIASES: Record<string, string> = {
@@ -120,20 +122,20 @@ export function decodeField(rec: Uint8Array, f: Field, opts: HostOptions = {}): 
           const s = cp.decode(rec, o, size).replace(/[\s\u0000]+$/, '');
           return { value: s === '' ? null : s };
         }
-        return { value: readZoned(rec, f, cp) };
+        return { value: readZoned(rec, f, cp, opts.displayAsText === true) };
     }
   } catch (e) {
     return { value: null, error: `${e instanceof Error ? e.message : String(e)} (byte ${hex(rec, o, size)})` };
   }
 }
 
-function readZoned(rec: Uint8Array, f: Field, cp: CodePage): Value {
+function readZoned(rec: Uint8Array, f: Field, cp: CodePage, asText = false): Value {
   const pic = f.pic!;
   let from = f.offset;
   let len = f.size;
   // Campo tutto spazi o tutto low-values: nessun valore.
   if (rec.subarray(from, from + len).every((b) => b === cp.space || b === 0)) return null;
-  if (!cp.ebcdic) return readZonedText(rec, f, cp);
+  if (!cp.ebcdic) return readZonedText(rec, f, cp, asText);
   let neg = false;
   if (pic.signed && f.signSeparate) {
     const signByte = f.signLeading ? rec[from]! : rec[from + len - 1]!;
@@ -156,7 +158,7 @@ function readZoned(rec: Uint8Array, f: Field, cp: CodePage): Value {
     } else if (b >> 4 !== 0xf) throw new Error('zona non numerica');
     digits += d;
   }
-  return formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
+  return asText ? zonedText(digits, neg, pic.scale) : formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
 }
 
 /**
@@ -164,7 +166,7 @@ function readZoned(rec: Uint8Array, f: Field, cp: CodePage): Value {
  * resta dopo la conversione EBCDIC→ASCII del mainframe: "{" "A"–"I" positivi, "}" "J"–"R" negativi.
  * Accettati anche "p"–"y" (negativi nello zoned ASCII di Micro Focus).
  */
-function readZonedText(rec: Uint8Array, f: Field, cp: CodePage): Value {
+function readZonedText(rec: Uint8Array, f: Field, cp: CodePage, asText = false): Value {
   const pic = f.pic!;
   let text = cp.decode(rec, f.offset, f.size);
   let neg = false;
@@ -188,7 +190,13 @@ function readZonedText(rec: Uint8Array, f: Field, cp: CodePage): Value {
       neg = true;
     } else throw new Error(ch === ' ' ? 'spazi in un campo numerico' : `carattere "${ch}" non numerico`);
   }
-  return formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
+  return asText ? zonedText(digits, neg, pic.scale) : formatDecimal({ unscaled: BigInt(digits) * (neg ? -1n : 1n), scale: pic.scale });
+}
+
+/** Cifre del campo così come sono, con il punto dei decimali e il meno se negativo (display_pic_always_string). */
+export function zonedText(digits: string, neg: boolean, scale: number): string {
+  const body = scale > 0 ? `${digits.slice(0, digits.length - scale) || '0'}.${digits.slice(-scale).padStart(scale, '0')}` : digits;
+  return neg && /[1-9]/.test(digits) ? `-${body}` : body;
 }
 
 const OVERPUNCH_POS = '{ABCDEFGHI';

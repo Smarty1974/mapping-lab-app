@@ -10,6 +10,9 @@ import {
   type Expr,
   type DistinctSource,
   type TargetSource,
+  type FilterSource,
+  inputColumns,
+  type InputData,
   type FieldDef,
   type FileSource,
   type JoinSource,
@@ -20,6 +23,7 @@ import {
 } from '@mapping-lab/spec-model';
 import { detectSeparator, parseCsv, parseJsonTable, toCsv, type Table } from './csv';
 import { timeline } from './timeline';
+import { buildReport } from './report';
 import { aggregateValues, evaluate, EvalError, isRowsArg, type CallExpr, type EvalContext } from './evaluate';
 import type {
   CheckResult,
@@ -71,7 +75,13 @@ const cloneTrace = (t: RowTrace): RowTrace => JSON.parse(JSON.stringify(t)) as R
 export function runSpec(specText: string, inputs: Record<string, InputPayload>, options: RunOptions = {}): RunResult {
   const started = now();
   const startedAt = new Date().toISOString();
-  const { spec, diagnostics } = parseSpec(specText, { copybooks: options.copybooks });
+  let parsed = parseSpec(specText, { copybooks: options.copybooks });
+  // formato pipeline: le colonne dei dati di prova servono per copiare tutte le colonne di un passo (union, validate…)
+  if (parsed.spec?.format === 'pipeline') {
+    const columns = inputColumns(parsed.spec, inputs as Record<string, InputData>);
+    if (Object.keys(columns).length) parsed = parseSpec(specText, { copybooks: options.copybooks, columns });
+  }
+  const { spec, diagnostics } = parsed;
   const result: RunResult = {
     status: 'ACCEPTED',
     key: spec?.key ?? '',
@@ -97,6 +107,7 @@ export function runSpec(specText: string, inputs: Record<string, InputPayload>, 
     result.errors.push(`Errore inatteso: ${e instanceof Error ? e.message : String(e)}`);
   }
   result.durationMs = Math.round((now() - started) * 100) / 100;
+  if (spec.report?.enabled) result.report = buildReport(spec, result);
   return result;
 }
 
@@ -130,6 +141,8 @@ class Run {
   private readonly done = new Map<string, TargetResult>();
   /** Righe valide complete di ogni target calcolato, per le sorgenti di tipo target. */
   private readonly targetRows = new Map<string, { columns: string[]; rows: TRow[] }>();
+  /** Scarti propri di ogni target (senza quelli a monte), per i target a valle. */
+  private readonly ownRejected = new Map<string, RejectedRow[]>();
 
   private ensureTarget(name: string): void {
     if (this.done.has(name)) return;
@@ -142,10 +155,12 @@ class Run {
       if (s.kind === 'file') this.loadSource(s);
       else if (s.kind === 'distinct') this.distinct(s);
       else if (s.kind === 'target') this.fromTarget(s);
+      else if (s.kind === 'filter') this.filter(s);
       else this.join(s);
     }
     for (const t of this.spec.targets) this.ensureTarget(t.name);
-    for (const t of this.spec.targets) this.result.targets.push(this.done.get(t.name)!);
+    // i passi intermedi del formato pipeline non sono uscite: restano nell'evidenza, non tra i target
+    for (const t of this.spec.targets) if (!t.internal) this.result.targets.push(this.done.get(t.name)!);
     const r = this.result;
     if (r.errors.length) r.status = 'ERROR';
     else r.status = r.targets.every((t) => t.policy.passed) ? 'ACCEPTED' : 'REJECTED';
@@ -259,6 +274,52 @@ class Run {
       st.rowsOut = rows.length;
       st.notes.unshift(`${plural(rows.length, 'riga valida', 'righe valide')} del target ${s.target}, colonne: ${columns.join(', ') || '—'}`);
       st.snapshot = this.snapshot(`source:${s.name}`, s.name, columns, rows.map((r, i) => ({ id: `${s.name}#${i + 1}`, values: { ...r.ns[s.name]! } })));
+    });
+  }
+
+  /** filter: le righe che rispettano tutte le regole; le altre spariscono (non sono scarti). */
+  private filter(f: FilterSource) {
+    this.step('join', `Filtro ${f.name} = ${f.source} dove ${f.rules.join(' e ')}`, (st) => {
+      const S = this.sources.get(f.source);
+      if (!S) throw new EvalError(`sorgente ${f.source} non disponibile`);
+      const exprs = f.rules.map((r) => parseExpr(r));
+      const rename = S.namespaces.length === 1 ? S.namespaces[0]! : undefined;
+      const columns = { ...this.columns };
+      let errors = 0;
+      let first = '';
+      const out: SourceRow[] = [];
+      for (const r of S.rows) {
+        const ctx = { src: Object.fromEntries(S.namespaces.map((n) => [n, r.ns[n] ?? null])), tgt: {}, columns };
+        let ok = true;
+        for (const e of exprs) {
+          try {
+            if (!truthy(evaluate(e, ctx))) ok = false;
+          } catch (err) {
+            if (!errors) first = err instanceof Error ? err.message : String(err);
+            errors++;
+            ok = false;
+          }
+          if (!ok) break;
+        }
+        if (ok) out.push(rename ? { ns: { [f.name]: r.ns[rename] ?? null }, origin: r.origin } : r);
+      }
+      const namespaces = rename ? [f.name] : S.namespaces;
+      if (rename) this.columns[f.name] = new Set(this.columns[rename] ?? []);
+      this.sources.set(f.name, { namespaces, rows: out });
+      st.rowsIn = S.rows.length;
+      st.rowsOut = out.length;
+      st.notes.push(`${plural(S.rows.length, 'riga', 'righe')} → ${plural(out.length, 'riga', 'righe')}; escluse ${S.rows.length - out.length} (non sono scarti)`);
+      if (errors) this.mark(st, 'warning', `${plural(errors, 'riga esclusa', 'righe escluse')} per un errore nella regola, es. ${first}`);
+      const cols = namespaces.flatMap((n) => [...(this.columns[n] ?? [])].map((c) => (rename ? c : `${n}.${c}`)));
+      st.snapshot = this.snapshot(
+        `filter:${f.name}`,
+        f.name,
+        cols,
+        out.map((r, i) => ({
+          id: `${f.name}#${i + 1}`,
+          values: Object.fromEntries(cols.map((c) => (rename ? [c, r.ns[f.name]?.[c] ?? null] : (() => { const [n, x] = splitOnce(c); return [c, r.ns[n]?.[x] ?? null]; })()))),
+        })),
+      );
     });
   }
 
@@ -529,7 +590,23 @@ class Run {
           const aggExprs = red.aggregate.map((a) => ({ def: a, expr: parseExpr(a.expr) }));
           const out: TRow[] = [];
           const details: ReduceGroup[] = [];
+          let strictGroups = 0;
           for (const members of groups.values()) {
+            // maintain del formato pipeline: i campi devono valere uguale in tutto il gruppo, altrimenti è uno scarto
+            if (red.strict?.length) {
+              const bad = red.strict.filter((f) => new Set(members.map((m) => keyOf(m.values[f] ?? null))).size > 1);
+              if (bad.length) {
+                const k0 = members[0]!;
+                const keyText = red.groupBy.map((g) => `${g}=${fmt(k0.values[g] ?? null)}`).join(', ');
+                const why = bad.map((f) => `maintain ${f}: valori diversi nel gruppo ${keyText} (${[...new Set(members.map((m) => fmt(m.values[f] ?? null)))].slice(0, 5).join(', ')})`);
+                for (const m of members) {
+                  rejected.push({ id: m.id, values: { ...m.values }, reasons: why });
+                  traces.get(m.id)?.history.push({ phase: 'reduce', text: `scartata: ${why.join('; ')}` });
+                }
+                strictGroups++;
+                continue;
+              }
+            }
             let kept = members[0]!;
             if (keep === 'last') kept = members[members.length - 1]!;
             else if (km) {
@@ -581,6 +658,7 @@ class Run {
           st.notes.push(`${plural(st.rowsIn, 'riga', 'righe')} in ${plural(groups.size, 'gruppo', 'gruppi')} → ${plural(out.length, 'riga', 'righe')}`);
           const multi = details.filter((d) => d.candidates.length > 1).length;
           if (multi) st.notes.push(`${plural(multi, 'gruppo', 'gruppi')} con più righe: tenuta quella con ${keep}`);
+          if (strictGroups) this.mark(st, 'warning', `${plural(strictGroups, 'gruppo scartato', 'gruppi scartati')}: campi di maintain con valori diversi nel gruppo (${red.strict!.join(', ')})`);
           if (red.maintain.length) st.notes.push(`campi mantenuti: ${columns.join(', ')}`);
           st.snapshot = this.snapshot(`reduce:${t.name}:${this.result.steps.length}`, t.name, columns, rows);
         },
@@ -669,6 +747,15 @@ class Run {
       );
     }
 
+    this.ownRejected.set(t.name, [...rejected]);
+    // scarti dei passi intermedi a monte (validate, reduce): appartengono anche a questo target
+    let upstreamRejected = 0;
+    for (const u of t.upstream ?? []) {
+      const up = this.ownRejected.get(u) ?? [];
+      upstreamRejected += up.length;
+      for (const r of up) rejected.push({ id: `${u}:${r.id}`, values: r.values, reasons: r.reasons.map((x) => `${u}: ${x}`) });
+    }
+    mapped += upstreamRejected;
     // Allinea tutte le righe alle colonne finali.
     for (const r of rows) for (const c of columns) if (!(c in r.values)) r.values[c] = null;
     const finalKey = this.snapshot(`target:${t.name}`, t.name, columns, rows);
@@ -694,8 +781,11 @@ class Run {
     }
 
     this.targetRows.set(t.name, { columns: [...columns], rows: rows.map((r) => ({ id: r.id, values: { ...r.values } })) });
-    const output = this.encode(t, rows, columns, rejected, traces);
-    const policy = this.policy(t, mapped, rejected.length - output.errors.length, reconcile, output.errors.length);
+    // passo intermedio (formato pipeline): nessuna uscita e nessun esito proprio
+    const output: TargetOutput = t.internal ? { format: 'csv', text: '', records: rows.length, errors: [], warnings: [] } : this.encode(t, rows, columns, rejected, traces);
+    const policy = t.internal
+      ? this.internalPolicy(mapped, rejected.length)
+      : this.policy(t, mapped, rejected.length - output.errors.length, reconcile, output.errors.length);
     const tracesOut: Record<string, RowTrace> = {};
     rows.slice(0, this.maxRows).forEach((r) => {
       const tr = traces.get(r.id);
@@ -980,8 +1070,13 @@ class Run {
     return out;
   }
 
-  private policy(t: TargetDef, mapped: number, rejected: number, reconcile: CheckResult[], encodeErrors = 0): PolicyOutcome {
+  private internalPolicy(mapped: number, rejected: number): PolicyOutcome {
     const p = this.spec.policy;
+    return { acceptance: p.acceptance, minRate: p.minRate, valid: mapped - rejected, rejected, rate: mapped ? (mapped - rejected) / mapped : null, rowsPassed: true, reconcilePassed: true, reconcileMode: p.reconcile, encodeErrors: 0, passed: true, reasons: ['passo intermedio: gli scarti contano nei target a valle'] };
+  }
+
+  private policy(t: TargetDef, mapped: number, rejected: number, reconcile: CheckResult[], encodeErrors = 0): PolicyOutcome {
+    const p = t.policy ?? this.spec.policy;
     const valid = mapped - rejected;
     const rate = mapped ? valid / mapped : null;
     const reasons: string[] = [];

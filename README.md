@@ -350,174 +350,235 @@ ordine di `first`/`last` non garantito dopo uno shuffle) sono segnalate alla gen
 
 ## La regola YAML
 
+Una regola è una **pipeline di passi con un nome**: ogni passo legge uno o più passi precedenti, e i **target**
+dicono quali passi sono le uscite. Le quadrature (`reconcile`) girano dopo tutta la pipeline.
+
 ```yaml
 key: anagrafica.prodotto_cliente
 version: 1.0.0
-sources:
-  input:
-    - { name: clienti, type: csv, separator: "|" }
-    - { name: prodotti, type: parquet }
-    - { name: speciale, type: host, copybook: MY_COPYBOOK.cpy }
-    - name: cp
-      type: join
-      left: clienti
-      right: prodotti
-      on: [{ left: id, right: id_cliente, type: left }]
-targets:
-  - schema: clienti_prodotto@1.0
+
+pipeline:
+  - name: clienti                       # input: csv, json, parquet, host
+    type: csv
+    separator: "|"
+    fields:                             # campi calcolati, in aggiunta alle colonne del file
+      saldo: to_number(src.clienti.saldo)   # stesso nome di una colonna: la sostituisce
+  - name: prodotti
+    type: parquet
+
+  - name: clienti_attivi                # le righe escluse spariscono, non diventano scarti
+    type: filter
+    source: clienti
+    rules:
+      - saldo > 0                       # nome semplice = colonna del passo letto
+
+  - name: clienti_prodotti
+    type: join
+    left: clienti_attivi
+    right: prodotti
+    how: left                           # inner (default), left, right, full
+    on:
+      - left: id
+        right: id_cliente
+
+  - name: rapporti                      # il risultato contiene solo questi campi
+    type: mapping
+    source: clienti_prodotti
+    fields:
+      id_cliente: map(src.clienti_attivi.id)
+      saldo: map(src.clienti_attivi.saldo)
+      credit: condition(saldo < 0, "false", "true")     # saldo: il campo appena definito
+      saldo_massimo: window(max(saldo), group_by(id_cliente))
+      prd_0: map(src.prodotti.prd_0)
+      prd_1: map(src.prodotti.prd_1)
+
+  - name: rapporti_ok                   # le righe che violano una regola diventano scarti, con il motivo
+    type: validate
+    source: rapporti
+    rules:
+      - saldo_massimo < 1000
+
+  - name: per_prodotto                  # da una riga a N
+    type: expand
+    source: rapporti_ok
+    how: unpivot
+    columns: [prd_0, prd_1]
+    into: prodotto
+    drop: [prd_0, prd_1]
+    skip_null: true
+
+  - name: prodotti_unici                # da N righe a una per gruppo
+    type: reduce
+    source: per_prodotto
+    group_by: [prodotto]
+    keep:                               # campo: aggregato
+      saldo_massimo: min(saldo_massimo)
+    maintain: [id_cliente]              # deve valere uguale in tutto il gruppo, altrimenti il gruppo è scartato
+
+  - name: tutti                         # righe di più passi, abbinate per nome di colonna
+    type: union
+    sources: [prodotti_unici, speciali]
+
+targets:                                # quali passi sono le uscite
+  - source: tutti
+    schema: clienti_prodotto@1.0
     rejected: clienti_prodotto_scarti
-mapping: …
+    output: { format: csv }             # csv, json o host (con copybook, encoding, path, …)
+    policy:                             # facoltativa: altrimenti vale quella generale
+      acceptance: threshold
+      min_rate: 0.6
+
+reconcile:                              # quadratura dopo tutta la pipeline
+  - target: clienti_prodotto
+    checks:
+      - count_distinct(tgt.id_cliente) = count(src.clienti_attivi.$rows)
+
+policy:                                 # generale
+  acceptance: strict
+
+report:                                 # report markdown dell'esecuzione
+  enabled: true
+  debug: false                          # true: anche le prime 100 righe di ogni passo (dati reali)
+  path: target/reports
+  name: clienti_prodotto.md
 ```
 
-L’esempio completo si carica nel laboratorio con **Esempio**
-(e si trova in `packages/spec-model/src/example.ts`).
+L’esempio completo si carica nel laboratorio con **Esempio** (`packages/spec-model/src/example.ts`); la regola PC999
+nel nuovo formato è un esempio più grande, con due linee temporali e un flusso host.
 
-### Ordine di esecuzione, per ogni target
+### I passi
 
-1. **sources**: lettura degli input, poi le join nell’ordine in cui sono dichiarate
-   (una join può usare un’altra join). Tipi: `inner`, `left`, `right`, `full`.
-2. **mapping**: prima i campi riga per riga, nell’ordine scritto; poi i campi con `window(…)`,
-   che vedono tutte le righe del blocco. Un campo può usare quelli definiti prima.
-3. **validate_post**: le righe che non soddisfano una regola vanno nel dataset `rejected`, con il motivo.
-4. **expand**: `unpivot` (N colonne → N righe) o `split` (una colonna con separatore → N righe).
-5. **timeline**: periodi di validità contigui per gruppo, la priorità più alta vince dove si sovrappongono.
-6. **reduce**: raggruppa per `group_by`, tiene la riga indicata da `keep`
-   (`min(campo)`, `max(campo)`, `first`, `last`) e solo i campi `group_by` + `maintain`.
-   Facoltativo `aggregate: { n: count($rows), totale: sum(saldo) }`.
-7. **add_rows**: accoda righe calcolate da un’altra sorgente.
-8. **order**: ordinamento finale del target ed eventuale progressivo (per riga o per gruppo).
-9. **reconcile**: confronti tra aggregati su `src.<input>`, `tgt` e `rej`.
-10. **policy**: `threshold` (quota minima di righe valide, `min_rate`), `strict` (nessuno scarto),
-   `lenient`. Una quadratura fallita blocca l’esito, salvo `policy.reconcile: warn`.
+| type | legge | cosa fa |
+|---|---|---|
+| `csv`, `json`, `parquet`, `host` | un file | input; `fields` aggiunge colonne calcolate; `path` è il file dell'elaborazione ufficiale |
+| `filter` | `source` | tiene le righe che rispettano tutte le `rules`; le altre spariscono (non sono scarti) |
+| `join` | `left`, `right` | unisce per chiave (`inner`, `left`, `right`, `full`), anche su più colonne; `fields` facoltativo |
+| `distinct` | `source` | una riga per chiave (`by`) |
+| `mapping` | `source` | i campi del risultato (riga per riga, poi `window(…)`), e nient'altro |
+| `validate` | `source` | le righe che violano una delle `rules` vanno negli scarti, con il motivo |
+| `expand` | `source` | `unpivot` (N colonne → N righe) o `split` (un valore con separatore → N righe) |
+| `timeline` | `source` | periodi di validità contigui per gruppo: vince la priorità più alta dove si sovrappongono |
+| `reduce` | `source` | una riga per `group_by`: `keep` (campo → aggregato) e `maintain` (campi uguali nel gruppo) |
+| `union` | `sources` | righe di più passi, per nome di colonna: colonne di tutti i lati, vuote dove mancano |
+| `order` | `source` | ordinamento ed eventuale progressivo (per riga o per gruppo) |
+
+**Nomi**: solo lettere, cifre e `_` (`host_cobol`, non `host-cobol`: il `-` si leggerebbe come un meno).
+
+**Come si leggono le colonne.** Dopo un input, un `filter` su un solo passo e un `distinct` le colonne sono
+`src.<passo>.<colonna>`; dopo una `join` restano i nomi dei passi uniti (`src.clienti_attivi.saldo`,
+`src.prodotti.categoria`). Dopo `mapping`, `validate`, `expand`, `timeline`, `reduce`, `union` e `order` il dataset
+ha colonne semplici. Nei passi che leggono un solo passo un nome semplice è una colonna di quel passo (`saldo > 0`);
+dentro un `mapping` un nome semplice è prima di tutto un campo dello stesso mapping (`credit` usa `saldo`).
+
+**reduce.** `keep` è una mappa campo → aggregato (`count`, `count_distinct`, `sum`, `min`, `max`, `avg`, `first`,
+`last`), più `min_by(campo, chiave)` / `max_by(campo, chiave)`: il valore del campo nella riga con la chiave minima o
+massima del gruppo (una sola chiave per reduce). `maintain` elenca i campi da portare avanti che devono valere uguale in
+tutto il gruppo: se non è così tutte le righe del gruppo vanno negli scarti («maintain x: valori diversi nel gruppo»).
+Il risultato ha i campi di `group_by`, `maintain` e `keep`.
+
+**Scarti e policy.** Gli scarti di un `validate` o di un `reduce` appartengono a ogni target che sta a valle, con il
+nome del passo davanti al motivo. La policy (`threshold` con `min_rate`, `strict`, `lenient`; `reconcile: warn` per non
+bloccare sulle quadrature) vale per tutti i target, oppure per il singolo target con `policy` sotto il target.
+
+**Come gira.** Passi consecutivi letti da un solo passo confluiscono in un unico calcolo, nell'ordine mapping →
+validate → expand → timeline → reduce → union → order: lo stesso codice del formato precedente, con le stesse
+prestazioni. Un passo letto da più passi (o un `filter` dopo un `expand`) diventa un dataset intermedio: nei progetti
+Spark SQL è una vista in cache, in Quarkus e Spark un dataset riusato. Nel laboratorio ogni passo ha la sua evidenza.
+
+**Formato precedente.** Le regole con `sources`/`mapping`/`expand`/`reduce`/… si leggono ancora; il laboratorio le
+segnala e il pulsante **Converti al formato pipeline** le riscrive (commenti compresi, stessi risultati):
+`where` → `filter`, `validate_post` → `validate`, più blocchi mapping → `union`, `add_rows` → `mapping` + `union`,
+`reduce` con `keep: min(x)` e `maintain` → `keep` con `min_by(campo, x)`.
 
 ### Espressioni
 
-- Riferimenti: `src.<input>.<colonna>`, `tgt.<campo>` o semplicemente `<campo>`, `$rows`.
+- Riferimenti: `src.<passo>.<colonna>`, `tgt.<campo>` o semplicemente `<campo>`, `$rows`.
 - Operatori: `= != < <= > >= + - * / %`, `and`, `or`, `not`.
 - Valori: `map`, `fixed`, `condition`, `lower`, `upper`, `trim`, `concat`, `substr`, `replace`,
-  `coalesce`, `to_number`, `to_string`, `round`, `abs`, `len`.
+  `coalesce`, `to_number`, `to_string`, `round`, `abs`, `len`, `add_days`.
 - PIC COBOL: `pic(x, "S9(7)V99")` (come una MOVE: decimali troncati, cifre intere in eccesso = errore
   e riga scartata), `round_pic(x, "S9V9")` (MOVE … ROUNDED), `implied(x, "S9(5)V99")` (testo con virgola
   implicita e segno sovrapposto, es. `"001234N"` → `-123.45`).
 - Condizioni: `not_null`, `is_null`, `not_empty`, `is_number`, `in`, `matches`, `between`, `fits_pic`.
-- Aggregati (in `window`, `reconcile`, `reduce.aggregate`): `count`, `count_distinct`, `sum`,
-  `min`, `max`, `avg`, `first`, `last`.
+- Aggregati (in `window`, `reconcile`, `reduce.keep`): `count`, `count_distinct`, `sum`,
+  `min`, `max`, `avg`, `first`, `last`; solo in `reduce.keep`: `min_by`, `max_by`.
+- Date: `add_days(data, giorni)` sposta una data AAAA-MM-GG di n giorni (anche negativi); 9999-12-31 resta «per
+  sempre», una data non valida dà null.
 
 I valori CSV sono testo: confronti e somme diventano numerici quando entrambi i lati sono numeri
 (anche con la virgola decimale). Una cella vuota è `null`. `+ - * / %`, `sum` e `avg` lavorano in
 decimale esatto (niente errori di virgola mobile: `0.1 + 0.2 = 0.3`); la divisione tiene 18 decimali.
 
-### Campi calcolati sulle sorgenti
+### Campi calcolati
 
-`fields` sotto una sorgente aggiunge colonne calcolate riga per riga, subito dopo la lettura. Si usano come
-le altre colonne: nella `on` di una join, in `where` e nei campi di tutti i blocchi, senza ripetere l'espressione.
-Ogni campo vede quelli dichiarati prima di lui.
-
-```yaml
-sources:
-  input:
-    - name: rapporti
-      type: csv
-      separator: ";"
-      fields:
-        CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
-        CHIAVE: concat(src.rapporti.CD_company, "-", src.rapporti.NUM)
-    - name: societa
-      type: csv
-    - name: rs
-      type: join
-      left: rapporti
-      right: societa
-      how: left
-      on:
-        - left: CD_company                  # campo calcolato usato come chiave
-          right: CD_company
-      fields:                               # anche su una join: si leggono come src.rs.<campo>
-        DESCR: coalesce(src.societa.DESCR, "sconosciuta")
-```
-
-Sulla sorgente le espressioni sono riga per riga: niente `window()` né aggregati.
-
-### Righe distinte di una sorgente (`type: distinct`)
-
-Una riga per chiave presa da un'altra sorgente (input o join): per esempio i rapporti presenti in un file di
-deroghe, da unire poi a un listino. Le colonne `by` diventano le colonne della nuova sorgente, con un nome suo
-(`src.rapporti.NUM_PROG_RAPP`): si può quindi unire anche con la sorgente da cui deriva.
+`fields` su un input, una `join` o un `distinct` aggiunge colonne calcolate riga per riga. Si usano come le altre
+colonne: nella `on` di una join, nei `filter` e nei campi di tutti i passi, senza ripetere l'espressione. Ogni campo
+vede quelli dichiarati prima di lui; niente `window()` né aggregati.
 
 ```yaml
-    - name: rapporti
-      type: distinct
-      source: deroghe
-      by: [COD_ABI, COD_FIL_RAPP, COD_CAT_RAPP, NUM_PROG_RAPP]
-      fields:                                # facoltativo, come sulle altre sorgenti
-        cd_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+  - name: rapporti
+    type: csv
+    separator: ";"
+    fields:
+      CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
+  - name: rs
+    type: join
+    left: rapporti
+    right: societa
+    how: left
+    on:
+      - left: CD_company                  # campo calcolato usato come chiave
+        right: CD_company
+    fields:                               # si leggono come src.rs.<campo>
+      DESCR: coalesce(src.societa.DESCR, "sconosciuta")
 ```
 
-In una catena di join ogni sorgente entra una sola volta: per agganciare due volte gli stessi dati (le righe e
-le loro chiavi distinte) si usa `distinct`.
-
-### Sorgente da un target (`type: target`)
-
-Le righe valide di un target, **dopo tutta la sua pipeline** (mapping, expand, timeline, reduce, add_rows, order),
-diventano una sorgente per altri target: le colonne del target si leggono come `src.<sorgente>.<campo>`. Serve per
-esempio a scrivere un flusso host partendo da una linea temporale già costruita, tenendo solo alcuni periodi.
-
-```yaml
-    - name: linea_vecchia
-      type: target
-      target: timeline_condizione_vecchia
-      fields:
-        deco_host: add_days(src.linea_vecchia.data_inizio, -1)   # date AAAA-MM-GG ± giorni
-mapping:
-  - target: flusso_host
-    source: linea_vecchia
-    where: src.linea_vecchia.origine = "STANDARD"                # solo i periodi a standard
-```
-
-Il target viene calcolato quando si arriva alla sorgente: le sorgenti che legge devono essere dichiarate prima (un
-ciclo è un errore). Gli scarti del target non entrano. In Quarkus, Spark e Spark SQL è lo stesso dataset del target
-(la vista `tgt_<target>` in Spark SQL, in cache se letta da più passi).
-
-`add_days(data, giorni)` sposta una data AAAA-MM-GG di n giorni (anche negativi): 9999-12-31 resta «per sempre»,
-una data non valida dà null.
+In una catena di join ogni passo entra una sola volta: per agganciare due volte gli stessi dati (le righe e le loro
+chiavi distinte) si usa `distinct`.
 
 ### Linea temporale di validità (`timeline`)
 
 Trasforma righe con un periodo di validità (`from`–`to`, date AAAA-MM-GG, estremi inclusi) in **periodi contigui
 senza sovrapposizioni** per ogni gruppo. Dove più righe valgono nello stesso giorno vince quella con `priority` più
 alta (a parità l'inizio più recente, poi la prima letta); finita una deroga torna a valere lo standard. `merge` fonde
-i periodi attigui con gli stessi valori, così i cambi di data dovuti ad altre righe non frammentano la linea.
+i periodi attigui con gli stessi valori.
 
 ```yaml
-mapping:                                 # lo standard con priorità 1, le deroghe con priorità 2
-  - { target: validita, source: standard, fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(1), valore: … } }
-  - { target: validita, source: deroghe,  fields: { rapporto: …, data_inizio: …, data_fine: …, priorita: fixed(2), valore: … } }
-timeline:
-  - target: validita
+  - name: periodi                         # lo standard con priorità 1, le deroghe con priorità 2
+    type: union
+    sources: [periodi_standard, periodi_deroga]
+  - name: validita
+    type: timeline
+    source: periodi
     group_by: [rapporto, condizione]
-    from: data_inizio                    # vuota = da sempre
-    to: data_fine                        # vuota o 9999-12-31 = per sempre
+    from: data_inizio                     # vuota = da sempre
+    to: data_fine                         # vuota o 9999-12-31 = per sempre
     priority: priorita
     merge: [origine, valore]
+  - name: solo_standard                   # un passo successivo legge la linea temporale già costruita
+    type: filter
+    source: validita
+    rules:
+      - origine = "STANDARD"
 ```
 
 Standard dal 01/01 per sempre e deroga dal 01/03 al 31/03 → standard 01/01–28/02, deroga 01/03–31/03, standard
 dal 01/04. Le righe con date non valide o con l'inizio dopo la fine sono ignorate (e segnalate), i periodi che nessuna
-riga copre restano buchi (segnalati). Si esegue dopo `expand` e prima di `reduce`. Costo per gruppo O(n log n): nei
-progetti Spark e Spark SQL è un equi-join sul gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
+riga copre restano buchi (segnalati). Costo per gruppo O(n log n): nei progetti Spark e Spark SQL è un equi-join sul
+gruppo più finestre sulle stesse chiavi, senza prodotti cartesiani.
 
 ### Ordinamento e progressivo (`order`)
 
-Ordina le righe finali del target (anche quelle di `add_rows`) e, se serve, le numera. Per ogni campo di `by`
-vengono prima i null, poi i numeri in ordine numerico, poi i testi; `campo desc` inverte. A parità resta l'ordine
-delle righe. `number` scrive un progressivo in `field` (sovrascritto, o aggiunto al target): uno per riga oppure,
-con `per`, lo stesso numero per tutte le righe del gruppo (i campi di `per` devono essere i primi di `by`).
-Con `width` il progressivo è testo con gli zeri davanti, comodo per un campo `PIC X(n)` di un tracciato host.
+Ordina le righe e, se serve, le numera. Per ogni campo di `by` vengono prima i null, poi i numeri in ordine numerico,
+poi i testi; `campo desc` inverte. A parità resta l'ordine delle righe. `number` scrive un progressivo in `field`: uno
+per riga oppure, con `per`, lo stesso numero per tutte le righe del gruppo (i campi di `per` devono essere i primi di
+`by`). Con `width` il progressivo è testo con gli zeri davanti, comodo per un campo `PIC X(n)` di un tracciato host.
 
 ```yaml
-order:
-  - target: flusso_pilota
-    by: [abi, rapporto, tipo_record, condizione]   # ordinamento del flusso
+  - name: flusso_ordinato
+    type: order
+    source: flusso
+    by: [abi, rapporto, tipo_record, condizione]
     number:
       field: identificativo                         # chiave dell'evento
       per: [abi, rapporto]                          # uno per rapporto (senza per: uno per riga)
@@ -525,32 +586,38 @@ order:
       width: 11                                     # 00000000001, 00000000002, …
 ```
 
-L'uscita host e i CSV/Parquet si scrivono in quest'ordine. Nei progetti Spark e Spark SQL l'ordinamento è un
-ORDER BY finale; il progressivo per gruppo è un `row_number()` calcolato sui soli gruppi distinti e riportato
-sulle righe con un equi-join, quello per riga un `row_number()` su tutto il target (una partizione sola: per
-volumi molto grandi conviene numerare per gruppo).
+Nei progetti Spark e Spark SQL l'ordinamento è un ORDER BY finale; il progressivo per gruppo è un `row_number()`
+calcolato sui soli gruppi distinti e riportato sulle righe con un equi-join.
+
+### Report (`report`)
+
+Con `enabled: true` ogni esecuzione produce un report markdown: esito, target (righe, scarti, motivi della policy),
+passi con le righe entrate e uscite, scarti raggruppati per motivo, quadrature. Con `debug: true` contiene anche le
+prime `rows` righe (default 100) di ogni passo, in tabella: sono **dati reali**, va trattato come i dati elaborati.
+Nel laboratorio si scarica dal pulsante «Report .md» dei risultati; i job Spark e Spark SQL lo scrivono in
+`path/name`, il servizio Quarkus lo restituisce nel campo `report` del risultato.
 
 ### File dell'elaborazione ufficiale (`path`)
 
-I dati di prova del laboratorio servono a verificare la regola; in produzione i file sono altri. Ogni sorgente e
+I dati di prova del laboratorio servono a verificare la regola; in produzione i file sono altri. Ogni input e
 ogni target dichiara dove si trova il suo file ufficiale:
 
 ```yaml
-sources:
-  input:
-    - name: deroghe
-      type: host
-      path: /dati/prod/pc999/deroghe.txt      # file da leggere
-      copybook: TRACCIATO_DEROGHE.cpy
-      encoding: latin1
-      record: lines
-    - name: map_new_to_old
-      type: csv
-      separator: ","
-      encoding: utf-8                         # csv e json: utf-8 (default), latin1, cp1252
-      path: hdfs:///prod/pc999/map_new_to_old.csv
+pipeline:
+  - name: deroghe
+    type: host
+    path: /dati/prod/pc999/deroghe.txt        # file da leggere
+    copybook: TRACCIATO_DEROGHE.cpy
+    encoding: latin1
+    record: lines
+  - name: map_new_to_old
+    type: csv
+    separator: ","
+    encoding: utf-8                           # csv e json: utf-8 (default), latin1, cp1252
+    path: hdfs:///prod/pc999/map_new_to_old.csv
 targets:
-  - schema: pc999_senza_deroghe@1.0
+  - source: pc999_ordinato
+    schema: pc999_senza_deroghe@1.0
     output:
       format: host
       copybook: PCCON0_CNDZ0.cpy
@@ -580,14 +647,14 @@ chiave: `view:<nome>`, `cache:<nome>`, `set:<chiave>` — e salva le differenze 
 
 - un'istruzione cambiata la **sostituisce** (`key` + `sql`), una cancellata si **toglie** (`remove: true`), una nuova
   si **aggiunge** dopo quella che la precede (`after`);
-- le righe `SET mappinglab.input.<sorgente>=…` cambiano il `path` della sorgente (vale anche il contrario).
+- le righe `SET mappinglab.input.<sorgente>=…` cambiano il `path` dell'input (vale anche il contrario).
 
 ```yaml
 spark_sql:
-  - key: view:m_condizioni_rapporto_0
+  - key: view:m_condizioni_rapporto_1
     base: "3fa2c1d0"          # impronta dell'istruzione generata su cui si è lavorato
     sql: |
-      CREATE OR REPLACE TEMPORARY VIEW `m_condizioni_rapporto_0` AS
+      CREATE OR REPLACE TEMPORARY VIEW `m_condizioni_rapporto_1` AS
       SELECT …
   - after: view:tgt_condizioni_rapporto
     sql: |
@@ -602,32 +669,37 @@ generato» toglie tutte le modifiche. Il laboratorio esegue lo YAML: le modifich
 SQL, nell'esportazione e nel progetto Spark SQL (i cui test confrontano con i risultati del laboratorio), non nei
 progetti Quarkus e Spark.
 
-### Filtro sulle righe e quadratura tra due flussi
+### Quadratura tra due flussi
 
-`where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
-scarti: semplicemente non riguardano quel blocco). Con una join `full` sulla chiave si separano così i record
-abbinati da quelli presenti in un solo flusso; i controlli sugli altri attributi vanno in `validate_post` e chi
-non li rispetta finisce negli scarti con il motivo, riga per riga:
+Con una join `full` sulla chiave e un `filter` per caso si separano i record abbinati da quelli presenti in un solo
+flusso; i controlli sugli altri attributi vanno in un `validate` e chi non li rispetta finisce negli scarti con il
+motivo, riga per riga:
 
 ```yaml
-mapping:
-  - target: abbinati
+  - name: coppie
+    type: filter
     source: confronto                      # join full origine ↔ destinazione sulla chiave
-    where: not_null(src.origine.rapporto) and not_null(src.destinazione.rapporto)
+    rules:
+      - not_null(src.origine.rapporto) and not_null(src.destinazione.rapporto)
+  - name: abbinati_righe
+    type: mapping
+    source: coppie
     fields: { … }
-    validate_post:
+  - name: abbinati
+    type: validate
+    source: abbinati_righe
+    rules:
       - divisa_a = divisa_b
       - abs(differenza) <= 0.01
-  - target: mancanti_in_destinazione
-    source: confronto
-    where: is_null(src.destinazione.rapporto)
-    fields: { … }
 ```
 
 Esempio completo in [`examples/quadratura`](examples/quadratura): regola, i due CSV e il file
 `.mapping-lab.json` da aprire nel laboratorio con «Regole → Apri da file…».
 
 ### Dataset host (COBOL)
+
+Con `options: { display_pic_always_string: true }` sull'input i numeri DISPLAY (zoned, `PIC 9`/`S9`) restano testo con
+tutte le cifre (`00123`, `-001.20`) invece di diventare numeri: utile per codici e chiavi con gli zeri davanti.
 
 Un sorgente `type: host` legge un dataset EBCDIC descritto da un copybook; un target con `output.format: host`
 viene scritto nello stesso modo.

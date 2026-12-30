@@ -3,7 +3,7 @@
  * I blocchi strutturali vanno sempre nella loro sezione; campi ed espressioni dove li lasci.
  */
 
-export type Section = 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'order' | 'reconcile' | 'policy';
+export type Section = 'pipeline' | 'sources' | 'targets' | 'mapping' | 'expand' | 'timeline' | 'reduce' | 'add_rows' | 'order' | 'reconcile' | 'policy' | 'report';
 
 export interface InsertResult {
   text: string;
@@ -66,9 +66,23 @@ function splice(lines: string[], at: number, block: string): InsertResult {
  */
 export function appendToSection(yaml: string, section: Section, snippet: string): InsertResult {
   const lines = yaml.replace(/\n$/, '').split('\n');
-  if (section === 'policy') {
-    if (findTopKey(lines, 'policy') >= 0) return { text: yaml, cursor: 0, line: findTopKey(lines, 'policy') + 1, message: 'La regola ha già una policy: modificala dove si trova.' };
+  if (section === 'policy' || section === 'report') {
+    if (findTopKey(lines, section) >= 0) return { text: yaml, cursor: 0, line: findTopKey(lines, section) + 1, message: `La regola ha già ${section === 'policy' ? 'una policy' : 'un report'}: modificalo dove si trova.` };
     return splice(lines, lines.length, `\n${snippet.replace(/\n+$/, '')}`);
+  }
+  const pipeline = findTopKey(lines, 'pipeline') >= 0 || !['sources', 'mapping'].some((k) => findTopKey(lines, k) >= 0);
+  if (section === 'pipeline' && !pipeline)
+    return { text: yaml, cursor: 0, line: 1, message: 'La regola è nel formato precedente: convertila al formato pipeline (pulsante «Converti») per aggiungere i passi.' };
+  if (pipeline && section === 'pipeline') {
+    // in coda alla pipeline (prima di targets, se la pipeline non c'è ancora)
+    const top = findTopKey(lines, 'pipeline');
+    if (top < 0) {
+      const t = findTopKey(lines, 'targets');
+      return t >= 0 ? splice(lines, t, `pipeline:\n${reindent(snippet, 2)}\n`) : splice(lines, lines.length, `\npipeline:\n${reindent(snippet, 2)}`);
+    }
+    const end = blockEnd(lines, top, 0);
+    const firstItem = lines.slice(top + 1, end).find((l) => l.trimStart().startsWith('- '));
+    return splice(lines, end, reindent(snippet, firstItem ? indentOf(firstItem) : 2));
   }
   let top = findTopKey(lines, section);
   if (top < 0) {
@@ -115,9 +129,16 @@ export function insertField(yaml: string, snippet: string, atLine?: number): Ins
       break;
     }
   }
-  const top = findTopKey(lines, 'mapping');
-  if (top < 0) return appendToSection(yaml, 'mapping', `- target: destinazione\n  source: origine\n  fields:\n${reindent(snippet, 4)}`);
-  const end = blockEnd(lines, top, 0);
+  const pipe = findTopKey(lines, 'pipeline');
+  let top = findTopKey(lines, 'mapping');
+  let end = top < 0 ? -1 : blockEnd(lines, top, 0);
+  if (pipe >= 0) {
+    // l'ultimo passo di tipo mapping della pipeline
+    const pend = blockEnd(lines, pipe, 0);
+    const m = lastStep(lines, pipe, pend, 'mapping');
+    if (!m) return appendToSection(yaml, 'pipeline', `- name: nuovo_mapping\n  type: mapping\n  source: origine\n  fields:\n${reindent(snippet, 4)}`);
+    [top, end] = m;
+  } else if (top < 0) return appendToSection(yaml, 'mapping', `- target: destinazione\n  source: origine\n  fields:\n${reindent(snippet, 4)}`);
   let fieldsLine = -1;
   for (let i = top; i < end; i++) if (/^\s+fields\s*:\s*$/.test(lines[i]!)) fieldsLine = i;
   if (fieldsLine < 0) return { text: yaml, cursor: 0, line: top + 1, message: 'Nessun blocco fields nel mapping: aggiungi prima un blocco mapping.' };
@@ -127,9 +148,52 @@ export function insertField(yaml: string, snippet: string, atLine?: number): Ins
   return splice(lines, fend, reindent(snippet, sample ? indentOf(sample) : fi + 2));
 }
 
-/** Aggiunge una regola a validate_post dell'ultimo mapping (creando la lista se manca). */
+/** Righe [inizio, fine) dell'ultimo passo del tipo indicato nella pipeline. */
+function lastStep(lines: string[], pipe: number, pend: number, type: string): [number, number] | undefined {
+  let found: [number, number] | undefined;
+  for (let i = pipe + 1; i < pend; i++) {
+    const l = lines[i]!;
+    if (!l.trimStart().startsWith('- ')) continue;
+    const ind = indentOf(l);
+    const e = blockEnd(lines, i, ind);
+    if (lines.slice(i, e).some((x, k) => (k === 0 ? x.replace(/^\s*-\s*/, '') : x.trimStart()).match(new RegExp(`^type\\s*:\\s*${type}\\b`)))) found = [i, e];
+    i = e - 1;
+  }
+  return found;
+}
+
+/** Nome del passo che inizia alla riga indicata. */
+function stepName(lines: string[], from: number, to: number): string | undefined {
+  for (let i = from; i < to; i++) {
+    const m = /^\s*(?:-\s*)?name\s*:\s*([\w]+)/.exec(lines[i]!);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
+/**
+ * Aggiunge una regola di validazione: nel formato pipeline all'ultimo passo validate (o a un validate nuovo dopo
+ * l'ultimo mapping), nel formato precedente a validate_post dell'ultimo mapping.
+ */
 export function insertValidation(yaml: string, expr: string): InsertResult {
   const lines = yaml.replace(/\n$/, '').split('\n');
+  const pipe = findTopKey(lines, 'pipeline');
+  if (pipe >= 0) {
+    const pend = blockEnd(lines, pipe, 0);
+    const v = lastStep(lines, pipe, pend, 'validate');
+    if (v) {
+      for (let i = v[0]; i < v[1]; i++)
+        if (/^\s+rules\s*:/.test(lines[i]!)) {
+          const ri = indentOf(lines[i]!);
+          return splice(lines, blockEnd(lines, i, ri), reindent(`- ${expr}`, ri + 2));
+        }
+    }
+    const m = lastStep(lines, pipe, pend, 'mapping');
+    if (!m) return { text: yaml, cursor: 0, line: pipe + 1, message: 'Serve prima un passo mapping.' };
+    const src = stepName(lines, m[0], m[1]) ?? 'nuovo_mapping';
+    const ind = indentOf(lines[m[0]]!);
+    return splice(lines, m[1], reindent(`- name: ${src}_validi\n  type: validate\n  source: ${src}\n  rules:\n    - ${expr}`, ind));
+  }
   const top = findTopKey(lines, 'mapping');
   if (top < 0) return { text: yaml, cursor: 0, line: 1, message: 'Serve prima un blocco mapping.' };
   const end = blockEnd(lines, top, 0);

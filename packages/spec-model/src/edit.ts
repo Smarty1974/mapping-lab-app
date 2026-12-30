@@ -12,13 +12,15 @@ export function setYamlKey(yaml: string, where: PathTarget, key: string, value: 
   if (doc.errors.length) return { error: 'correggi prima gli errori di sintassi dello YAML' };
   let item: YAMLMap | null = null;
   if (where.kind === 'source') {
-    const list = doc.getIn(['sources', 'input'], true);
+    const list = doc.has('pipeline') ? doc.get('pipeline', true) : doc.getIn(['sources', 'input'], true);
     if (isSeq(list)) item = (list.items.find((x) => isMap(x) && String(x.get('name') ?? '') === where.name) as YAMLMap) ?? null;
   } else {
     const list = doc.get('targets', true);
     if (isSeq(list))
       item =
-        (list.items.find((x) => isMap(x) && String(x.get('schema') ?? x.get('name') ?? '').split('@')[0] === where.name) as YAMLMap) ?? null;
+        (list.items.find((x) => isMap(x) && String(x.get('schema') ?? x.get('name') ?? '').split('@')[0] === where.name) as YAMLMap) ??
+        (list.items.find((x) => isMap(x) && String(x.get('source') ?? '') === where.name) as YAMLMap) ??
+        null;
   }
   if (!item) return { error: `${where.kind === 'source' ? 'sorgente' : 'target'} "${where.name}" non trovato nello YAML` };
   if (where.kind === 'source') return setInMap(yaml, item, key, value);

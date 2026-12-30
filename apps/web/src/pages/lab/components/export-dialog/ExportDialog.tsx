@@ -60,7 +60,7 @@ export function ExportDialog({ yaml, spec, copybooks, inputs, onClose }: ExportD
   const selected = Object.assign({}, ...[...parts].map((p) => files[p] ?? {})) as Record<string, string>;
   const paths = useMemo(() => {
     const files = spec?.sources.filter((s): s is FileSource => s.kind === 'file') ?? [];
-    return { missing: [...files.filter((f) => !f.path).map((f) => f.name), ...(spec?.targets.filter((t) => !t.output.path).map((t) => t.name) ?? [])] };
+    return { missing: [...files.filter((f) => !f.path).map((f) => f.name), ...(spec?.targets.filter((t) => !t.internal && !t.output.path).map((t) => t.name) ?? [])] };
   }, [spec]);
 
   const toggle = (p: Part) => setParts((s) => {

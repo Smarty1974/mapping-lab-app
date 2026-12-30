@@ -3,7 +3,7 @@ import { toCsv, type RunResult, type StepEvidence, type TargetResult } from '@ma
 import type { TargetDef } from '@mapping-lab/spec-model';
 import { fromBase64, parseCopybook, type HostOptions } from '@mapping-lab/cobol';
 import { DataTable, formatValue } from '../data-table/DataTable';
-import { HostDownloads } from '../host-downloads/HostDownloads';
+import { downloadBytes, HostDownloads } from '../host-downloads/HostDownloads';
 import { OfficialFile } from '../official-file/OfficialFile';
 import { RecordInspector } from '../host-data/RecordInspector';
 import { RowEvidence } from '../row-evidence/RowEvidence';
@@ -21,6 +21,8 @@ export interface ResultsProps {
   showSteps?: boolean;
   /** Target della regola e percorso ufficiale del file da scrivere (scheda «Uscita»). */
   official?: { targets: TargetDef[]; copybooks: Record<string, string>; onSetPath(target: string, path: string): string | null };
+  /** Nome del file del report (report.name della regola). */
+  reportName?: string;
 }
 
 const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
@@ -30,7 +32,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> 
   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
 };
 
-export function Results({ result, running, stale, error, showSteps = true, official }: ResultsProps) {
+export function Results({ result, running, stale, error, showSteps = true, official, reportName }: ResultsProps) {
   const [tab, setTab] = useState<Tab>('pipeline');
   const [targetName, setTargetName] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
@@ -71,6 +73,16 @@ export function Results({ result, running, stale, error, showSteps = true, offic
         </div>
         <span className={styles.meta}>
           {result.key} {result.version} · {result.durationMs} ms
+          {result.report && (
+            <button
+              type="button"
+              className={styles.reportBtn}
+              title="Report markdown dell'esecuzione (blocco report della regola)"
+              onClick={() => downloadBytes(new TextEncoder().encode(result.report!), reportName ?? `${result.key || 'regola'}-report.md`, 'text/markdown')}
+            >
+              Report .md
+            </button>
+          )}
         </span>
       </div>
 

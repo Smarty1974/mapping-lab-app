@@ -171,8 +171,14 @@ public final class Host {
         public final byte space;
         public final boolean ieee;
         public final boolean round;
+        /** display_pic_always_string: i numeri DISPLAY restano testo con tutte le cifre ("00123"). */
+        public final boolean displayText;
 
         public Options(String encoding, char[] table, String record, boolean ieee, boolean round) {
+            this(encoding, table, record, ieee, round, false);
+        }
+
+        public Options(String encoding, char[] table, String record, boolean ieee, boolean round, boolean displayText) {
             this.encoding = encoding;
             this.table = table;
             for (int b = 255; b >= 0; b--) encode.put(table[b], b);
@@ -183,6 +189,7 @@ public final class Host {
             this.space = (byte) (ebcdic ? 0x40 : 0x20);
             this.ieee = ieee;
             this.round = round;
+            this.displayText = displayText;
         }
     }
 
@@ -241,8 +248,17 @@ public final class Host {
             } else if (zone != 0xF) throw new F.EvalException("zona non numerica");
             digits.append(d);
         }
+        if (o.displayText) return zonedText(digits.toString(), neg, f.pic.scale());
         BigInteger v = new BigInteger(digits.toString());
         return scaled(neg ? v.negate() : v, f.pic.scale());
+    }
+
+    /** Cifre così come sono, con il punto dei decimali e il meno se negativo (come il laboratorio). */
+    private static String zonedText(String digits, boolean neg, int scale) {
+        String body = scale > 0
+                ? (digits.length() > scale ? digits.substring(0, digits.length() - scale) : "0") + "." + "0".repeat(Math.max(0, scale - digits.length())) + digits.substring(Math.max(0, digits.length() - scale))
+                : digits;
+        return neg && digits.chars().anyMatch(c -> c >= '1' && c <= '9') ? "-" + body : body;
     }
 
     private static final String OVERPUNCH_POS = "{ABCDEFGHI";
@@ -274,6 +290,7 @@ public final class Host {
                 neg = true;
             } else throw new F.EvalException(ch == ' ' ? "spazi in un campo numerico" : "carattere \"" + ch + "\" non numerico");
         }
+        if (o.displayText) return zonedText(digits.toString(), neg, f.pic.scale());
         BigInteger v = new BigInteger(digits.toString());
         return scaled(neg ? v.negate() : v, f.pic.scale());
     }

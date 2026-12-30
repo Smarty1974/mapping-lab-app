@@ -22,8 +22,9 @@ export function FunctionHelp({ onClose }: { onClose(): void }) {
       <section>
         <h4>Riferimenti</h4>
         <ul>
-          <li><code>src.&lt;input&gt;.&lt;colonna&gt;</code> colonna di un input (anche attraverso una join)</li>
-          <li><code>tgt.&lt;campo&gt;</code> o <code>&lt;campo&gt;</code> campo target già calcolato</li>
+          <li><code>src.&lt;passo&gt;.&lt;colonna&gt;</code> colonna di un passo letto (anche attraverso una join)</li>
+          <li><code>&lt;campo&gt;</code> campo già calcolato nello stesso mapping; altrimenti colonna del passo letto (se è uno solo)</li>
+          <li><code>tgt.&lt;campo&gt;</code> campo del target (in reconcile)</li>
           <li><code>$rows</code> le righe del gruppo, es. <code>count($rows)</code>, <code>count(src.clienti.$rows)</code></li>
           <li><code>rej.&lt;campo&gt;</code> righe scartate (solo reconcile)</li>
           <li>Operatori: <code>= != &lt; &lt;= &gt; &gt;= + - * / and or not</code></li>

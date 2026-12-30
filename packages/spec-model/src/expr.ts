@@ -270,6 +270,8 @@ export const FUNCTIONS: Record<string, FunctionInfo> = {
   min: { kind: 'aggregate', min: 1, max: 1, signature: 'min(x)', doc: 'Minimo.' },
   max: { kind: 'aggregate', min: 1, max: 1, signature: 'max(x)', doc: 'Massimo.' },
   avg: { kind: 'aggregate', min: 1, max: 1, signature: 'avg(x)', doc: 'Media.' },
+  min_by: { kind: 'aggregate', min: 2, max: 2, signature: 'min_by(campo, chiave)', doc: 'Solo in keep di un reduce: il valore del campo nella riga del gruppo con la chiave minima (es. id: min_by(id, saldo)).' },
+  max_by: { kind: 'aggregate', min: 2, max: 2, signature: 'max_by(campo, chiave)', doc: 'Solo in keep di un reduce: il valore del campo nella riga del gruppo con la chiave massima.' },
   first: { kind: 'aggregate', min: 1, max: 1, signature: 'first(x)', doc: 'Primo valore del gruppo.' },
   last: { kind: 'aggregate', min: 1, max: 1, signature: 'last(x)', doc: 'Ultimo valore del gruppo.' },
   window: { kind: 'window', min: 1, max: 2, signature: 'window(aggregato, group_by(…)?)', doc: 'Aggregato calcolato sul gruppo e riportato su ogni riga.' },

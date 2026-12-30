@@ -51,7 +51,7 @@ export function runConfigYaml(spec: Spec, copybooks: Record<string, string> = {}
     L.push(`    spark_variable: ${y(pathVar(s.name))}`);
   }
   L.push('', 'outputs:');
-  for (const t of spec.targets) {
+  for (const t of spec.targets.filter((x) => !x.internal)) {
     const o = t.output;
     L.push(`  - name: ${y(t.name)}`);
     L.push(`    format: ${o.format}`);
@@ -68,7 +68,7 @@ export function runConfigYaml(spec: Spec, copybooks: Record<string, string> = {}
   const used = new Map<string, string>();
   const use = (f: string, who: string) => used.set(f, used.has(f) ? `${used.get(f)}, ${who}` : who);
   for (const s of files) if (s.type === 'host' && s.copybook) use(copybookFileName(s.copybook, s.name), 'input ' + s.name);
-  for (const t of spec.targets) if (t.output.format === 'host' && t.output.copybook) use(copybookFileName(t.output.copybook, t.name), 'uscita ' + t.name);
+  for (const t of spec.targets) if (!t.internal && t.output.format === 'host' && t.output.copybook) use(copybookFileName(t.output.copybook, t.name), 'uscita ' + t.name);
   L.push('', 'copybooks:');
   if (!used.size) L.push('  []');
   for (const [f, who] of used) L.push(`  - file: ${y(`copybooks/${f}`)}`, `    used_by: ${y(who)}`);

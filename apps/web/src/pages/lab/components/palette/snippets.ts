@@ -6,7 +6,7 @@ import type { Section } from '../../yaml/insert';
  * Cosa si può trascinare nell'editor.
  *  - block: elemento di una sezione (sources, targets, mapping, …): va sempre nella sua sezione;
  *  - field: riga `nome: espressione` di un blocco fields;
- *  - check: riga di validate_post;
+ *  - check: regola di un passo validate;
  *  - expr: testo inserito dove lo lasci (funzioni, riferimenti a colonne).
  */
 export type PaletteItem =
@@ -19,7 +19,7 @@ export const DRAG_MIME = 'application/x-mapping-lab';
 
 export const BLOCKS: PaletteItem[] = [
   {
-    kind: 'block', id: 'src-csv', section: 'sources', label: 'Sorgente CSV', doc: 'File CSV con intestazione; scegli il separatore.',
+    kind: 'block', id: 'src-csv', section: 'pipeline', label: 'Input CSV', doc: 'File CSV con intestazione; scegli il separatore.',
     snippet: `- name: nuova_sorgente
   type: csv
   separator: ";"
@@ -27,18 +27,20 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'src-host', section: 'sources', label: 'Sorgente host (COBOL)', doc: 'Dataset EBCDIC descritto da un copybook: COMP, COMP-3, COMP-2, zoned, OCCURS, REDEFINES.',
+    kind: 'block', id: 'src-host', section: 'pipeline', label: 'Input host (COBOL)', doc: 'Dataset EBCDIC descritto da un copybook: COMP, COMP-3, COMP-2, zoned, OCCURS, REDEFINES.',
     snippet: `- name: dataset_host
   type: host
   copybook: NOME.cpy        # dalla libreria «Copybook»
   encoding: cp1144          # EBCDIC (dataset in binario): cp037, cp1140, cp280, cp1144, cp500, cp273
   record: fixed             # fixed (FB) | variable (VB, con RDW) | lines (una riga di testo per record)
   float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
+  options:
+    display_pic_always_string: false   # true: i PIC 9 DISPLAY restano testo con gli zeri ("00123")
   path: /dati/prod/dataset.dat   # file dell'elaborazione ufficiale
 `,
   },
   {
-    kind: 'block', id: 'src-host-text', section: 'sources', label: 'Host da file di testo', doc: 'Tracciato a posizioni fisse in un file di testo (trasferito in ASCII o creato su PC): una riga per record.',
+    kind: 'block', id: 'src-host-text', section: 'pipeline', label: 'Host da file di testo', doc: 'Tracciato a posizioni fisse in un file di testo (trasferito in ASCII o creato su PC): una riga per record.',
     snippet: `- name: dataset_testo
   type: host
   copybook: NOME.cpy        # dalla libreria «Copybook»
@@ -48,7 +50,7 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'src-host-inline', section: 'sources', label: 'Host con copybook nel YAML', doc: 'Il tracciato scritto direttamente nella regola.',
+    kind: 'block', id: 'src-host-inline', section: 'pipeline', label: 'Host con copybook nel YAML', doc: 'Il tracciato scritto direttamente nella regola.',
     snippet: `- name: movimenti
   type: host
   encoding: cp037
@@ -61,28 +63,37 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'src-join', section: 'sources', label: 'Join', doc: 'Unisce due sorgenti per chiave (inner, left, right, full).',
-    snippet: `- name: unione
-  type: join
-  left: sinistra
-  right: destra
-  on:
-    - left: id
-      right: id
-      type: left
-`,
-  },
-  {
-    kind: 'block', id: 'src-fields', section: 'sources', label: 'Sorgente con campi calcolati', doc: 'Colonne calcolate riga per riga subito dopo la lettura (o dopo la join): usabili nella on di una join e in tutti i blocchi, come src.<sorgente>.<campo>.',
+    kind: 'block', id: 'src-fields', section: 'pipeline', label: 'Input con campi calcolati', doc: 'Colonne calcolate riga per riga subito dopo la lettura: usabili nella on di una join e in tutti i passi, come src.<passo>.<campo>.',
     snippet: `- name: rapporti
   type: csv
   separator: ";"
-  fields:                                 # campi calcolati: nuove colonne di questa sorgente
+  fields:                                 # campi calcolati: nuove colonne di questo passo
     CD_company: condition(src.rapporti.COD_ABI = "01025", "01", "99")
 `,
   },
   {
-    kind: 'block', id: 'src-distinct', section: 'sources', label: 'Righe distinte', doc: 'Una riga per chiave presa da un’altra sorgente (es. i rapporti presenti nelle deroghe): nuova sorgente, da unire anche con quella di partenza.',
+    kind: 'block', id: 'filter', section: 'pipeline', label: 'Filter', doc: 'Tiene le righe che rispettano tutte le regole; le altre spariscono (non sono scarti). Le colonne si leggono come src.<filtro>.<campo>.',
+    snippet: `- name: attivi
+  type: filter
+  source: clienti
+  rules:
+    - saldo > 0                           # nome semplice = colonna del passo letto
+`,
+  },
+  {
+    kind: 'block', id: 'src-join', section: 'pipeline', label: 'Join', doc: 'Unisce due passi per chiave (inner, left, right, full); anche su più colonne.',
+    snippet: `- name: unione
+  type: join
+  left: sinistra
+  right: destra
+  how: left                               # inner (default), left, right, full
+  on:
+    - left: id
+      right: id
+`,
+  },
+  {
+    kind: 'block', id: 'src-distinct', section: 'pipeline', label: 'Righe distinte', doc: 'Una riga per chiave presa da un altro passo (es. i rapporti presenti nelle deroghe).',
     snippet: `- name: rapporti
   type: distinct
   source: deroghe
@@ -90,55 +101,28 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'src-target', section: 'sources', label: 'Sorgente da un target', doc: 'Le righe valide di un target, dopo tutta la sua pipeline (es. la linea temporale): un altro target le legge come src.<sorgente>.<campo>.',
-    snippet: `- name: linea_temporale
-  type: target
-  target: validita                        # target da leggere: viene calcolato prima
-  fields:                                 # facoltativo, come sulle altre sorgenti
-    deco_host: add_days(src.linea_temporale.data_inizio, -1)
-`,
-  },
-  {
-    kind: 'block', id: 'target', section: 'targets', label: 'Target CSV', doc: 'Dataset di destinazione e dei suoi scarti.',
-    snippet: `- schema: nuovo_target@1.0
-  rejected: nuovo_target_scarti
-`,
-  },
-  {
-    kind: 'block', id: 'target-host', section: 'targets', label: 'Target host (COBOL)', doc: 'Il target viene scritto in un dataset EBCDIC secondo un copybook.',
-    snippet: `- schema: uscita_host@1.0
-  rejected: uscita_host_scarti
-  output:
-    format: host
-    copybook: USCITA.cpy
-    encoding: cp1144
-    record: fixed
-    rounding: truncate      # truncate (MOVE) | round (ROUNDED)
-`,
-  },
-  {
-    kind: 'block', id: 'mapping', section: 'mapping', label: 'Blocco mapping', doc: 'Da quale sorgente a quale target, campo per campo.',
-    snippet: `- target: nuovo_target
+    kind: 'block', id: 'mapping', section: 'pipeline', label: 'Mapping', doc: 'Campo per campo: il risultato contiene solo questi campi.',
+    snippet: `- name: nuovo_mapping
+  type: mapping
   source: sorgente
-  # where: not_null(src.sorgente.id)    # facoltativo: mappa solo le righe che lo soddisfano
   fields:
     id: map(src.sorgente.id)
-  validate_post:
+`,
+  },
+  {
+    kind: 'block', id: 'validate', section: 'pipeline', label: 'Validate', doc: 'Le righe che violano una regola diventano scarti, con il motivo; contano nei target a valle.',
+    snippet: `- name: righe_valide
+  type: validate
+  source: nuovo_mapping
+  rules:
     - not_null(id)
 `,
   },
   {
-    kind: 'block', id: 'mapping-where', section: 'mapping', label: 'Mapping con filtro (where)', doc: 'Mappa solo le righe della sorgente che soddisfano la condizione: utile per separare abbinati e mancanti dopo una join full.',
-    snippet: `- target: mancanti_in_b
-  source: confronto
-  where: is_null(src.b.id)              # solo le chiavi presenti in a
-  fields:
-    id: map(src.a.id)
-`,
-  },
-  {
-    kind: 'block', id: 'unpivot', section: 'expand', label: 'Expand · unpivot', doc: 'Da N colonne a N righe.',
-    snippet: `- target: nuovo_target
+    kind: 'block', id: 'unpivot', section: 'pipeline', label: 'Expand · unpivot', doc: 'Da N colonne a N righe.',
+    snippet: `- name: per_valore
+  type: expand
+  source: nuovo_mapping
   how: unpivot
   columns: [col_1, col_2]
   into: valore
@@ -147,8 +131,10 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'split', section: 'expand', label: 'Expand · split', doc: 'Una riga per ogni parte di un valore separato.',
-    snippet: `- target: nuovo_target
+    kind: 'block', id: 'split', section: 'pipeline', label: 'Expand · split', doc: 'Una riga per ogni parte di un valore separato.',
+    snippet: `- name: per_elemento
+  type: expand
+  source: nuovo_mapping
   how: split
   columns: [elenco]
   separator: ","
@@ -156,16 +142,29 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'reduce', section: 'reduce', label: 'Reduce', doc: 'Da N righe a 1 per gruppo.',
-    snippet: `- target: nuovo_target
+    kind: 'block', id: 'reduce', section: 'pipeline', label: 'Reduce', doc: 'Da N righe a 1 per gruppo. keep: campo → aggregato; maintain: campi che devono valere uguale in tutto il gruppo (altrimenti il gruppo va negli scarti).',
+    snippet: `- name: per_chiave
+  type: reduce
+  source: nuovo_mapping
   group_by: [chiave]
-  keep: min(valore)
-  maintain: [chiave]
+  keep:                                   # campo: aggregato
+    totale: sum(importo)
+    ultimo_id: max_by(ultimo_id, data)    # min_by/max_by: il valore della riga con la chiave minima/massima
+  maintain: [descrizione]                 # deve valere uguale in tutto il gruppo
 `,
   },
   {
-    kind: 'block', id: 'timeline', section: 'timeline', label: 'Linea temporale', doc: 'Periodi di validità contigui per gruppo: dove due righe si sovrappongono vale quella con priorità più alta (es. la deroga sullo standard); finita la deroga torna lo standard. Date AAAA-MM-GG.',
-    snippet: `- target: nuovo_target
+    kind: 'block', id: 'union', section: 'pipeline', label: 'Union', doc: 'Righe di più passi, abbinate per nome di colonna (colonne di tutti i lati; dove mancano sono vuote).',
+    snippet: `- name: tutte_le_righe
+  type: union
+  sources: [passo_1, passo_2]
+`,
+  },
+  {
+    kind: 'block', id: 'timeline', section: 'pipeline', label: 'Linea temporale', doc: 'Periodi di validità contigui per gruppo: dove due righe si sovrappongono vale quella con priorità più alta (es. la deroga sullo standard); finita la deroga torna lo standard. Date AAAA-MM-GG.',
+    snippet: `- name: linea_temporale
+  type: timeline
+  source: periodi
   group_by: [rapporto, condizione]
   from: data_inizio                     # AAAA-MM-GG, vuota = da sempre
   to: data_fine                         # inclusa; vuota o 9999-12-31 = per sempre
@@ -174,17 +173,11 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'add-rows', section: 'add_rows', label: 'Add rows', doc: 'Aggiunge righe da un\'altra sorgente.',
-    snippet: `- target: nuovo_target
-  source: sorgente
-  fields:
-    id: map(src.sorgente.id)
-`,
-  },
-  {
-    kind: 'block', id: 'order', section: 'order', label: 'Ordinamento · progressivo', doc: 'Ordina le righe del target (prima i null, poi i numeri, poi i testi; desc per invertire) e numera: un progressivo per riga o per gruppo di campi (i primi di by). Con width è testo con gli zeri davanti.',
-    snippet: `- target: nuovo_target
-  by: [rapporto, tipo_record, condizione]     # ordinamento finale (campo desc per invertire)
+    kind: 'block', id: 'order', section: 'pipeline', label: 'Ordinamento · progressivo', doc: 'Ordina le righe (prima i null, poi i numeri, poi i testi; desc per invertire) e numera: un progressivo per riga o per gruppo di campi (i primi di by). Con width è testo con gli zeri davanti.',
+    snippet: `- name: ordinato
+  type: order
+  source: record
+  by: [rapporto, tipo_record, condizione]     # campo desc per invertire
   number:                                     # facoltativo: progressivo
     field: identificativo                     # campo che lo riceve
     per: [rapporto]                           # uno per rapporto (vuoto = uno per riga): i primi campi di by
@@ -193,7 +186,30 @@ export const BLOCKS: PaletteItem[] = [
 `,
   },
   {
-    kind: 'block', id: 'reconcile', section: 'reconcile', label: 'Quadratura', doc: 'Controlli fra sorgenti e target.',
+    kind: 'block', id: 'target', section: 'targets', label: 'Target CSV', doc: 'Il passo da scrivere in uscita, con gli scarti.',
+    snippet: `- source: nuovo_mapping
+  schema: nuovo_target@1.0
+  rejected: nuovo_target_scarti
+`,
+  },
+  {
+    kind: 'block', id: 'target-host', section: 'targets', label: 'Target host (COBOL)', doc: 'Il passo viene scritto in un dataset EBCDIC secondo un copybook.',
+    snippet: `- source: nuovo_mapping
+  schema: uscita_host@1.0
+  rejected: uscita_host_scarti
+  output:
+    format: host
+    copybook: USCITA.cpy
+    encoding: cp1144
+    record: fixed
+    rounding: truncate      # truncate (MOVE) | round (ROUNDED)
+    path: /dati/prod/uscita.dat
+  policy:                   # facoltativa: altrimenti vale quella generale
+    acceptance: strict
+`,
+  },
+  {
+    kind: 'block', id: 'reconcile', section: 'reconcile', label: 'Quadratura', doc: 'Controlli fra passi e target, dopo tutta la pipeline.',
     snippet: `- target: nuovo_target
   checks:
     - count(tgt.$rows) = count(src.sorgente.$rows)
@@ -203,9 +219,17 @@ export const BLOCKS: PaletteItem[] = [
     kind: 'block', id: 'policy', section: 'policy', label: 'Policy a soglia', doc: 'Il target è accettato se la quota di righe valide supera la soglia.',
     snippet: `policy:
   acceptance: threshold
-  threshold:
-    scope: rows
-    min_rate: 0.95
+  scope: rows
+  min_rate: 0.95
+`,
+  },
+  {
+    kind: 'block', id: 'report', section: 'report', label: 'Report', doc: 'Report markdown dell’esecuzione: target, passi, scarti per motivo, quadrature; con debug anche le prime righe di ogni passo.',
+    snippet: `report:
+  enabled: true
+  debug: false                # true: anche le prime 100 righe di ogni passo (dati reali)
+  path: target/reports
+  name: report.md
 `,
   },
 ];
@@ -217,7 +241,7 @@ export const FIELD_SNIPPETS: PaletteItem[] = [
   { kind: 'field', id: 'f-window', label: 'Campo · window', doc: 'Aggregato sul gruppo, su ogni riga.', snippet: 'nuovo_campo: window(count($rows), group_by(src.sorgente.colonna))' },
   { kind: 'field', id: 'f-pic', label: 'Campo · PIC S9(7)V99', doc: 'Adatta il valore a una PIC (MOVE COBOL).', snippet: 'importo: pic(src.sorgente.colonna, "S9(7)V99")' },
   { kind: 'field', id: 'f-implied', label: 'Campo · virgola implicita', doc: 'Da "0012345" (o "001234N") a 123.45.', snippet: 'importo: implied(src.sorgente.colonna, "S9(5)V99")' },
-  { kind: 'check', id: 'c-notnull', label: 'Validazione · not_null', doc: 'Scarta le righe con campo nullo.', snippet: 'not_null(nuovo_campo)' },
+  { kind: 'check', id: 'c-notnull', label: 'Validazione · not_null', doc: 'Regola di validate: scarta le righe con campo nullo.', snippet: 'not_null(nuovo_campo)' },
   { kind: 'check', id: 'c-fits', label: 'Validazione · fits_pic', doc: 'Scarta le righe che non entrano nella PIC.', snippet: 'fits_pic(importo, "S9(7)V99")' },
 ];
 
