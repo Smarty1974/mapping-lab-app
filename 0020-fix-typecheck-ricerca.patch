@@ -1,0 +1,60 @@
+From 8aa641329b7c13b282894dffb925ce710b7f02e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:45:20 +0100
+Subject: [PATCH] fix(web): tipi delle classi di evidenziazione della ricerca
+ (typecheck di vite build)
+
+---
+ apps/web/src/pages/lab/components/sql-view/SqlView.tsx       | 5 ++++-
+ apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx | 5 ++++-
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+index 114af37..b6c6682 100644
+--- a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+@@ -7,6 +7,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
+ import { renderMarked, type Token } from '../find/marks';
+ import styles from './SqlView.module.css';
+ 
++/** Classi dell'evidenziazione della ricerca. */
++const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
++
+ const KEYWORDS = new Set(
+   'select from where group by order partition over as and or not null is in case when then else end join inner left right full outer on with union all distinct create replace temporary view cache lazy table options lateral explode posexplode array cross rows between unbounded preceding following current row true false cast try_cast like rlike asc desc nulls last first'.split(' '),
+ );
+@@ -204,7 +207,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+             {lines.map((l, i) => (
+               <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
+                 <span className={styles.no}>{i + 1}</span>
+-                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}</span>
++                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}</span>
+               </div>
+             ))}
+           </pre>
+diff --git a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+index 857fa6e..e3b5221 100644
+--- a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
++++ b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+@@ -6,6 +6,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
+ import { renderMarked, type Token } from '../find/marks';
+ import styles from './YamlEditor.module.css';
+ 
++/** Classi dell'evidenziazione della ricerca. */
++const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
++
+ export interface YamlEditorHandle {
+   revealLine(line: number, column?: number): void;
+   /** Posizione del cursore (offset nel testo) e riga 1-based. */
+@@ -272,7 +275,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+             const sev = ds?.some((d) => d.severity === 'error') ? styles.lineError : ds?.length ? styles.lineWarning : '';
+             return (
+               <div key={i} className={`${styles.line} ${sev}`}>
+-                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}
++                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}
+                 {'\n'}
+               </div>
+             );
+-- 
+2.43.0
+

@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/19] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/20] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/19] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/20] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/19] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/20] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/19] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/20] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/19] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/20] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/19] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/20] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/19] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/20] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/19] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/20] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/19] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/20] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/19] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/20] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/19] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/20] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/19] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/20] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7775,7 +7775,7 @@ index d4da319..c0a06f6 100644
 From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 10:22:16 +0100
-Subject: [PATCH 13/19] feat(web): sezioni ridimensionabili, riducibili e a
+Subject: [PATCH 13/20] feat(web): sezioni ridimensionabili, riducibili e a
  tutto schermo; barre laterali nascondibili
 
 ---
@@ -8746,7 +8746,7 @@ index 0000000..ba88a6d
 From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:11:13 +0100
-Subject: [PATCH 14/19] feat(codegen): generazione Spark SQL per Spark 3.5.3
+Subject: [PATCH 14/20] feat(codegen): generazione Spark SQL per Spark 3.5.3
  ottimizzata per le prestazioni
 
 ---
@@ -10160,7 +10160,7 @@ index 0000000..efea811
 From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 17:47:34 +0100
-Subject: [PATCH 15/19] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+Subject: [PATCH 15/20] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
  =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
  =?UTF-8?q?=20Spark=20SQL?=
 MIME-Version: 1.0
@@ -10961,7 +10961,7 @@ index c0a06f6..b1f6ce1 100644
 From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 18:56:02 +0100
-Subject: [PATCH 16/19] feat(web): vista Spark SQL della regola accanto allo
+Subject: [PATCH 16/20] feat(web): vista Spark SQL della regola accanto allo
  YAML
 
 ---
@@ -11595,7 +11595,7 @@ index fb0003a..8e046a0 100644
 From e8dc6fa537f5169473b4becd96ea08c7c3a8a153 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 17:44:16 +0100
-Subject: [PATCH 17/19] feat: scarico dei file host anche in testo (UTF-8 /
+Subject: [PATCH 17/20] feat: scarico dei file host anche in testo (UTF-8 /
  Windows-1252) con copybook del testo; il .dat EBCDIC resta byte per byte
 
 ---
@@ -12147,7 +12147,7 @@ index 0000000..6ef2354
 From 32d6fe0bdd75f26368bb3d440b4aa521ca8e47be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:29:11 +0100
-Subject: [PATCH 18/19] feat: blocco order (ordinamento finale e progressivo
+Subject: [PATCH 18/20] feat: blocco order (ordinamento finale e progressivo
  per riga o per gruppo) in laboratorio, Quarkus, Spark e Spark SQL; avviso se
  il copybook di uscita non corrisponde al target
 
@@ -12783,7 +12783,7 @@ index b1f6ce1..b22b1ed 100644
 From 69c8e915cbb083d4e0593fde1c39453329541085 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:38:00 +0100
-Subject: [PATCH 19/19] feat(web): cerca e sostituisci nell'editor YAML (regex,
+Subject: [PATCH 19/20] feat(web): cerca e sostituisci nell'editor YAML (regex,
  maiuscole, parola intera, annullabile) e ricerca nella vista Spark SQL
 
 ---
@@ -13734,6 +13734,67 @@ index 5416f29..857fa6e 100644
                <div key={i} className={`${styles.line} ${sev}`}>
 -                {highlight(l)}
 +                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}
+                 {'\n'}
+               </div>
+             );
+-- 
+2.43.0
+
+
+From 8aa641329b7c13b282894dffb925ce710b7f02e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:45:20 +0100
+Subject: [PATCH 20/20] fix(web): tipi delle classi di evidenziazione della
+ ricerca (typecheck di vite build)
+
+---
+ apps/web/src/pages/lab/components/sql-view/SqlView.tsx       | 5 ++++-
+ apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx | 5 ++++-
+ 2 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+index 114af37..b6c6682 100644
+--- a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+@@ -7,6 +7,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
+ import { renderMarked, type Token } from '../find/marks';
+ import styles from './SqlView.module.css';
+ 
++/** Classi dell'evidenziazione della ricerca. */
++const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
++
+ const KEYWORDS = new Set(
+   'select from where group by order partition over as and or not null is in case when then else end join inner left right full outer on with union all distinct create replace temporary view cache lazy table options lateral explode posexplode array cross rows between unbounded preceding following current row true false cast try_cast like rlike asc desc nulls last first'.split(' '),
+ );
+@@ -204,7 +207,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+             {lines.map((l, i) => (
+               <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
+                 <span className={styles.no}>{i + 1}</span>
+-                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}</span>
++                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}</span>
+               </div>
+             ))}
+           </pre>
+diff --git a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+index 857fa6e..e3b5221 100644
+--- a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
++++ b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+@@ -6,6 +6,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
+ import { renderMarked, type Token } from '../find/marks';
+ import styles from './YamlEditor.module.css';
+ 
++/** Classi dell'evidenziazione della ricerca. */
++const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
++
+ export interface YamlEditorHandle {
+   revealLine(line: number, column?: number): void;
+   /** Posizione del cursore (offset nel testo) e riga 1-based. */
+@@ -272,7 +275,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+             const sev = ds?.some((d) => d.severity === 'error') ? styles.lineError : ds?.length ? styles.lineWarning : '';
+             return (
+               <div key={i} className={`${styles.line} ${sev}`}>
+-                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}
++                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}
                  {'\n'}
                </div>
              );

@@ -7,6 +7,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
 import { renderMarked, type Token } from '../find/marks';
 import styles from './SqlView.module.css';
 
+/** Classi dell'evidenziazione della ricerca. */
+const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
+
 const KEYWORDS = new Set(
   'select from where group by order partition over as and or not null is in case when then else end join inner left right full outer on with union all distinct create replace temporary view cache lazy table options lateral explode posexplode array cross rows between unbounded preceding following current row true false cast try_cast like rlike asc desc nulls last first'.split(' '),
 );
@@ -204,7 +207,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
             {lines.map((l, i) => (
               <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
                 <span className={styles.no}>{i + 1}</span>
-                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}</span>
+                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}</span>
               </div>
             ))}
           </pre>

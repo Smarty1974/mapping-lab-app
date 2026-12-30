@@ -6,6 +6,9 @@ import { lineOf, matchesByLine, type Match } from '../find/find';
 import { renderMarked, type Token } from '../find/marks';
 import styles from './YamlEditor.module.css';
 
+/** Classi dell'evidenziazione della ricerca. */
+const MARKS = { mark: findStyles.mark ?? '', current: findStyles.current ?? '' };
+
 export interface YamlEditorHandle {
   revealLine(line: number, column?: number): void;
   /** Posizione del cursore (offset nel testo) e riga 1-based. */
@@ -272,7 +275,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
             const sev = ds?.some((d) => d.severity === 'error') ? styles.lineError : ds?.length ? styles.lineWarning : '';
             return (
               <div key={i} className={`${styles.line} ${sev}`}>
-                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}
+                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}
                 {'\n'}
               </div>
             );
