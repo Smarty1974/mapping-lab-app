@@ -221,4 +221,15 @@ describe('file di testo (ASCII, una riga per record)', () => {
     expect(normalizeEncoding('UTF8')).toBe('utf-8');
     expect(normalizeEncoding('ebcdic-xyz')).toBe(undefined);
   });
+
+  it('segnaposto di COPY REPLACING (:X--:) ignorati nei nomi', () => {
+    const l = parseCopybook(`       01  :X--:I-DATI.
+           10  :X--:I-CODICE         PIC X(5).
+           10  :X--:I-ALT REDEFINES :X--:I-CODICE PIC 9(5).
+           10  :PFX:-VALORE          PIC 9(3)V99.`);
+    expect(l.name).toBe('I-DATI');
+    expect(l.fields.map((f) => f.column)).toEqual(['I_CODICE', 'I_ALT', 'VALORE']);
+    expect(l.recordLength).toBe(10);
+  });
 });
+

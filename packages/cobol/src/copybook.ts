@@ -123,6 +123,16 @@ function statements(lines: { line: number; text: string }[]) {
 }
 
 /** Interpreta un copybook e calcola il tracciato. Lancia `CopybookParseError` con l'elenco degli errori. */
+/**
+ * Nome COBOL senza i segnaposto di COPY … REPLACING (pseudo-testo tra due punti, es. `:X--:I-DATI` o `:PFX:-CAMPO`):
+ * sul mainframe vengono sostituiti dal prefisso del programma, qui si tolgono.
+ */
+function cleanName(name: string): string {
+  if (!name.includes(':')) return name;
+  const out = name.replace(/:[^:\s]*:/g, '').replace(/^-+/, '');
+  return out || name;
+}
+
 export function parseCopybook(text: string, recordName?: string): Layout {
   const errors: CopybookError[] = [];
   const warnings: string[] = [];
@@ -145,7 +155,7 @@ export function parseCopybook(text: string, recordName?: string): Layout {
     let name = 'FILLER';
     const t1 = toks[1]?.toUpperCase();
     if (t1 && !/^(PIC|PICTURE|USAGE|OCCURS|REDEFINES|VALUE|VALUES|SIGN|COMP|BINARY|DISPLAY|PACKED-DECIMAL|SYNC|SYNCHRONIZED|JUST|JUSTIFIED|BLANK)/.test(t1) && !USAGES[t1]) {
-      name = toks[1]!;
+      name = cleanName(toks[1]!);
       i = 2;
     }
     const node: Node = { level, name: name.toUpperCase(), line: st.line, occurs: 1, children: [] };
@@ -181,7 +191,7 @@ export function parseCopybook(text: string, recordName?: string): Layout {
           if (kw === 'ON' || kw === 'IS' || kw === 'BY') i++; // salta il nome che segue
         }
       } else if (t === 'REDEFINES') {
-        node.redefines = toks[i + 1]?.toUpperCase();
+        node.redefines = toks[i + 1] ? cleanName(toks[i + 1]!).toUpperCase() : undefined;
         i += 2;
       } else if (t === 'SIGN') {
         i++;

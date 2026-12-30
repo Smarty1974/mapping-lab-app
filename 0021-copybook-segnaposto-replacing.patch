@@ -1,0 +1,73 @@
+From 41dd7adeaaae45d8673fa969de7863a2d4087a8c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:50:09 +0100
+Subject: [PATCH] feat(cobol): copybook con segnaposto di COPY REPLACING
+ (:X--:) nei nomi
+
+---
+ packages/cobol/src/cobol.test.ts | 11 +++++++++++
+ packages/cobol/src/copybook.ts   | 14 ++++++++++++--
+ 2 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/packages/cobol/src/cobol.test.ts b/packages/cobol/src/cobol.test.ts
+index 68f735b..09b210c 100644
+--- a/packages/cobol/src/cobol.test.ts
++++ b/packages/cobol/src/cobol.test.ts
+@@ -221,4 +221,15 @@ describe('file di testo (ASCII, una riga per record)', () => {
+     expect(normalizeEncoding('UTF8')).toBe('utf-8');
+     expect(normalizeEncoding('ebcdic-xyz')).toBe(undefined);
+   });
++
++  it('segnaposto di COPY REPLACING (:X--:) ignorati nei nomi', () => {
++    const l = parseCopybook(`       01  :X--:I-DATI.
++           10  :X--:I-CODICE         PIC X(5).
++           10  :X--:I-ALT REDEFINES :X--:I-CODICE PIC 9(5).
++           10  :PFX:-VALORE          PIC 9(3)V99.`);
++    expect(l.name).toBe('I-DATI');
++    expect(l.fields.map((f) => f.column)).toEqual(['I_CODICE', 'I_ALT', 'VALORE']);
++    expect(l.recordLength).toBe(10);
++  });
+ });
++
+diff --git a/packages/cobol/src/copybook.ts b/packages/cobol/src/copybook.ts
+index 1185498..ede6875 100644
+--- a/packages/cobol/src/copybook.ts
++++ b/packages/cobol/src/copybook.ts
+@@ -123,6 +123,16 @@ function statements(lines: { line: number; text: string }[]) {
+ }
+ 
+ /** Interpreta un copybook e calcola il tracciato. Lancia `CopybookParseError` con l'elenco degli errori. */
++/**
++ * Nome COBOL senza i segnaposto di COPY … REPLACING (pseudo-testo tra due punti, es. `:X--:I-DATI` o `:PFX:-CAMPO`):
++ * sul mainframe vengono sostituiti dal prefisso del programma, qui si tolgono.
++ */
++function cleanName(name: string): string {
++  if (!name.includes(':')) return name;
++  const out = name.replace(/:[^:\s]*:/g, '').replace(/^-+/, '');
++  return out || name;
++}
++
+ export function parseCopybook(text: string, recordName?: string): Layout {
+   const errors: CopybookError[] = [];
+   const warnings: string[] = [];
+@@ -145,7 +155,7 @@ export function parseCopybook(text: string, recordName?: string): Layout {
+     let name = 'FILLER';
+     const t1 = toks[1]?.toUpperCase();
+     if (t1 && !/^(PIC|PICTURE|USAGE|OCCURS|REDEFINES|VALUE|VALUES|SIGN|COMP|BINARY|DISPLAY|PACKED-DECIMAL|SYNC|SYNCHRONIZED|JUST|JUSTIFIED|BLANK)/.test(t1) && !USAGES[t1]) {
+-      name = toks[1]!;
++      name = cleanName(toks[1]!);
+       i = 2;
+     }
+     const node: Node = { level, name: name.toUpperCase(), line: st.line, occurs: 1, children: [] };
+@@ -181,7 +191,7 @@ export function parseCopybook(text: string, recordName?: string): Layout {
+           if (kw === 'ON' || kw === 'IS' || kw === 'BY') i++; // salta il nome che segue
+         }
+       } else if (t === 'REDEFINES') {
+-        node.redefines = toks[i + 1]?.toUpperCase();
++        node.redefines = toks[i + 1] ? cleanName(toks[i + 1]!).toUpperCase() : undefined;
+         i += 2;
+       } else if (t === 'SIGN') {
+         i++;
+-- 
+2.43.0
+
