@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toCsv, type RunResult, type StepEvidence, type TargetResult } from '@mapping-lab/rule-engine';
+import type { TargetDef } from '@mapping-lab/spec-model';
 import { fromBase64, parseCopybook, type HostOptions } from '@mapping-lab/cobol';
 import { DataTable, formatValue } from '../data-table/DataTable';
 import { HostDownloads } from '../host-downloads/HostDownloads';
+import { OfficialFile } from '../official-file/OfficialFile';
 import { RecordInspector } from '../host-data/RecordInspector';
 import { RowEvidence } from '../row-evidence/RowEvidence';
 import { PHASE_LABEL } from './phases';
@@ -17,6 +19,8 @@ export interface ResultsProps {
   error: string | null;
   /** Elenco dei passi a sinistra nella vista Pipeline (si può nascondere). */
   showSteps?: boolean;
+  /** Target della regola e percorso ufficiale del file da scrivere (scheda «Uscita»). */
+  official?: { targets: TargetDef[]; copybooks: Record<string, string>; onSetPath(target: string, path: string): string | null };
 }
 
 const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
@@ -26,7 +30,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> 
   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
 };
 
-export function Results({ result, running, stale, error, showSteps = true }: ResultsProps) {
+export function Results({ result, running, stale, error, showSteps = true, official }: ResultsProps) {
   const [tab, setTab] = useState<Tab>('pipeline');
   const [targetName, setTargetName] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
@@ -104,7 +108,17 @@ export function Results({ result, running, stale, error, showSteps = true }: Res
         {tab === 'data' && target && <DataView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
         {tab === 'rejected' && target && <RejectedView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
         {tab === 'reconcile' && target && <ReconcileView target={target} />}
-        {tab === 'output' && target && <OutputView target={target} />}
+        {tab === 'output' && target && (
+          <div className={styles.outputWrap}>
+            {(() => {
+              const def = official?.targets.find((t) => t.name === target.name);
+              return def && official ? (
+                <OfficialFile kind="output" name={target.name} file={{ ...def.output, type: def.output.format }} copybooks={official.copybooks} onSetPath={(p) => official.onSetPath(target.name, p)} />
+              ) : null;
+            })()}
+            <OutputView target={target} />
+          </div>
+        )}
         {tab === 'policy' && target && <PolicyView target={target} />}
         {!target && tab !== 'pipeline' && <p className={styles.note}>Nessun target eseguito.</p>}
       </div>

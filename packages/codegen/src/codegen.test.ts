@@ -1,7 +1,9 @@
 import { runSpec } from '@mapping-lab/rule-engine';
-import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
+import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
 import { describe, expect, it } from 'vitest';
 import { generate } from './generate';
+import { runConfigYaml } from './config';
+import { sparkSqlScript } from './sparksql/generate';
 import { zipFiles } from './zip';
 
 const copybooks = EXAMPLE_COPYBOOKS;
@@ -114,4 +116,28 @@ describe('Spark SQL', () => {
     expect(job).toContain('spark.udf().register("ml_pic"');
     expect(job).toContain('conf.setIfMissing("spark.sql.adaptive.enabled", "true");');
   });
+
+  it('Spark SQL: lettura dal percorso ufficiale con i copybook e configurazione degli input/uscite', () => {
+    const yaml = EXAMPLE_SPEC.replace('    - name: speciale', '    - name: speciale\n      path: /prod/in/speciale.dat').replace('      copybook: OUT_CLIPROD.cpy', '      copybook: OUT_CLIPROD.cpy\n      path: /prod/out/clienti_prodotto.dat');
+    const spec = parseSpec(yaml).spec!;
+    const w: string[] = [];
+    const s = sparkSqlScript(spec, { copybooks: EXAMPLE_COPYBOOKS, scenarios: [{ name: 'x', inputs: EXAMPLE_INPUTS, expected: undefined as never }] }, w);
+    expect(s.sql).toContain('SET mappinglab.input.speciale=/prod/in/speciale.dat;');
+    expect(s.sql).toContain("USING binaryFile\nOPTIONS (path '${mappinglab.input.speciale}')");
+    expect(s.sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `in_speciale` AS');
+    expect(s.sql).toContain("decode(substr(rec, 1, 5), 'IBM01144')");
+    expect(s.sql).toContain('tgt_clienti_prodotto → /prod/out/clienti_prodotto.dat');
+    expect(s.transformSql.includes('SET mappinglab')).toBe(false);
+    expect(w.some((x) => x.includes('percorso ufficiale non indicato per clienti, prodotti'))).toBe(true);
+    const r = generate('spark-sql', yaml, { copybooks: EXAMPLE_COPYBOOKS });
+    const job = String(Object.entries(r.files).find(([k]) => k.endsWith('SqlJob.java'))![1]);
+    expect(job).toContain('INPUTS.put("speciale", "/prod/in/speciale.dat");');
+    expect(job).toContain('OUTPUTS.put("clienti_prodotto", "/prod/out/clienti_prodotto.dat");');
+    expect(job).toContain('RECORDS.put("speciale", "fixed");');
+    const cfg = runConfigYaml(spec, EXAMPLE_COPYBOOKS);
+    expect(cfg).toContain('    path: /prod/in/speciale.dat');
+    expect(cfg).toContain('    java_charset: IBM01144');
+    expect(cfg).toContain('  - file: copybooks/OUT_CLIPROD.cpy');
+  });
 });
+

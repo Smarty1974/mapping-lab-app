@@ -339,6 +339,81 @@ public final class S {
         return Host.encodeAll(rows, layout, opts);
     }
 
+    /** Record di lunghezza fissa come vista con una colonna rec BINARY (binaryRecords: lettura divisa in partizioni). */
+    public static void recordsView(SparkSession spark, String view, String path, int length) {
+        JavaSparkContext jsc = JavaSparkContext.fromSparkContext(spark.sparkContext());
+        JavaRDD<Row> rows = jsc.binaryRecords(path, length).map(b -> RowFactory.create((Object) b));
+        spark.createDataFrame(rows, recSchema()).createOrReplaceTempView(view);
+    }
+
+    /** Record variabili con RDW (2 byte di lunghezza, 2 riservati) come vista con una colonna rec BINARY. */
+    public static void variableRecordsView(SparkSession spark, String view, String path) {
+        JavaSparkContext jsc = JavaSparkContext.fromSparkContext(spark.sparkContext());
+        JavaRDD<Row> rows = jsc.binaryFiles(path).values().flatMap(stream -> {
+            byte[] a = stream.toArray();
+            List<Row> out = new ArrayList<>();
+            int p = 0;
+            while (p + 4 <= a.length) {
+                int len = ((a[p] & 0xff) << 8) | (a[p + 1] & 0xff);
+                if (len < 4 || p + len > a.length) break;
+                out.add(RowFactory.create((Object) Arrays.copyOfRange(a, p + 4, p + len)));
+                p += len;
+            }
+            return out.iterator();
+        });
+        spark.createDataFrame(rows, recSchema()).createOrReplaceTempView(view);
+    }
+
+    private static StructType recSchema() {
+        return DataTypes.createStructType(List.of(DataTypes.createStructField("rec", DataTypes.BinaryType, false)));
+    }
+
+    /** Le colonne hanno già il prefisso <ns>__? */
+    public static boolean hasPrefix(Dataset<Row> df, String ns) {
+        return df.columns().length > 0 && Arrays.stream(df.columns()).allMatch(c -> c.startsWith(ns + "__"));
+    }
+
+    /** File accanto a un altro (stessa cartella, altro nome). */
+    public static String sibling(String path, String name) {
+        int i = path.lastIndexOf('/');
+        return i < 0 ? name : path.substring(0, i + 1) + name;
+    }
+
+    /** Scrive dei byte nel percorso indicato con l'API Hadoop (file system locale, HDFS, s3a, abfss …). */
+    public static void writeBytes(SparkSession spark, String path, byte[] data) {
+        try {
+            org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path);
+            org.apache.hadoop.fs.FileSystem fs = p.getFileSystem(spark.sparkContext().hadoopConfiguration());
+            try (java.io.OutputStream out = fs.create(p, true)) {
+                out.write(data);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Scrive un dataset in un solo file con il nome indicato (csv o json): una partizione in una cartella temporanea,
+     * poi il file part-* rinominato. Adatto alle uscite verso altri sistemi; per volumi molto grandi usare --output.
+     */
+    public static void writeSingle(SparkSession spark, Dataset<Row> d, String format, String path, Map<String, String> options) {
+        String tmp = path + ".__tmp";
+        d.coalesce(1).write().mode("overwrite").format(format).options(options).save(tmp);
+        try {
+            org.apache.hadoop.fs.Path dest = new org.apache.hadoop.fs.Path(path);
+            org.apache.hadoop.fs.FileSystem fs = dest.getFileSystem(spark.sparkContext().hadoopConfiguration());
+            org.apache.hadoop.fs.Path part = null;
+            for (org.apache.hadoop.fs.FileStatus st : fs.listStatus(new org.apache.hadoop.fs.Path(tmp)))
+                if (st.getPath().getName().startsWith("part-")) part = st.getPath();
+            if (fs.exists(dest)) fs.delete(dest, true);
+            if (part != null) fs.rename(part, dest);
+            else fs.create(dest, true).close();
+            fs.delete(new org.apache.hadoop.fs.Path(tmp), true);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** Salva i byte di un dataset host (file system locale o montato; per HDFS usare l'API Hadoop FileSystem). */
     public static void saveBytes(String path, byte[] data) {
         try {
@@ -634,9 +709,10 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
 
   // main
   c.line();
-  c.line('/** Uso: --input <sorgente>=<percorso> … --output <cartella>. Codice di uscita 0 = accettato, 1 = rifiutato. */');
+  c.line('/** Uso: [--input <sorgente>=<percorso> …] --output <cartella>. Senza --input vale il percorso ufficiale (path nello YAML). Uscita 0 = accettato, 1 = rifiutato. */');
   c.open('public static void main(String[] args) {');
   c.line('Map<String, String> paths = new LinkedHashMap<>();').line('String output = null;');
+  for (const f of files) if ((f as { path?: string }).path) c.line(`paths.put(${jstr(f.name)}, ${jstr((f as { path?: string }).path!)}); // percorso ufficiale`);
   c.open('for (int i = 0; i < args.length; i++) {');
   c.open('if (args[i].equals("--input") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('paths.put(kv[0], kv[1]);');
   c.mid('} else if (args[i].equals("--output") && i + 1 < args.length) {').line('output = args[++i];');

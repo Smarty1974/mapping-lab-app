@@ -1,5 +1,5 @@
 import { isScalar, LineCounter, parseDocument, type Document } from 'yaml';
-import { normalizeEncoding } from '@mapping-lab/cobol';
+import { isEbcdic, normalizeEncoding } from '@mapping-lab/cobol';
 import type {
   AddRowsBlock,
   HostFormat,
@@ -195,6 +195,16 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
       if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
       src.host = readHost(item, p, sink);
     }
+    if (type === 'csv' || type === 'json') {
+      const enc = str(item.encoding);
+      if (enc) {
+        const e = normalizeEncoding(enc);
+        if (!e || isEbcdic(e)) sink.error([...p, 'encoding'], `encoding "${enc}" non valido per un file ${type} (utf-8, latin1, cp1252)`);
+        else src.encoding = e;
+      }
+    }
+    const path = readPath(item.path, [...p, 'path'], sink);
+    if (path) src.path = path;
     if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
     out.push(src);
   });
@@ -271,7 +281,26 @@ function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef
     if (!out.copybook) sink.error(p, 'output host: serve "copybook" con il tracciato di uscita');
     out.host = readHost(raw, p, sink);
   }
+  const path = readPath(raw.path, [...p, 'path'], sink);
+  if (path) out.path = path;
+  const rp = readPath(raw.rejected_path, [...p, 'rejected_path'], sink);
+  if (rp) out.rejectedPath = rp;
   return out;
+}
+
+/** Percorso ufficiale: testo su una riga (file system, HDFS, s3a://, abfss:// …). */
+function readPath(raw: unknown, p: PathSeg[], sink: DiagnosticSink): string | undefined {
+  if (raw == null || raw === '') return undefined;
+  if (typeof raw !== 'string') {
+    sink.error(p, 'il percorso deve essere un testo, es. path: /dati/prod/deroghe.txt');
+    return undefined;
+  }
+  const v = raw.trim();
+  if (/[\r\n']/.test(v)) {
+    sink.error(p, 'il percorso non può contenere a capo o apici singoli');
+    return undefined;
+  }
+  return v || undefined;
 }
 
 function readFields(raw: unknown, path: PathSeg[], sink: DiagnosticSink): FieldDef[] {

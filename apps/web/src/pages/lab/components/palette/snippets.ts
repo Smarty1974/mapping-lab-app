@@ -23,6 +23,7 @@ export const BLOCKS: PaletteItem[] = [
     snippet: `- name: nuova_sorgente
   type: csv
   separator: ";"
+  path: /dati/prod/nuova_sorgente.csv   # file dell'elaborazione ufficiale
 `,
   },
   {
@@ -33,6 +34,7 @@ export const BLOCKS: PaletteItem[] = [
   encoding: cp1144          # EBCDIC (dataset in binario): cp037, cp1140, cp280, cp1144, cp500, cp273
   record: fixed             # fixed (FB) | variable (VB, con RDW) | lines (una riga di testo per record)
   float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
+  path: /dati/prod/dataset.dat   # file dell'elaborazione ufficiale
 `,
   },
   {
@@ -42,6 +44,7 @@ export const BLOCKS: PaletteItem[] = [
   copybook: NOME.cpy        # dalla libreria «Copybook»
   encoding: latin1          # latin1 (ASCII) | cp1252 (Windows, con €) | utf-8
   record: lines             # una riga per record; le righe corte si completano con spazi
+  path: /dati/prod/dataset.txt   # file dell'elaborazione ufficiale
 `,
   },
   {

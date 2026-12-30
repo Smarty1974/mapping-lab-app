@@ -3,6 +3,7 @@ import { fromBase64, isEbcdic, splitRecords, toBase64, type HostOptions } from '
 import { detectSeparator, parseCsv } from '@mapping-lab/rule-engine';
 import { layoutOf, type FileSource, type InputData } from '@mapping-lab/spec-model';
 import { HostDataEditor } from '../host-data/HostDataEditor';
+import { OfficialFile } from '../official-file/OfficialFile';
 import { forget, loadedFrom, pickFile, reloadFile, remember, type PickedFile } from './pickFile';
 import styles from './InputsPanel.module.css';
 
@@ -13,6 +14,8 @@ export interface InputsPanelProps {
   inputs: Record<string, InputData>;
   copybooks: Record<string, string>;
   onChange(name: string, content: InputData): void;
+  /** Imposta il percorso ufficiale della sorgente nello YAML (null = fatto, altrimenti il motivo). */
+  onSetPath?(name: string, path: string): string | null;
 }
 
 export const hostOptionsOf = (h?: { encoding: string; record: 'fixed' | 'variable' | 'lines'; float: 'ibm' | 'ieee'; rounding: 'truncate' | 'round' }): HostOptions =>
@@ -45,7 +48,7 @@ function summary(src: FileSource, value: InputData | undefined, copybooks: Recor
 }
 
 /** Dati di prova: un CSV per ogni input della regola (le join si calcolano da sole). */
-export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange }: InputsPanelProps) {
+export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange, onSetPath }: InputsPanelProps) {
   const [active, setActive] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -144,6 +147,7 @@ export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange }
       </div>
       {current && (
         <div className={`${styles.body} ${dragging ? styles.dragging : ''}`} onDragOver={(e) => (e.preventDefault(), setDragging(true))} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+          {onSetPath && <OfficialFile kind="input" name={current.name} file={current} copybooks={copybooks} onSetPath={(p) => onSetPath(current.name, p)} testFile={from?.name} />}
           {current.type === 'host' && (
             <div className={styles.modeBar}>
               <span>Dati di prova come</span>

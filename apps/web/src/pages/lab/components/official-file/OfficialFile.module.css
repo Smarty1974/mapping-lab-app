@@ -1,0 +1,68 @@
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border, var(--slate-200));
+  background: var(--slate-50);
+  font-size: 0.75rem;
+  color: var(--color-text);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--slate-600);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.6875rem;
+}
+
+.item {
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--slate-500);
+}
+
+.pathField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 320px;
+  min-width: 240px;
+}
+
+.pathField input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 12px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.pathField input[data-empty] {
+  border-style: dashed;
+}
+
+.pathField input:focus {
+  outline: 2px solid rgb(99 102 241 / 0.3);
+  border-color: var(--indigo-500, #6366f1);
+}
+
+.missing {
+  color: var(--amber-700, #b45309);
+}
+
+.note {
+  color: var(--slate-500);
+}
+
+.error {
+  color: var(--red-600);
+}

@@ -563,3 +563,15 @@
   font-size: 12px;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
+
+.outputWrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.outputWrap > :last-child {
+  flex: 1;
+  min-height: 0;
+}

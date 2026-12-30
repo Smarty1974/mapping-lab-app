@@ -4,3 +4,4 @@ export { generateSparkSql, previewSparkSql, sparkSqlScript, SPARK_SQL_VERSION } 
 export { generate, type CodegenTarget } from './generate';
 export { zipFiles } from './zip';
 export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
+export { runConfigYaml, copybookFileName } from './config';

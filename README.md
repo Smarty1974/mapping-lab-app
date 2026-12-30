@@ -505,6 +505,48 @@ ORDER BY finale; il progressivo per gruppo è un `row_number()` calcolato sui so
 sulle righe con un equi-join, quello per riga un `row_number()` su tutto il target (una partizione sola: per
 volumi molto grandi conviene numerare per gruppo).
 
+### File dell'elaborazione ufficiale (`path`)
+
+I dati di prova del laboratorio servono a verificare la regola; in produzione i file sono altri. Ogni sorgente e
+ogni target dichiara dove si trova il suo file ufficiale:
+
+```yaml
+sources:
+  input:
+    - name: deroghe
+      type: host
+      path: /dati/prod/pc999/deroghe.txt      # file da leggere
+      copybook: TRACCIATO_DEROGHE.cpy
+      encoding: latin1
+      record: lines
+    - name: map_new_to_old
+      type: csv
+      separator: ","
+      encoding: utf-8                         # csv e json: utf-8 (default), latin1, cp1252
+      path: hdfs:///prod/pc999/map_new_to_old.csv
+targets:
+  - schema: pc999_senza_deroghe@1.0
+    output:
+      format: host
+      copybook: PCCON0_CNDZ0.cpy
+      path: /dati/prod/pc999/out/CNDZ0.txt   # file da scrivere
+      rejected_path: /dati/prod/pc999/out/CNDZ0_scarti.csv   # facoltativo: default accanto al file
+```
+
+Nel laboratorio il riquadro «Elaborazione ufficiale» (in Dati per ogni input, nella scheda «Uscita» dei risultati
+per ogni target) mostra tracciato, record ed encoding e permette di scrivere il percorso: lo YAML si aggiorna da solo.
+
+Lo **Spark SQL** generato legge da lì: in testa `SET mappinglab.input.<sorgente>=<percorso>`, poi per ogni input la
+lettura esplicita — `USING csv/json/parquet` per i file di testo, e per i dataset host i byte del file (righe di testo,
+`binaryFile`) decodificati **campo per campo secondo il copybook** (posizione e lunghezza in byte, zoned con segno,
+COMP-3, COMP, COMP-1/2, code page EBCDIC o di testo), con il risultato nella vista `in_<sorgente>`. Il job Java esegue
+le stesse istruzioni (per i record fissi usa `binaryRecords`, divisibile in partizioni) e scrive ogni target nel suo
+percorso ufficiale.
+
+**Esporta…** (barra in alto) scarica in un ZIP, o un file per volta: la regola YAML, lo Spark SQL, la configurazione
+degli input e delle uscite (`<regola>.config.yaml`: formato, copybook, lunghezza del record, encoding, percorso) e tutti
+i copybook.
+
 ### Filtro sulle righe e quadratura tra due flussi
 
 `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono

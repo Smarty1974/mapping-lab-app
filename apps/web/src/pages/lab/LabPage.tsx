@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isInlineCopybook } from '@mapping-lab/spec-model';
+import { isInlineCopybook, setYamlKey, type PathTarget } from '@mapping-lab/spec-model';
 import { CodegenDialog } from './components/codegen-dialog/CodegenDialog';
 import { CopybookLibrary } from './components/copybooks/CopybookLibrary';
+import { ExportDialog } from './components/export-dialog/ExportDialog';
 import { FunctionHelp } from './components/function-help/FunctionHelp';
 import { InputsPanel } from './components/inputs-panel/InputsPanel';
 import { Palette } from './components/palette/Palette';
@@ -26,6 +27,14 @@ export function LabPage() {
   const editor = useRef<YamlEditorHandle>(null);
   const [help, setHelp] = useState(false);
   const [codegen, setCodegen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  /** Percorso ufficiale di una sorgente o di un target: si scrive nello YAML (path). */
+  const setOfficialPath = (where: PathTarget, path: string): string | null => {
+    const r = setYamlKey(lab.yaml, where, 'path', path);
+    if ('error' in r) return r.error;
+    if (r.yaml !== lab.yaml) lab.setYaml(r.yaml);
+    return null;
+  };
   const [library, setLibrary] = useState(false);
   const [rules, setRules] = useState<null | 'list' | 'save'>(null);
 
@@ -136,7 +145,7 @@ export function LabPage() {
         if (pane) layout.toggleFocus(pane);
         else layout.exitFocus();
       }
-      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !library && !help) layout.exitFocus();
+      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !exporting && !library && !help) layout.exitFocus();
       // Ctrl/Cmd + S salva la regola con scenari e dataset.
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
         e.preventDefault();
@@ -146,14 +155,7 @@ export function LabPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errors, lab, rules, codegen, library, help, L.focus, layout]);
-
-  const exportYaml = () => {
-    const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
-    const name = `${lab.parsed.spec?.key || 'regola'}.yaml`;
-    Object.assign(document.createElement('a'), { href: url, download: name }).click();
-    URL.revokeObjectURL(url);
-  };
+  }, [errors, lab, rules, codegen, exporting, library, help, L.focus, layout]);
 
   const f = L.focus;
   const rightCollapsed = L.collapsed.inputs && L.collapsed.results;
@@ -187,7 +189,7 @@ export function LabPage() {
         onExample={lab.loadExample}
         onNew={lab.reset}
         onImport={lab.setYaml}
-        onExport={exportYaml}
+        onExport={() => setExporting(true)}
         onCodegen={() => setCodegen(true)}
         ruleName={lab.current?.name}
         ruleWhere={lab.current?.where}
@@ -306,7 +308,7 @@ export function LabPage() {
               onRunAll={() => void lab.runAllScenarios()}
               onCloseRunAll={() => lab.setRunAll(null)}
             />
-            <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
+            <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} onSetPath={(n, p) => setOfficialPath({ kind: 'source', name: n }, p)} />
           </div>
           {show.inputs && show.results && <Splitter orientation="horizontal" value={L.inputsHeight} initial={DEFAULT_LAYOUT.inputsHeight} label="Altezza dei dati di prova" onChange={layout.setInputsHeight} />}
           <div className={styles.resultsPane} aria-label="Risultati" hidden={!show.results}>
@@ -317,7 +319,14 @@ export function LabPage() {
               </button>
               <PaneControls pane="results" layout={layout} />
             </div>
-            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} showSteps={L.steps} />
+            <Results
+              result={lab.result}
+              running={lab.running}
+              stale={lab.stale}
+              error={lab.runError}
+              showSteps={L.steps}
+              official={{ targets: lab.parsed.spec?.targets ?? [], copybooks: lab.copybooks, onSetPath: (t, p) => setOfficialPath({ kind: 'target', name: t }, p) }}
+            />
           </div>
           {!f && L.collapsed.results && <CollapsedBar pane="results" layout={layout} />}
         </section>
@@ -325,6 +334,7 @@ export function LabPage() {
       {codegen && (
         <CodegenDialog yaml={lab.yaml} specKey={lab.parsed.spec?.key ?? 'regola'} sources={lab.fileSources} scenarios={lab.scenarios} copybooks={lab.copybooks} onClose={() => setCodegen(false)} />
       )}
+      {exporting && <ExportDialog yaml={lab.yaml} spec={lab.parsed.spec} copybooks={lab.copybooks} inputs={lab.inputs} onClose={() => setExporting(false)} />}
       {rules && <RulesDialog lab={lab} saveFirst={rules === 'save'} onClose={() => setRules(null)} onNotice={setNotice} />}
       {library && <CopybookLibrary copybooks={lab.copybooks} referenced={referenced} onSave={lab.saveCopybook} onDelete={lab.deleteCopybook} onClose={() => setLibrary(false)} />}
     </div>

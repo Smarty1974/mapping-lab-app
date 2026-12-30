@@ -1,11 +1,12 @@
-import { columnsOf } from '@mapping-lab/cobol';
-import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
+import { columnsOf, type Layout } from '@mapping-lab/cobol';
+import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec } from '@mapping-lab/spec-model';
 import { hostLayouts, layoutsJava } from '../hostgen';
 import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
 import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
 import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
 import { jobTest, pom, sparkHelpers } from '../spark/generate';
+import { readPlans, type ReadPlan, pathVar, outputVar } from './read';
 import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
 
 /** Versione di Spark del progetto Spark SQL. */
@@ -29,7 +30,12 @@ interface TargetPlan {
 }
 
 export interface SqlScript {
+  /** Script completo: percorsi, lettura degli input dal percorso ufficiale, trasformazione, uscite. */
   sql: string;
+  /** Solo la trasformazione (dalle viste in_<sorgente>). */
+  transformSql: string;
+  /** Lettura di ogni input. */
+  reads: ReadPlan[];
   targets: TargetPlan[];
   udfs: Set<string>;
 }
@@ -266,8 +272,10 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       `-- Regola ${spec.key} ${spec.version} in Spark SQL (Spark ${SPARK_SQL_VERSION}), generata da Mapping Lab.`,
       '-- Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.',
       '--',
-      '-- Il job registra gli input come viste in_<sorgente>, con le colonne <sorgente>__<colonna> (tutte STRING),',
-      '-- poi esegue le istruzioni in ordine. Per ogni target restano le viste:',
+      '-- Sezioni: 1. percorsi ufficiali (SET) · 2. lettura degli input dai percorsi, con i copybook · 3. trasformazione',
+      '-- · 4. uscite. Si esegue con il job generato (che legge gli argomenti --input/--output) o con spark-sql.',
+      '-- La lettura crea le viste in_<sorgente> con le colonne <sorgente>__<colonna> (tutte STRING); la trasformazione',
+      '-- esegue le istruzioni in ordine. Per ogni target restano le viste:',
       '--   tgt_<target>  dati validi       rej_<target>  scarti con motivi_scarto',
       '--   met_<target>  righe mappate e scartate (una riga)   chk_<target>  valori delle quadrature (una riga)',
       '--',
@@ -548,7 +556,44 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
       );
     targets.push({ name: t.name, rejected: t.rejected, checks });
   }
-  return { sql: out.join('\n\n') + '\n', targets, udfs };
+  // ── lettura dal percorso ufficiale e uscite
+  let layouts = new Map<string, { layout: Layout; host: HostFormat; copybook: string }>();
+  try {
+    layouts = hostLayouts(spec, opts.copybooks).inputs;
+  } catch (e) {
+    warn(`lettura host non generata: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const reads = readPlans(spec, layouts, known);
+  for (const r of reads) if (r.type === 'host' && !layouts.has(r.source)) warn(`${r.source}: copybook non disponibile, la lettura non decodifica i campi`);
+  const files = spec.sources.filter((x): x is FileSource => x.kind === 'file');
+  const missing = files.filter((f) => !f.path).map((f) => f.name);
+  if (missing.length) warn(`percorso ufficiale non indicato per ${missing.join(', ')}: aggiungi path nella sorgente (o passalo al job con --input)`);
+  const sets = [
+    '-- ═══════════════ 1. Percorsi ufficiali dei file ═══════════════',
+    '-- Il job li sostituisce con --input <sorgente>=<percorso>; con spark-sql si cambiano qui (o con --hivevar / SET).',
+    ...files.map((f) => `SET ${pathVar(f.name)}=${f.path ?? `<percorso di ${f.name}>`};`),
+  ].join('\n');
+  const readSection = [
+    [
+      '-- ═══════════════ 2. Lettura degli input ═══════════════',
+      '-- Ogni input diventa la vista in_<sorgente> con le colonne <sorgente>__<campo> (STRING); i dataset host si',
+      '-- decodificano campo per campo secondo il copybook (posizioni in byte, COMP-3, COMP, zoned, code page).',
+    ].join('\n'),
+    ...reads.flatMap((r) => [
+      `-- ── ${r.source}: ${r.type}${r.recordLength ? `, ${r.recordLength} byte per record` : ''} · ${r.path ?? 'percorso non indicato'}`,
+      ...r.statements.map((x) => `-- ${x.comment}\n${x.sql};`),
+    ]),
+  ].join('\n\n');
+  const outs = spec.targets.map((t) => {
+    const o = t.output;
+    const how = o.format === 'host' ? `host, copybook ${o.copybook}, ${o.host?.encoding}, ${o.host?.record}` : o.format === 'csv' ? `csv, separatore ${JSON.stringify(o.separator)}` : o.format;
+    return `--   tgt_${t.name} → ${o.path ?? '(percorso non indicato)'} (${how}); scarti rej_${t.name} → ${o.rejectedPath ?? (o.path ? `accanto, ${t.rejected}` : '—')}\n-- SET ${outputVar(t.name)}=${o.path ?? `<percorso di ${t.name}>`}`;
+  });
+  const outSection = ['-- ═══════════════ 4. Uscite (scritte dal job nel percorso ufficiale) ═══════════════', ...outs].join('\n');
+  const [header, ...body] = out;
+  const transformSql = out.join('\n\n') + '\n';
+  const sql = [header, sets, readSection, '-- ═══════════════ 3. Trasformazione ═══════════════', ...body, outSection].join('\n\n') + '\n';
+  return { sql, transformSql, reads, targets, udfs };
 }
 
 const PIC_FUNCTIONS = ['pic', 'round_pic', 'implied', 'fits_pic'];
@@ -583,9 +628,12 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   if (script.udfs.size) c.line('import org.apache.spark.sql.api.java.UDF2;').line('import org.apache.spark.sql.types.DataTypes;');
   c.line();
   c.line('/**').line(` * Regola ${spec.key} ${spec.version} in Spark SQL (script ${sqlPath}), generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' *');
-  c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar \\`);
-  for (const s of files) c.line(` *       --input ${s.name}=<percorso> \\`);
-  c.line(' *       --output <cartella> [--format parquet|csv] [--no-cache]').line(' */');
+  c.line(' * Percorsi ufficiali (dallo YAML; si sostituiscono con --input <sorgente>=<percorso> e --target <target>=<percorso>):');
+  for (const s of files) c.line(` *   input  ${s.name}: ${(s as { path?: string }).path ?? '(non indicato)'}`);
+  for (const t of spec.targets) c.line(` *   uscita ${t.name}: ${t.output.path ?? '(non indicato)'}`);
+  c.line(' *');
+  c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar [--input <sorgente>=<percorso> …] [--no-cache]`);
+  c.line(' */');
   c.open(`public final class ${name}SqlJob {`);
   c.line(`public static final String KEY = ${jstr(spec.key)};`).line(`public static final String VERSION = ${jstr(spec.version)};`).line(`public static final String SCRIPT = ${jstr(`/${sqlPath}`)};`).line();
   c.line(`private ${name}SqlJob() {`).line('}').line();
@@ -628,22 +676,78 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.line('return conf;');
   c.close().line();
 
-  // lettura
-  c.line('/** Legge gli input nel formato di produzione dichiarato nella regola (CSV senza inferenza dello schema: tutto STRING). */');
-  c.open('public static Map<String, Dataset<Row>> read(SparkSession spark, Map<String, String> paths) {');
-  c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
-  for (const s of files) {
-    if (s.type === 'csv') c.line(`m.put(${jstr(s.name)}, spark.read().option("header", "true").option("sep", ${jstr(s.separator)}).option("inferSchema", "false").csv(paths.get(${jstr(s.name)})));`);
-    else if (s.type === 'parquet') c.line(`m.put(${jstr(s.name)}, spark.read().parquet(paths.get(${jstr(s.name)})));`);
-    else if (s.type === 'json') c.line(`m.put(${jstr(s.name)}, spark.read().json(paths.get(${jstr(s.name)})));`);
-    else {
-      const k = `${name}Layouts.${hl.inputs.get(s.name)!.constant}`;
-      c.line(`m.put(${jstr(s.name)}, S.readHost(spark, paths.get(${jstr(s.name)}), ${k}, ${k}_OPTS));`);
-    }
+  // lettura: sezione 2 dello script (i record fissi e variabili li divide Java, la decodifica dei campi resta in SQL)
+  c.line('/** Percorsi ufficiali dei file di input (path nello YAML; null = da passare con --input). */');
+  c.line('public static final Map<String, String> INPUTS = new LinkedHashMap<>();');
+  c.line('/** Percorsi ufficiali dei file di uscita (path nel blocco output dei target). */');
+  c.line('public static final Map<String, String> OUTPUTS = new LinkedHashMap<>();');
+  c.line('/** Percorsi ufficiali degli scarti (rejected_path; null = accanto al file di uscita). */');
+  c.line('public static final Map<String, String> REJECTED = new LinkedHashMap<>();');
+  c.line('/** Dataset host: record fissi o variabili (li divide Java) e lunghezza del tracciato. */');
+  c.line('static final Map<String, String> RECORDS = new LinkedHashMap<>();').line('static final Map<String, Integer> LENGTHS = new LinkedHashMap<>();');
+  c.line('/** Formato e separatore di uscita di ogni target (csv, json, host). */');
+  c.line('static final Map<String, String> FORMATS = new LinkedHashMap<>();').line('static final Map<String, String> SEPARATORS = new LinkedHashMap<>();');
+  c.line('/** Input le cui colonne non sono note alla generazione: il prefisso <sorgente>__ lo aggiunge il job. */');
+  c.line('static final java.util.Set<String> UNPREFIXED = new java.util.HashSet<>();');
+  c.open('static {');
+  for (const r of script.reads) {
+    c.line(`INPUTS.put(${jstr(r.source)}, ${r.path ? jstr(r.path) : 'null'});`);
+    if (r.records === 'fixed' || r.records === 'variable') c.line(`RECORDS.put(${jstr(r.source)}, ${jstr(r.records)});`).line(`LENGTHS.put(${jstr(r.source)}, ${r.recordLength});`);
+    if (!r.prefixed) c.line(`UNPREFIXED.add(${jstr(r.source)});`);
   }
-  c.line('return m;');
+  for (const t of spec.targets) {
+    c.line(`OUTPUTS.put(${jstr(t.name)}, ${t.output.path ? jstr(t.output.path) : 'null'});`);
+    c.line(`REJECTED.put(${jstr(t.name)}, ${t.output.rejectedPath ? jstr(t.output.rejectedPath) : 'null'});`);
+    c.line(`FORMATS.put(${jstr(t.name)}, ${jstr(t.output.format)});`).line(`SEPARATORS.put(${jstr(t.name)}, ${jstr(t.output.separator)});`);
+  }
   c.close().line();
-  c.line('/** Legge i dati di prova: i file .dat come dataset host, gli altri come CSV con il loro separatore. */');
+  c.line('private static final java.util.regex.Pattern VIEW = java.util.regex.Pattern.compile("^CREATE OR REPLACE TEMPORARY VIEW `([^`]+)`");');
+  c.line();
+  c.line('/** Sorgente di un\'istruzione di lettura (viste raw_, rec_, file_, in_), altrimenti null. */');
+  c.open('static String sourceOf(String st) {');
+  c.line('java.util.regex.Matcher m = VIEW.matcher(st);');
+  c.line('if (!m.find()) return null;');
+  c.line('String v = m.group(1);');
+  c.open('for (String p : new String[] {"raw_", "rec_", "file_", "in_"}) {');
+  c.line('if (v.startsWith(p) && INPUTS.containsKey(v.substring(p.length()))) return v.substring(p.length());');
+  c.close();
+  c.line('return null;');
+  c.close().line();
+  c.line('/** Istruzione della sezione 1 (SET dei percorsi) o 2 (lettura): il job la esegue a parte. */');
+  c.open('static boolean isReading(String st) {');
+  c.line('return st.regionMatches(true, 0, "SET ", 0, 4) || sourceOf(st) != null;');
+  c.close().line();
+  c.line('/** Legge tutti gli input: dai percorsi indicati con --input, altrimenti da quelli ufficiali. */');
+  c.open('public static void readInputs(SparkSession spark, Map<String, String> paths) {');
+  c.open('for (String k : INPUTS.keySet()) {');
+  c.line('String p = paths.getOrDefault(k, INPUTS.get(k));');
+  c.line('if (p == null || p.isBlank()) throw new IllegalArgumentException("percorso di " + k + " non indicato: aggiungi path nella sorgente dello YAML o passa --input " + k + "=<percorso>");');
+  c.line('readInput(spark, k, p);');
+  c.close();
+  c.close().line();
+  c.line('/**');
+  c.line(' * Legge un input con le istruzioni della sezione 2 dello script (copybook compresi) e registra la vista in_<sorgente>.');
+  c.line(' * Per i record fissi la vista rec_<sorgente> la crea Java con binaryRecords (lettura distribuita, file di qualsiasi');
+  c.line(' * dimensione) al posto di binaryFile; per i record variabili divide i record secondo l\'RDW.');
+  c.line(' */');
+  c.open('public static Dataset<Row> readInput(SparkSession spark, String source, String path) {');
+  c.line('spark.conf().set("mappinglab.input." + source, path);');
+  c.line('String rec = RECORDS.get(source);');
+  c.line('if ("fixed".equals(rec)) S.recordsView(spark, "rec_" + source, path, LENGTHS.get(source));');
+  c.line('else if ("variable".equals(rec)) S.variableRecordsView(spark, "rec_" + source, path);');
+  c.open('for (String st : statements()) {');
+  c.line('if (!source.equals(sourceOf(st))) continue;');
+  c.line('String v = VIEW.matcher(st).results().findFirst().map(r -> r.group(1)).orElse("");');
+  c.line('if (rec != null && (v.startsWith("raw_") || v.startsWith("rec_"))) continue;');
+  c.line('spark.sql(st);');
+  c.close();
+  c.line('Dataset<Row> in = spark.table("in_" + source);');
+  c.open('if (UNPREFIXED.contains(source)) {');
+  c.line('in = S.prefix(in, source);').line('in.createOrReplaceTempView("in_" + source);');
+  c.close();
+  c.line('return in;');
+  c.close().line();
+  c.line('/** Legge i dati di prova: i file .dat come dataset host (con lo script), gli altri come CSV con il loro separatore. */');
   c.open('public static Map<String, Dataset<Row>> readFixtures(SparkSession spark, Map<String, String> paths, Map<String, String> separators) {');
   c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
   c.open('paths.forEach((k, p) -> {');
@@ -651,7 +755,8 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   if (hostIns.length) {
     c.open('if (p.endsWith(".dat")) {');
     c.line('switch (k) {');
-    for (const [src, ref] of hostIns) c.line(`    case ${jstr(src)} -> m.put(k, S.readHost(spark, p, ${name}Layouts.${ref.constant}, ${name}Layouts.${ref.constant}_OPTS));`);
+    // i dataset host di prova si leggono con la sezione 2 dello script: la decodifica SQL dei copybook è verificata dai test
+    for (const [src] of hostIns) c.line(`    case ${jstr(src)} -> m.put(k, readInput(spark, k, p));`);
     c.line('    default -> throw new IllegalArgumentException("nessun tracciato host per " + k);');
     c.line('}');
     c.line('return;');
@@ -708,9 +813,20 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.open('public static Result transform(SparkSession spark, Map<String, Dataset<Row>> inputs, boolean cache) {');
   if (script.udfs.size) c.line('registerUdfs(spark);');
   c.line('spark.catalog().clearCache(); // la cache di un\'esecuzione precedente nella stessa sessione non serve più');
-  c.line('inputs.forEach((k, df) -> S.prefix(df, k).createOrReplaceTempView("in_" + k));');
+  c.line('inputs.forEach((k, df) -> (S.hasPrefix(df, k) ? df : S.prefix(df, k)).createOrReplaceTempView("in_" + k));');
+  c.line('return execute(spark, cache);');
+  c.close().line();
+  c.line('/** Legge gli input dai percorsi (sezioni 1-2 dello script) ed esegue la trasformazione. */');
+  c.open('public static Result run(SparkSession spark, Map<String, String> paths, boolean cache) {');
+  if (script.udfs.size) c.line('registerUdfs(spark);');
+  c.line('spark.catalog().clearCache();');
+  c.line('readInputs(spark, paths);');
+  c.line('return execute(spark, cache);');
+  c.close().line();
+  c.line('/** Sezione 3 dello script, dalle viste in_<sorgente> già registrate. */');
+  c.open('static Result execute(SparkSession spark, boolean cache) {');
   c.open('for (String st : statements()) {');
-  c.line('if (!cache && st.startsWith("CACHE ")) continue;');
+  c.line('if (isReading(st) || (!cache && st.startsWith("CACHE "))) continue;');
   c.line('spark.sql(st);');
   c.close();
   c.line('Result res = new Result();');
@@ -776,18 +892,23 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
 
   // main
   c.line();
-  c.line('/** Uso: --input <sorgente>=<percorso> … --output <cartella> [--format parquet|csv] [--no-cache]. Uscita 0 = accettato, 1 = rifiutato. */');
+  c.line('/**');
+  c.line(' * Uso: [--input <sorgente>=<percorso> …] [--target <target>=<percorso> …] [--output <cartella> [--format parquet|csv]] [--no-cache].');
+  c.line(' * Senza argomenti legge e scrive nei percorsi ufficiali della regola (path nello YAML). Con --output scrive tutto in una');
+  c.line(' * cartella (parquet o csv, per controlli e collaudi). Uscita 0 = accettato, 1 = rifiutato.');
+  c.line(' */');
   c.open('public static void main(String[] args) {');
-  c.line('Map<String, String> paths = new LinkedHashMap<>();').line('String output = null;').line('String format = "parquet";').line('boolean cache = true;');
+  c.line('Map<String, String> paths = new LinkedHashMap<>();').line('Map<String, String> outs = new LinkedHashMap<>(OUTPUTS);').line('String output = null;').line('String format = "parquet";').line('boolean cache = true;');
   c.open('for (int i = 0; i < args.length; i++) {');
   c.open('if (args[i].equals("--input") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('paths.put(kv[0], kv[1]);');
+  c.mid('} else if (args[i].equals("--target") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('outs.put(kv[0], kv[1]);');
   c.mid('} else if (args[i].equals("--output") && i + 1 < args.length) {').line('output = args[++i];');
   c.mid('} else if (args[i].equals("--format") && i + 1 < args.length) {').line('format = args[++i];');
   c.mid('} else if (args[i].equals("--no-cache")) {').line('cache = false;');
   c.close();
   c.close();
   c.line('SparkSession spark = SparkSession.builder().appName(KEY).config(defaults(new SparkConf())).getOrCreate();');
-  c.line('Result res = transform(spark, read(spark, paths), cache);');
+  c.line('Result res = run(spark, paths, cache);');
   c.open('for (TargetOutput t : res.targets.values()) {');
   c.open('if (output != null) {');
   c.open('if (format.equals("csv")) {');
@@ -797,7 +918,19 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script: 
   c.line('t.data.write().mode("overwrite").parquet(output + "/" + t.name);');
   c.line('t.rejected.write().mode("overwrite").parquet(output + "/" + t.rejectedName);');
   c.close();
-  c.line('if (t.hostOutput != null) S.saveBytes(output + "/" + t.name + ".dat", t.hostOutput.bytes());');
+  c.line('if (t.hostOutput != null) S.writeBytes(spark, output + "/" + t.name + ".dat", t.hostOutput.bytes());');
+  c.mid('} else if (outs.get(t.name) != null) {');
+  c.line('String dest = outs.get(t.name);');
+  c.line('String rej = REJECTED.get(t.name) != null ? REJECTED.get(t.name) : S.sibling(dest, t.rejectedName + (FORMATS.get(t.name).equals("json") ? ".json" : ".csv"));');
+  c.open('switch (FORMATS.get(t.name)) {');
+  c.line('case "host" -> S.writeBytes(spark, dest, t.hostOutput.bytes());');
+  c.line('case "json" -> S.writeSingle(spark, t.data, "json", dest, Map.of());');
+  c.line('default -> S.writeSingle(spark, t.data, "csv", dest, Map.of("header", "true", "sep", SEPARATORS.get(t.name)));');
+  c.close();
+  c.line('S.writeSingle(spark, t.rejected, FORMATS.get(t.name).equals("json") ? "json" : "csv", rej, FORMATS.get(t.name).equals("json") ? Map.of() : Map.of("header", "true", "sep", SEPARATORS.get(t.name)));');
+  c.line('System.out.println(t.name + " → " + dest + " (scarti → " + rej + ")");');
+  c.mid('} else {');
+  c.line('System.out.println(t.name + ": percorso di uscita non indicato (path nel blocco output o --target " + t.name + "=<percorso>): non scritto");');
   c.close();
   c.line('System.out.println(t.name + ": " + (t.passed ? "accettato" : "rifiutato") + " " + t.reasons + ", righe mappate " + t.mapped);');
   c.line('for (Check k : t.checks) System.out.println("  " + (k.passed ? "OK " : "KO ") + k.check + " " + k.terms + (k.error == null ? "" : " " + k.error));');
@@ -826,16 +959,35 @@ mvn test       # ${withTests ? 'Spark in locale sui dati verificati nel laborato
 mvn package    # target/${artifactId}-*.jar (Spark escluso: è "provided")
 \`\`\`
 
+## File ufficiali
+
+| | Percorso | Formato |
+|---|---|---|
+${files.map((s) => `| input \`${s.name}\` | ${(s as FileSource).path ? `\`${(s as FileSource).path}\`` : '_da indicare_'} | ${(s as FileSource).type === 'host' ? `host, copybook ${(s as FileSource).copybook}, ${(s as FileSource).host?.encoding}, record ${(s as FileSource).host?.record}` : (s as FileSource).type} |`).join('\n')}
+${spec.targets.map((t) => `| uscita \`${t.name}\` | ${t.output.path ? `\`${t.output.path}\`` : '_da indicare_'} | ${t.output.format === 'host' ? `host, copybook ${t.output.copybook}, ${t.output.host?.encoding}` : t.output.format} |`).join('\n')}
+
+I percorsi vengono dallo YAML (\`path\` nelle sorgenti e nel blocco \`output\` dei target). Lo script li dichiara in
+testa (\`SET mappinglab.input.<sorgente>=…\`) e la sezione 2 legge ogni input da lì: CSV/JSON/Parquet con il loro data
+source, i dataset host decodificati campo per campo secondo il copybook (zoned, COMP-3, COMP, COMP-1/2, code page).
+
 ## Esecuzione
 
 \`\`\`bash
+# percorsi ufficiali dello YAML
+spark-submit --class ${pkg}.spark.${name}SqlJob target/${artifactId}-*.jar
+
+# altri percorsi (collaudo): --input <sorgente>=<percorso>, --target <target>=<percorso>
 spark-submit --class ${pkg}.spark.${name}SqlJob target/${artifactId}-*.jar \\
-${files.map((s) => `  --input ${s.name}=<percorso ${s.kind === 'file' ? s.type : ''}> \\`).join('\n')}
-  --output <cartella> [--format parquet|csv] [--no-cache]
+${files.map((s) => `  --input ${s.name}=<percorso> \\`).join('\n')}
+  [--output <cartella> [--format parquet|csv]] [--no-cache]
 \`\`\`
 
-Per ogni target scrive dati e scarti (Parquet zstd, o CSV con \`--format csv\`), stampa quadrature e policy ed esce
-con 0 (accettato) o 1 (rifiutato).
+Senza \`--output\` ogni target va nel suo file ufficiale (un solo file col nome indicato; host: i byte del tracciato) e gli
+scarti accanto, come \`<scarti>.csv\` (o \`rejected_path\`). Con \`--output\` tutto va in una cartella (Parquet zstd o CSV).
+Stampa quadrature e policy ed esce con 0 (accettato) o 1 (rifiutato).
+
+Lo script si può eseguire anche da solo con \`spark-sql -f src/main/resources/${sqlPath}\` (dopo aver impostato i
+percorsi): i record fissi si leggono con binaryFile (file interi, fino a 2 GB l'uno), il job invece usa binaryRecords.
 
 ## Prestazioni
 

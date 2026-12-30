@@ -28,6 +28,10 @@ export interface FileSource {
   host?: HostFormat;
   /** Campi calcolati riga per riga dopo la lettura: diventano colonne di questa sorgente (src.<nome>.<campo>). */
   fields?: FieldDef[];
+  /** Percorso e nome del file per l'elaborazione ufficiale (i dati di prova del laboratorio sono a parte). */
+  path?: string;
+  /** Code page dei file di testo csv/json per l'elaborazione ufficiale (default utf-8). */
+  encoding?: string;
 }
 
 export interface HostFormat {
@@ -44,6 +48,10 @@ export interface OutputDef {
   separator: string;
   copybook?: string;
   host?: HostFormat;
+  /** Percorso e nome del file per l'elaborazione ufficiale. */
+  path?: string;
+  /** Percorso degli scarti nell'elaborazione ufficiale (default: accanto al file, col nome degli scarti). */
+  rejectedPath?: string;
 }
 
 export interface JoinCondition {

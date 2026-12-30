@@ -1,7 +1,7 @@
 From e1fd737e8847d5cbd7838a8742e838f5e4e2cff8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:09:41 +0100
-Subject: [PATCH 01/21] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
+Subject: [PATCH 01/22] feat(deploy): deploy diretto su GitHub (ghcr.io, Pages,
  release)
 
 - deploy.yml: test, immagine amd64/arm64 su ghcr.io con attestazione, laboratorio su GitHub Pages, release sui tag v*
@@ -830,7 +830,7 @@ index bcb889a..9b96250 100644
 From 57adc864d9f80a936dac75dfaca9a806cf44af40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 15:24:51 +0100
-Subject: [PATCH 02/21] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
+Subject: [PATCH 02/22] =?UTF-8?q?fix(repo):=20istruzioni=20per=20aggiornar?=
  =?UTF-8?q?e=20Node=20quando=20la=20versione=20=C3=A8=20troppo=20vecchia?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -869,7 +869,7 @@ index d7bf9bf..24a582f 100644
 From b2d2e1b5638b599377e6333cea71184f24a7dd62 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 16:57:29 +0100
-Subject: [PATCH 03/21] feat(deploy): deploy sul proprio server con systemd e
+Subject: [PATCH 03/22] feat(deploy): deploy sul proprio server con systemd e
  Nginx
 
 npm run deploy:server: build, release con rollback automatico, servizio systemd non privilegiato, Nginx come proxy, HTTPS con certbot, accesso protetto facoltativo. Configurazione in deploy/server/deploy.env (esclusa da git).
@@ -1501,7 +1501,7 @@ index acdbaaf..1ab283f 100644
 From 2f87e413820d915494d49c7d21cce9bea8b72263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 20 Dec 2026 17:29:44 +0100
-Subject: [PATCH 04/21] fix(deploy): pacchetto senza attributi estesi di macOS
+Subject: [PATCH 04/22] fix(deploy): pacchetto senza attributi estesi di macOS
 
 ---
  deploy/server/deploy.sh | 5 ++++-
@@ -1545,7 +1545,7 @@ index 5944740..d683acc 100644
 From e7554fce314f68d7046ae5a2bfc363a842fa561b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 17:55:09 +0100
-Subject: [PATCH 05/21] feat(cobol): copybook da tracciati Excel; i dati di
+Subject: [PATCH 05/22] feat(cobol): copybook da tracciati Excel; i dati di
  prova seguono le sorgenti
 
 - Importa da Excel: un copybook per foglio (CHAR, DECIMAL, COMP-3, BINARY, FLOAT, PIC esplicite), descrizioni come commenti, controllo della lunghezza totale
@@ -3031,7 +3031,7 @@ index 5b68c0b..25e240f 100644
 From b1af8943302545d4b528a6fa9c5406fc21c50e47 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:07:06 +0100
-Subject: [PATCH 06/21] feat(cobol): tracciati host in file di testo (encoding
+Subject: [PATCH 06/22] feat(cobol): tracciati host in file di testo (encoding
  latin1/cp1252/utf-8, record: lines)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4091,7 +4091,7 @@ index 6120ad3..9cfa9d2 100644
 From bb708d089e13233b60d6b8045015a04fb41f6418 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 09:27:35 +0100
-Subject: [PATCH 07/21] feat(web): svuota e ricarica dei dati di prova;
+Subject: [PATCH 07/22] feat(web): svuota e ricarica dei dati di prova;
  versione dell'app nell'intestazione
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -4793,7 +4793,7 @@ index 9b96250..83977b9 100644
 From 71b76bf77445d5976508e6d3fb8920365ea79e4c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:51:11 +0100
-Subject: [PATCH 08/21] feat: regole salvate (browser e server) e filtro where
+Subject: [PATCH 08/22] feat: regole salvate (browser e server) e filtro where
  per la quadratura tra flussi
 
 - Regole, Salva (Ctrl/Cmd+S): YAML, copybook usati, scenari e dataset nel browser (IndexedDB) o sul server (DATA_DIR, API /api/v1/rules con revisioni, storia delle ultime 10 versioni e conflitti)
@@ -6889,7 +6889,7 @@ index 6fb84d1..b0f5882 100644
 From c42d41b1fe835b3ebcbba586fbe0f6b28a8a3a54 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 21:34:47 +0100
-Subject: [PATCH 09/21] feat: campi calcolati sulle sorgenti (fields), usabili
+Subject: [PATCH 09/22] feat: campi calcolati sulle sorgenti (fields), usabili
  nella on delle join e in tutti i blocchi
 
 ---
@@ -7318,7 +7318,7 @@ index b0f5882..e0f8b92 100644
 From 63072563af445f84fcb6edae025f41948dc5c5ae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:30:59 +0100
-Subject: [PATCH 10/21] fix(engine): evidenza dei file host di testo (record:
+Subject: [PATCH 10/22] fix(engine): evidenza dei file host di testo (record:
  lines)
 
 ---
@@ -7354,7 +7354,7 @@ index a916093..293d013 100644
 From d9c6247b176eec9658c6d1d0fc9cb1dac21fd006 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:12:30 +0100
-Subject: [PATCH 11/21] fix(spec): errore se la stessa sorgente entra due volte
+Subject: [PATCH 11/22] fix(spec): errore se la stessa sorgente entra due volte
  in una catena di join
 
 ---
@@ -7415,7 +7415,7 @@ index e0f8b92..d4da319 100644
 From fa8e56f30e0bbb118e235efc86a2d8f39ac37b1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 23:20:15 +0100
-Subject: [PATCH 12/21] feat: sorgente type: distinct (una riga per chiave) per
+Subject: [PATCH 12/22] feat: sorgente type: distinct (una riga per chiave) per
  agganciare listini ai rapporti
 
 ---
@@ -7775,7 +7775,7 @@ index d4da319..c0a06f6 100644
 From ed6607e06fed67e7b7802152c7797ad7508c98f7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 10:22:16 +0100
-Subject: [PATCH 13/21] feat(web): sezioni ridimensionabili, riducibili e a
+Subject: [PATCH 13/22] feat(web): sezioni ridimensionabili, riducibili e a
  tutto schermo; barre laterali nascondibili
 
 ---
@@ -8746,7 +8746,7 @@ index 0000000..ba88a6d
 From 4eddedd9399edbb069a5185621d8673bddf8116d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 12:11:13 +0100
-Subject: [PATCH 14/21] feat(codegen): generazione Spark SQL per Spark 3.5.3
+Subject: [PATCH 14/22] feat(codegen): generazione Spark SQL per Spark 3.5.3
  ottimizzata per le prestazioni
 
 ---
@@ -10160,7 +10160,7 @@ index 0000000..efea811
 From 5693fd81139aed26ce72e59ab81f0be1e05b4457 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 17:47:34 +0100
-Subject: [PATCH 15/21] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
+Subject: [PATCH 15/22] =?UTF-8?q?feat:=20linea=20temporale=20di=20validit?=
  =?UTF-8?q?=C3=A0=20(timeline)=20nel=20laboratorio,=20Quarkus,=20Spark=20e?=
  =?UTF-8?q?=20Spark=20SQL?=
 MIME-Version: 1.0
@@ -10961,7 +10961,7 @@ index c0a06f6..b1f6ce1 100644
 From d6787ed0e6922949574fbfe55ecd6d2ba14ed0e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 18:56:02 +0100
-Subject: [PATCH 16/21] feat(web): vista Spark SQL della regola accanto allo
+Subject: [PATCH 16/22] feat(web): vista Spark SQL della regola accanto allo
  YAML
 
 ---
@@ -11595,7 +11595,7 @@ index fb0003a..8e046a0 100644
 From e8dc6fa537f5169473b4becd96ea08c7c3a8a153 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 29 Dec 2026 17:44:16 +0100
-Subject: [PATCH 17/21] feat: scarico dei file host anche in testo (UTF-8 /
+Subject: [PATCH 17/22] feat: scarico dei file host anche in testo (UTF-8 /
  Windows-1252) con copybook del testo; il .dat EBCDIC resta byte per byte
 
 ---
@@ -12147,7 +12147,7 @@ index 0000000..6ef2354
 From 32d6fe0bdd75f26368bb3d440b4aa521ca8e47be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:29:11 +0100
-Subject: [PATCH 18/21] feat: blocco order (ordinamento finale e progressivo
+Subject: [PATCH 18/22] feat: blocco order (ordinamento finale e progressivo
  per riga o per gruppo) in laboratorio, Quarkus, Spark e Spark SQL; avviso se
  il copybook di uscita non corrisponde al target
 
@@ -12783,7 +12783,7 @@ index b1f6ce1..b22b1ed 100644
 From 69c8e915cbb083d4e0593fde1c39453329541085 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:38:00 +0100
-Subject: [PATCH 19/21] feat(web): cerca e sostituisci nell'editor YAML (regex,
+Subject: [PATCH 19/22] feat(web): cerca e sostituisci nell'editor YAML (regex,
  maiuscole, parola intera, annullabile) e ricerca nella vista Spark SQL
 
 ---
@@ -13744,7 +13744,7 @@ index 5416f29..857fa6e 100644
 From 8aa641329b7c13b282894dffb925ce710b7f02e5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:45:20 +0100
-Subject: [PATCH 20/21] fix(web): tipi delle classi di evidenziazione della
+Subject: [PATCH 20/22] fix(web): tipi delle classi di evidenziazione della
  ricerca (typecheck di vite build)
 
 ---
@@ -13805,7 +13805,7 @@ index 857fa6e..e3b5221 100644
 From 41dd7adeaaae45d8673fa969de7863a2d4087a8c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:50:09 +0100
-Subject: [PATCH 21/21] feat(cobol): copybook con segnaposto di COPY REPLACING
+Subject: [PATCH 21/22] feat(cobol): copybook con segnaposto di COPY REPLACING
  (:X--:) nei nomi
 
 ---
@@ -13872,6 +13872,1925 @@ index 1185498..ede6875 100644
          i += 2;
        } else if (t === 'SIGN') {
          i++;
+-- 
+2.43.0
+
+
+From 0532b849827712c234f1cbc3038774898868fc65 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 14:21:54 +0100
+Subject: [PATCH 22/22] feat: percorsi ufficiali di input e uscite, lettura dal
+ percorso con i copybook nello Spark SQL, esportazione di YAML, Spark SQL,
+ configurazione e copybook
+
+---
+ README.md                                     |  42 +++
+ apps/web/src/pages/lab/LabPage.tsx            |  36 ++-
+ .../export-dialog/ExportDialog.module.css     | 198 ++++++++++++++
+ .../components/export-dialog/ExportDialog.tsx | 147 ++++++++++
+ .../components/inputs-panel/InputsPanel.tsx   |   6 +-
+ .../official-file/OfficialFile.module.css     |  68 +++++
+ .../components/official-file/OfficialFile.tsx |  80 ++++++
+ .../pages/lab/components/palette/snippets.ts  |   3 +
+ .../lab/components/results/Results.module.css |  12 +
+ .../pages/lab/components/results/Results.tsx  |  18 +-
+ .../pages/lab/components/toolbar/Toolbar.tsx  |   4 +-
+ packages/codegen/src/codegen.test.ts          |  28 +-
+ packages/codegen/src/config.ts                |  76 ++++++
+ packages/codegen/src/index.ts                 |   1 +
+ packages/codegen/src/spark/generate.ts        |  78 +++++-
+ packages/codegen/src/sparksql/generate.ts     | 218 ++++++++++++---
+ packages/codegen/src/sparksql/read.ts         | 253 ++++++++++++++++++
+ packages/spec-model/src/edit.test.ts          |  51 ++++
+ packages/spec-model/src/edit.ts               |  88 ++++++
+ packages/spec-model/src/index.ts              |   1 +
+ packages/spec-model/src/parse.ts              |  31 ++-
+ packages/spec-model/src/types.ts              |   8 +
+ 22 files changed, 1393 insertions(+), 54 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/export-dialog/ExportDialog.module.css
+ create mode 100644 apps/web/src/pages/lab/components/export-dialog/ExportDialog.tsx
+ create mode 100644 apps/web/src/pages/lab/components/official-file/OfficialFile.module.css
+ create mode 100644 apps/web/src/pages/lab/components/official-file/OfficialFile.tsx
+ create mode 100644 packages/codegen/src/config.ts
+ create mode 100644 packages/codegen/src/sparksql/read.ts
+ create mode 100644 packages/spec-model/src/edit.test.ts
+ create mode 100644 packages/spec-model/src/edit.ts
+
+diff --git a/README.md b/README.md
+index 1892d83..07f64bb 100644
+--- a/README.md
++++ b/README.md
+@@ -505,6 +505,48 @@ ORDER BY finale; il progressivo per gruppo è un `row_number()` calcolato sui so
+ sulle righe con un equi-join, quello per riga un `row_number()` su tutto il target (una partizione sola: per
+ volumi molto grandi conviene numerare per gruppo).
+ 
++### File dell'elaborazione ufficiale (`path`)
++
++I dati di prova del laboratorio servono a verificare la regola; in produzione i file sono altri. Ogni sorgente e
++ogni target dichiara dove si trova il suo file ufficiale:
++
++```yaml
++sources:
++  input:
++    - name: deroghe
++      type: host
++      path: /dati/prod/pc999/deroghe.txt      # file da leggere
++      copybook: TRACCIATO_DEROGHE.cpy
++      encoding: latin1
++      record: lines
++    - name: map_new_to_old
++      type: csv
++      separator: ","
++      encoding: utf-8                         # csv e json: utf-8 (default), latin1, cp1252
++      path: hdfs:///prod/pc999/map_new_to_old.csv
++targets:
++  - schema: pc999_senza_deroghe@1.0
++    output:
++      format: host
++      copybook: PCCON0_CNDZ0.cpy
++      path: /dati/prod/pc999/out/CNDZ0.txt   # file da scrivere
++      rejected_path: /dati/prod/pc999/out/CNDZ0_scarti.csv   # facoltativo: default accanto al file
++```
++
++Nel laboratorio il riquadro «Elaborazione ufficiale» (in Dati per ogni input, nella scheda «Uscita» dei risultati
++per ogni target) mostra tracciato, record ed encoding e permette di scrivere il percorso: lo YAML si aggiorna da solo.
++
++Lo **Spark SQL** generato legge da lì: in testa `SET mappinglab.input.<sorgente>=<percorso>`, poi per ogni input la
++lettura esplicita — `USING csv/json/parquet` per i file di testo, e per i dataset host i byte del file (righe di testo,
++`binaryFile`) decodificati **campo per campo secondo il copybook** (posizione e lunghezza in byte, zoned con segno,
++COMP-3, COMP, COMP-1/2, code page EBCDIC o di testo), con il risultato nella vista `in_<sorgente>`. Il job Java esegue
++le stesse istruzioni (per i record fissi usa `binaryRecords`, divisibile in partizioni) e scrive ogni target nel suo
++percorso ufficiale.
++
++**Esporta…** (barra in alto) scarica in un ZIP, o un file per volta: la regola YAML, lo Spark SQL, la configurazione
++degli input e delle uscite (`<regola>.config.yaml`: formato, copybook, lunghezza del record, encoding, percorso) e tutti
++i copybook.
++
+ ### Filtro sulle righe e quadratura tra due flussi
+ 
+ `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index 7eae966..2649982 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -1,7 +1,8 @@
+ import { useEffect, useMemo, useRef, useState } from 'react';
+-import { isInlineCopybook } from '@mapping-lab/spec-model';
++import { isInlineCopybook, setYamlKey, type PathTarget } from '@mapping-lab/spec-model';
+ import { CodegenDialog } from './components/codegen-dialog/CodegenDialog';
+ import { CopybookLibrary } from './components/copybooks/CopybookLibrary';
++import { ExportDialog } from './components/export-dialog/ExportDialog';
+ import { FunctionHelp } from './components/function-help/FunctionHelp';
+ import { InputsPanel } from './components/inputs-panel/InputsPanel';
+ import { Palette } from './components/palette/Palette';
+@@ -26,6 +27,14 @@ export function LabPage() {
+   const editor = useRef<YamlEditorHandle>(null);
+   const [help, setHelp] = useState(false);
+   const [codegen, setCodegen] = useState(false);
++  const [exporting, setExporting] = useState(false);
++  /** Percorso ufficiale di una sorgente o di un target: si scrive nello YAML (path). */
++  const setOfficialPath = (where: PathTarget, path: string): string | null => {
++    const r = setYamlKey(lab.yaml, where, 'path', path);
++    if ('error' in r) return r.error;
++    if (r.yaml !== lab.yaml) lab.setYaml(r.yaml);
++    return null;
++  };
+   const [library, setLibrary] = useState(false);
+   const [rules, setRules] = useState<null | 'list' | 'save'>(null);
+ 
+@@ -136,7 +145,7 @@ export function LabPage() {
+         if (pane) layout.toggleFocus(pane);
+         else layout.exitFocus();
+       }
+-      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !library && !help) layout.exitFocus();
++      if (e.key === 'Escape' && L.focus && !e.defaultPrevented && !rules && !codegen && !exporting && !library && !help) layout.exitFocus();
+       // Ctrl/Cmd + S salva la regola con scenari e dataset.
+       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !rules) {
+         e.preventDefault();
+@@ -146,14 +155,7 @@ export function LabPage() {
+     window.addEventListener('keydown', onKey);
+     return () => window.removeEventListener('keydown', onKey);
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [errors, lab, rules, codegen, library, help, L.focus, layout]);
+-
+-  const exportYaml = () => {
+-    const url = URL.createObjectURL(new Blob([lab.yaml], { type: 'text/yaml;charset=utf-8' }));
+-    const name = `${lab.parsed.spec?.key || 'regola'}.yaml`;
+-    Object.assign(document.createElement('a'), { href: url, download: name }).click();
+-    URL.revokeObjectURL(url);
+-  };
++  }, [errors, lab, rules, codegen, exporting, library, help, L.focus, layout]);
+ 
+   const f = L.focus;
+   const rightCollapsed = L.collapsed.inputs && L.collapsed.results;
+@@ -187,7 +189,7 @@ export function LabPage() {
+         onExample={lab.loadExample}
+         onNew={lab.reset}
+         onImport={lab.setYaml}
+-        onExport={exportYaml}
++        onExport={() => setExporting(true)}
+         onCodegen={() => setCodegen(true)}
+         ruleName={lab.current?.name}
+         ruleWhere={lab.current?.where}
+@@ -306,7 +308,7 @@ export function LabPage() {
+               onRunAll={() => void lab.runAllScenarios()}
+               onCloseRunAll={() => lab.setRunAll(null)}
+             />
+-            <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} />
++            <InputsPanel scenarioId={lab.active.id} sources={lab.fileSources} inputs={lab.inputs} copybooks={lab.copybooks} onChange={lab.setInput} onSetPath={(n, p) => setOfficialPath({ kind: 'source', name: n }, p)} />
+           </div>
+           {show.inputs && show.results && <Splitter orientation="horizontal" value={L.inputsHeight} initial={DEFAULT_LAYOUT.inputsHeight} label="Altezza dei dati di prova" onChange={layout.setInputsHeight} />}
+           <div className={styles.resultsPane} aria-label="Risultati" hidden={!show.results}>
+@@ -317,7 +319,14 @@ export function LabPage() {
+               </button>
+               <PaneControls pane="results" layout={layout} />
+             </div>
+-            <Results result={lab.result} running={lab.running} stale={lab.stale} error={lab.runError} showSteps={L.steps} />
++            <Results
++              result={lab.result}
++              running={lab.running}
++              stale={lab.stale}
++              error={lab.runError}
++              showSteps={L.steps}
++              official={{ targets: lab.parsed.spec?.targets ?? [], copybooks: lab.copybooks, onSetPath: (t, p) => setOfficialPath({ kind: 'target', name: t }, p) }}
++            />
+           </div>
+           {!f && L.collapsed.results && <CollapsedBar pane="results" layout={layout} />}
+         </section>
+@@ -325,6 +334,7 @@ export function LabPage() {
+       {codegen && (
+         <CodegenDialog yaml={lab.yaml} specKey={lab.parsed.spec?.key ?? 'regola'} sources={lab.fileSources} scenarios={lab.scenarios} copybooks={lab.copybooks} onClose={() => setCodegen(false)} />
+       )}
++      {exporting && <ExportDialog yaml={lab.yaml} spec={lab.parsed.spec} copybooks={lab.copybooks} inputs={lab.inputs} onClose={() => setExporting(false)} />}
+       {rules && <RulesDialog lab={lab} saveFirst={rules === 'save'} onClose={() => setRules(null)} onNotice={setNotice} />}
+       {library && <CopybookLibrary copybooks={lab.copybooks} referenced={referenced} onSave={lab.saveCopybook} onDelete={lab.deleteCopybook} onClose={() => setLibrary(false)} />}
+     </div>
+diff --git a/apps/web/src/pages/lab/components/export-dialog/ExportDialog.module.css b/apps/web/src/pages/lab/components/export-dialog/ExportDialog.module.css
+new file mode 100644
+index 0000000..7afa7f7
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/export-dialog/ExportDialog.module.css
+@@ -0,0 +1,198 @@
++.backdrop {
++  position: fixed;
++  inset: 0;
++  z-index: 50;
++  display: grid;
++  place-items: center;
++  padding: 16px;
++  background: rgb(15 23 42 / 45%);
++}
++
++.dialog {
++  display: flex;
++  flex-direction: column;
++  width: min(760px, 100%);
++  max-height: min(820px, 100%);
++  overflow: hidden;
++  background: var(--color-elevated);
++  border: 1px solid var(--color-border);
++  border-radius: 14px;
++  box-shadow: 0 24px 64px rgb(0 0 0 / 30%);
++  outline: none;
++}
++
++.header {
++  display: flex;
++  justify-content: space-between;
++  gap: 16px;
++  padding: 16px 20px 10px;
++}
++
++.header h2 {
++  font-size: 1.125rem;
++}
++
++.header p,
++.text {
++  font-size: 0.8125rem;
++  color: var(--color-muted);
++}
++
++.close {
++  align-self: flex-start;
++  border: 0;
++  background: none;
++  font-size: 1rem;
++  color: var(--color-muted);
++  cursor: pointer;
++  padding: 6px 8px;
++  border-radius: 6px;
++}
++
++.close:hover {
++  background: var(--slate-100);
++}
++
++.parts {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: 8px;
++  padding: 4px 20px 12px;
++}
++
++.part {
++  display: flex;
++  gap: 10px;
++  align-items: flex-start;
++  padding: 10px 12px;
++  border: 1px solid var(--color-border);
++  border-radius: 10px;
++  cursor: pointer;
++}
++
++.part:has(input:checked) {
++  border-color: var(--indigo-500, #6366f1);
++  background: var(--indigo-50, #eef2ff);
++}
++
++.part[data-off] {
++  opacity: 0.5;
++  cursor: default;
++}
++
++.part input {
++  margin-top: 3px;
++}
++
++.part > span {
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++}
++
++.part strong {
++  font-size: 0.875rem;
++}
++
++.count {
++  margin-left: 6px;
++  padding: 0 6px;
++  border-radius: 999px;
++  background: var(--slate-200);
++  font-size: 0.6875rem;
++  font-weight: 600;
++}
++
++.warn {
++  margin: 0 20px 10px;
++  padding: 8px 10px;
++  border-radius: 8px;
++  background: var(--amber-50, #fffbeb);
++  color: var(--amber-800, #92400e);
++  font-size: 0.8125rem;
++}
++
++.notes {
++  margin: 0 20px 10px;
++  font-size: 0.8125rem;
++  color: var(--color-muted);
++}
++
++.notes ul {
++  margin: 6px 0 0 18px;
++}
++
++.list {
++  flex: 1;
++  min-height: 80px;
++  overflow: auto;
++  margin: 0 20px;
++  border: 1px solid var(--color-border);
++  border-radius: 10px;
++}
++
++.file {
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  padding: 6px 10px;
++  border-bottom: 1px solid var(--color-border);
++  font-size: 0.8125rem;
++}
++
++.file:last-child {
++  border-bottom: 0;
++}
++
++.file code {
++  flex: 1;
++  font-family: ui-monospace, Menlo, Consolas, monospace;
++  font-size: 12px;
++}
++
++.size {
++  color: var(--color-muted);
++  font-size: 0.75rem;
++}
++
++.small {
++  height: 26px;
++  padding: 0 10px;
++  border: 1px solid var(--slate-300);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  font: inherit;
++  font-size: 0.75rem;
++  cursor: pointer;
++}
++
++.footer {
++  display: flex;
++  justify-content: flex-end;
++  gap: 8px;
++  padding: 14px 20px 16px;
++}
++
++.button {
++  height: 34px;
++  padding: 0 14px;
++  border: 1px solid var(--slate-300);
++  border-radius: 8px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  font: inherit;
++  font-size: 0.875rem;
++  cursor: pointer;
++}
++
++.primary {
++  border-color: var(--indigo-600, #4f46e5);
++  background: var(--indigo-600, #4f46e5);
++  color: #fff;
++}
++
++.button:disabled {
++  opacity: 0.5;
++  cursor: default;
++}
+diff --git a/apps/web/src/pages/lab/components/export-dialog/ExportDialog.tsx b/apps/web/src/pages/lab/components/export-dialog/ExportDialog.tsx
+new file mode 100644
+index 0000000..2c50aff
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/export-dialog/ExportDialog.tsx
+@@ -0,0 +1,147 @@
++import { useEffect, useMemo, useRef, useState } from 'react';
++import { copybookFileName, previewSparkSql, runConfigYaml, zipFiles } from '@mapping-lab/codegen';
++import { isInlineCopybook, type FileSource, type InputData, type Spec } from '@mapping-lab/spec-model';
++import styles from './ExportDialog.module.css';
++
++export interface ExportDialogProps {
++  yaml: string;
++  spec: Spec | null;
++  copybooks: Record<string, string>;
++  /** Dati di prova dello scenario attivo: danno le colonne dei CSV allo Spark SQL. */
++  inputs: Record<string, InputData>;
++  onClose(): void;
++}
++
++type Part = 'yaml' | 'sql' | 'config' | 'copybooks';
++
++const enc = new TextEncoder();
++
++function save(bytes: Uint8Array, name: string, type: string) {
++  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
++  const a = document.createElement('a');
++  a.href = url;
++  a.download = name;
++  a.click();
++  setTimeout(() => URL.revokeObjectURL(url), 1000);
++}
++
++/** Esporta la regola per l'elaborazione ufficiale: YAML, Spark SQL, configurazione di input e uscite, copybook. */
++export function ExportDialog({ yaml, spec, copybooks, inputs, onClose }: ExportDialogProps) {
++  const [parts, setParts] = useState<Set<Part>>(() => new Set<Part>(['yaml', 'sql', 'config', 'copybooks']));
++  const dialog = useRef<HTMLDivElement>(null);
++  useEffect(() => {
++    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
++    window.addEventListener('keydown', onKey);
++    dialog.current?.focus();
++    return () => window.removeEventListener('keydown', onKey);
++  }, [onClose]);
++
++  const key = spec?.key ?? 'regola';
++  const built = useMemo(() => {
++    if (!spec) return null;
++    const sql = previewSparkSql(spec, { copybooks, inputs });
++    const config = runConfigYaml(spec, copybooks);
++    // tutti i copybook della libreria, più quelli scritti dentro lo YAML
++    const cpy: Record<string, string> = {};
++    for (const [n, t] of Object.entries(copybooks)) cpy[`copybooks/${copybookFileName(n, n)}`] = t;
++    for (const s of spec.sources) if (s.kind === 'file' && s.copybook && isInlineCopybook(s.copybook)) cpy[`copybooks/${copybookFileName(s.copybook, s.name)}`] = s.copybook;
++    for (const t of spec.targets) if (t.output.copybook && isInlineCopybook(t.output.copybook)) cpy[`copybooks/${copybookFileName(t.output.copybook, t.name)}`] = t.output.copybook;
++    return { sql, config, cpy };
++  }, [spec, copybooks, inputs]);
++
++  const files: Partial<Record<Part, Record<string, string>>> = built
++    ? {
++        yaml: { [`${key}.yaml`]: yaml },
++        sql: { [`${key}.sql`]: built.sql.sql },
++        config: { [`${key}.config.yaml`]: built.config },
++        copybooks: built.cpy,
++      }
++    : { yaml: { [`${key}.yaml`]: yaml } };
++  const selected = Object.assign({}, ...[...parts].map((p) => files[p] ?? {})) as Record<string, string>;
++  const paths = useMemo(() => {
++    const files = spec?.sources.filter((s): s is FileSource => s.kind === 'file') ?? [];
++    return { missing: [...files.filter((f) => !f.path).map((f) => f.name), ...(spec?.targets.filter((t) => !t.output.path).map((t) => t.name) ?? [])] };
++  }, [spec]);
++
++  const toggle = (p: Part) => setParts((s) => {
++    const n = new Set(s);
++    if (n.has(p)) n.delete(p);
++    else n.add(p);
++    return n;
++  });
++  const zip = () => save(zipFiles(Object.fromEntries(Object.entries(selected).map(([k, v]) => [k, enc.encode(v)])), key), `${key}-export.zip`, 'application/zip');
++  const one = (name: string) => save(enc.encode(selected[name] ?? files.yaml?.[name] ?? ''), name.split('/').pop()!, name.endsWith('.sql') ? 'application/sql' : 'text/plain;charset=utf-8');
++
++  const PARTS: { id: Part; title: string; text: string; n?: number }[] = [
++    { id: 'yaml', title: 'Regola YAML', text: `${key}.yaml, come nell'editor` },
++    { id: 'sql', title: 'Spark SQL', text: `${key}.sql: percorsi ufficiali, lettura degli input con i copybook, trasformazione, uscite` },
++    { id: 'config', title: 'Configurazione input e uscite', text: `${key}.config.yaml: formato, tracciato, encoding e percorso di ogni file` },
++    { id: 'copybooks', title: 'Copybook', text: 'tutti quelli della libreria, più quelli scritti nello YAML', n: built ? Object.keys(built.cpy).length : 0 },
++  ];
++
++  return (
++    <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
++      <div ref={dialog} className={styles.dialog} role="dialog" aria-modal="true" aria-label="Esporta" tabIndex={-1}>
++        <header className={styles.header}>
++          <div>
++            <h2>Esporta</h2>
++            <p>I file per l'elaborazione ufficiale della regola {key}: in un unico ZIP o uno per volta.</p>
++          </div>
++          <button type="button" className={styles.close} onClick={onClose} aria-label="Chiudi">
++            ✕
++          </button>
++        </header>
++        {!spec && <p className={styles.warn}>La regola ha errori: si può esportare solo lo YAML. Correggila per avere Spark SQL e configurazione.</p>}
++        <div className={styles.parts}>
++          {PARTS.map((p) => (
++            <label key={p.id} className={styles.part} data-off={!built && p.id !== 'yaml' ? true : undefined}>
++              <input type="checkbox" checked={parts.has(p.id)} disabled={!built && p.id !== 'yaml'} onChange={() => toggle(p.id)} />
++              <span>
++                <strong>
++                  {p.title}
++                  {p.n !== undefined && <span className={styles.count}>{p.n}</span>}
++                </strong>
++                <span className={styles.text}>{p.text}</span>
++              </span>
++            </label>
++          ))}
++        </div>
++        {paths.missing.length > 0 && built && (
++          <p className={styles.warn}>
++            Percorso ufficiale non indicato per {paths.missing.join(', ')}: nello Spark SQL e nella configurazione restano da compilare. Indicalo nella sezione Dati (input) e nella scheda Uscita dei risultati (target).
++          </p>
++        )}
++        {built && built.sql.warnings.filter((w) => !/percorso ufficiale/.test(w)).length > 0 && (
++          <details className={styles.notes}>
++            <summary>Avvisi dello Spark SQL ({built.sql.warnings.filter((w) => !/percorso ufficiale/.test(w)).length})</summary>
++            <ul>
++              {built.sql.warnings.filter((w) => !/percorso ufficiale/.test(w)).map((w) => (
++                <li key={w}>{w.replace(/^Spark SQL: /, '')}</li>
++              ))}
++            </ul>
++          </details>
++        )}
++        <div className={styles.list} aria-label="File esportati">
++          {Object.keys(selected).map((f) => (
++            <div key={f} className={styles.file}>
++              <code>{key}/{f}</code>
++              <span className={styles.size}>{(new Blob([selected[f]!]).size / 1024).toFixed(1)} KB</span>
++              <button type="button" className={styles.small} onClick={() => one(f)}>
++                Scarica
++              </button>
++            </div>
++          ))}
++          {!Object.keys(selected).length && <p className={styles.text}>Scegli almeno una parte.</p>}
++        </div>
++        <footer className={styles.footer}>
++          <button type="button" className={styles.button} onClick={onClose}>
++            Chiudi
++          </button>
++          <button type="button" className={`${styles.button} ${styles.primary}`} disabled={!Object.keys(selected).length} onClick={zip}>
++            Scarica ZIP ({Object.keys(selected).length} file)
++          </button>
++        </footer>
++      </div>
++    </div>
++  );
++}
+diff --git a/apps/web/src/pages/lab/components/inputs-panel/InputsPanel.tsx b/apps/web/src/pages/lab/components/inputs-panel/InputsPanel.tsx
+index 122ef06..41cb6f3 100644
+--- a/apps/web/src/pages/lab/components/inputs-panel/InputsPanel.tsx
++++ b/apps/web/src/pages/lab/components/inputs-panel/InputsPanel.tsx
+@@ -3,6 +3,7 @@ import { fromBase64, isEbcdic, splitRecords, toBase64, type HostOptions } from '
+ import { detectSeparator, parseCsv } from '@mapping-lab/rule-engine';
+ import { layoutOf, type FileSource, type InputData } from '@mapping-lab/spec-model';
+ import { HostDataEditor } from '../host-data/HostDataEditor';
++import { OfficialFile } from '../official-file/OfficialFile';
+ import { forget, loadedFrom, pickFile, reloadFile, remember, type PickedFile } from './pickFile';
+ import styles from './InputsPanel.module.css';
+ 
+@@ -13,6 +14,8 @@ export interface InputsPanelProps {
+   inputs: Record<string, InputData>;
+   copybooks: Record<string, string>;
+   onChange(name: string, content: InputData): void;
++  /** Imposta il percorso ufficiale della sorgente nello YAML (null = fatto, altrimenti il motivo). */
++  onSetPath?(name: string, path: string): string | null;
+ }
+ 
+ export const hostOptionsOf = (h?: { encoding: string; record: 'fixed' | 'variable' | 'lines'; float: 'ibm' | 'ieee'; rounding: 'truncate' | 'round' }): HostOptions =>
+@@ -45,7 +48,7 @@ function summary(src: FileSource, value: InputData | undefined, copybooks: Recor
+ }
+ 
+ /** Dati di prova: un CSV per ogni input della regola (le join si calcolano da sole). */
+-export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange }: InputsPanelProps) {
++export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange, onSetPath }: InputsPanelProps) {
+   const [active, setActive] = useState<string | null>(null);
+   const [dragging, setDragging] = useState(false);
+   const [fileError, setFileError] = useState<string | null>(null);
+@@ -144,6 +147,7 @@ export function InputsPanel({ scenarioId, sources, inputs, copybooks, onChange }
+       </div>
+       {current && (
+         <div className={`${styles.body} ${dragging ? styles.dragging : ''}`} onDragOver={(e) => (e.preventDefault(), setDragging(true))} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
++          {onSetPath && <OfficialFile kind="input" name={current.name} file={current} copybooks={copybooks} onSetPath={(p) => onSetPath(current.name, p)} testFile={from?.name} />}
+           {current.type === 'host' && (
+             <div className={styles.modeBar}>
+               <span>Dati di prova come</span>
+diff --git a/apps/web/src/pages/lab/components/official-file/OfficialFile.module.css b/apps/web/src/pages/lab/components/official-file/OfficialFile.module.css
+new file mode 100644
+index 0000000..a208ab7
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/official-file/OfficialFile.module.css
+@@ -0,0 +1,68 @@
++.box {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 4px 14px;
++  padding: 6px 10px;
++  border-bottom: 1px solid var(--color-border, var(--slate-200));
++  background: var(--slate-50);
++  font-size: 0.75rem;
++  color: var(--color-text);
++}
++
++.title {
++  font-weight: 600;
++  color: var(--slate-600);
++  text-transform: uppercase;
++  letter-spacing: 0.04em;
++  font-size: 0.6875rem;
++}
++
++.item {
++  white-space: nowrap;
++}
++
++.label {
++  color: var(--slate-500);
++}
++
++.pathField {
++  display: flex;
++  align-items: center;
++  gap: 6px;
++  flex: 1 1 320px;
++  min-width: 240px;
++}
++
++.pathField input {
++  flex: 1;
++  min-width: 0;
++  height: 26px;
++  padding: 0 8px;
++  border: 1px solid var(--slate-300);
++  border-radius: 6px;
++  background: var(--color-surface);
++  color: var(--color-text);
++  font: 12px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
++}
++
++.pathField input[data-empty] {
++  border-style: dashed;
++}
++
++.pathField input:focus {
++  outline: 2px solid rgb(99 102 241 / 0.3);
++  border-color: var(--indigo-500, #6366f1);
++}
++
++.missing {
++  color: var(--amber-700, #b45309);
++}
++
++.note {
++  color: var(--slate-500);
++}
++
++.error {
++  color: var(--red-600);
++}
+diff --git a/apps/web/src/pages/lab/components/official-file/OfficialFile.tsx b/apps/web/src/pages/lab/components/official-file/OfficialFile.tsx
+new file mode 100644
+index 0000000..266c24e
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/official-file/OfficialFile.tsx
+@@ -0,0 +1,80 @@
++import { useEffect, useState } from 'react';
++import { isEbcdic } from '@mapping-lab/cobol';
++import { layoutOf, type FileSource, type OutputDef } from '@mapping-lab/spec-model';
++import styles from './OfficialFile.module.css';
++
++const RECORD: Record<string, string> = { fixed: 'record a lunghezza fissa', variable: 'record variabili (RDW)', lines: 'un record per riga' };
++
++/** Descrizione del file ufficiale: formato, tracciato, encoding. */
++export function describeFile(f: { type: string; separator?: string; copybook?: string; host?: { encoding: string; record: string }; encoding?: string }, copybooks: Record<string, string>) {
++  const parts: { label: string; value: string; title?: string }[] = [];
++  if (f.type === 'host') {
++    const l = f.copybook ? layoutOf(f.copybook, copybooks) : null;
++    parts.push({ label: 'Tracciato', value: `host · ${f.copybook ?? 'copybook?'}${l?.layout ? ` · ${l.layout.recordLength} byte` : l?.missing ? ' (non in libreria)' : ''}`, title: l?.layout ? `record ${l.layout.name}, ${l.layout.fields.filter((x) => !x.filler).length} campi` : undefined });
++    parts.push({ label: 'Record', value: RECORD[f.host?.record ?? 'fixed'] ?? f.host?.record ?? '' });
++    const enc = f.host?.encoding ?? 'cp037';
++    parts.push({ label: 'Encoding', value: `${enc}${isEbcdic(enc) ? ' (EBCDIC)' : ''}` });
++  } else {
++    parts.push({ label: 'Tracciato', value: f.type === 'csv' ? `CSV con intestazione · separatore ${f.separator === '\t' ? 'TAB' : JSON.stringify(f.separator ?? ',')}` : f.type.toUpperCase() });
++    if (f.type !== 'parquet') parts.push({ label: 'Encoding', value: f.encoding ?? 'utf-8' });
++  }
++  return parts;
++}
++
++export interface OfficialFileProps {
++  kind: 'input' | 'output';
++  name: string;
++  file: FileSource | (OutputDef & { type: string });
++  copybooks: Record<string, string>;
++  /** Imposta il percorso ufficiale nello YAML; torna un messaggio d'errore se non si può. */
++  onSetPath(path: string): string | null;
++  /** Nome del file usato per le prove (input). */
++  testFile?: string;
++}
++
++/** Riquadro «Elaborazione ufficiale»: come si legge (o scrive) il file e dove si trova in produzione. */
++export function OfficialFile({ kind, name, file, copybooks, onSetPath, testFile }: OfficialFileProps) {
++  const path = file.path ?? '';
++  const [draft, setDraft] = useState(path);
++  const [error, setError] = useState<string | null>(null);
++  useEffect(() => setDraft(path), [path]);
++  const commit = () => {
++    const v = draft.trim();
++    if (v === path) return;
++    const e = onSetPath(v);
++    setError(e);
++    if (e) setDraft(path);
++  };
++  return (
++    <div className={styles.box} aria-label={`Elaborazione ufficiale di ${name}`}>
++      <span className={styles.title}>Elaborazione ufficiale</span>
++      {describeFile(file, copybooks).map((p) => (
++        <span key={p.label} className={styles.item} title={p.title}>
++          <span className={styles.label}>{p.label}</span> {p.value}
++        </span>
++      ))}
++      <label className={styles.pathField}>
++        <span className={styles.label}>{kind === 'input' ? 'File da leggere' : 'File da scrivere'}</span>
++        <input
++          value={draft}
++          onChange={(e) => setDraft(e.target.value)}
++          onBlur={commit}
++          onKeyDown={(e) => {
++            if (e.key === 'Enter') {
++              e.preventDefault();
++              commit();
++            } else if (e.key === 'Escape') setDraft(path);
++          }}
++          placeholder={kind === 'input' ? '/dati/prod/<file> (percorso e nome del file ufficiale)' : '/dati/prod/out/<file>'}
++          spellCheck={false}
++          aria-label={`Percorso ufficiale di ${name}`}
++          title={`Scritto nello YAML come path${kind === 'output' ? ' del blocco output' : ''}: lo usano lo Spark SQL e i progetti generati. ${testFile ? `Per le prove si usa ${testFile}.` : ''}`}
++          data-empty={!path || undefined}
++        />
++      </label>
++      {!path && <span className={styles.missing}>percorso non indicato</span>}
++      {testFile && path && <span className={styles.note}>prove: {testFile}</span>}
++      {error && <span className={styles.error}>{error}</span>}
++    </div>
++  );
++}
+diff --git a/apps/web/src/pages/lab/components/palette/snippets.ts b/apps/web/src/pages/lab/components/palette/snippets.ts
+index 60c3a8f..5d880a8 100644
+--- a/apps/web/src/pages/lab/components/palette/snippets.ts
++++ b/apps/web/src/pages/lab/components/palette/snippets.ts
+@@ -23,6 +23,7 @@ export const BLOCKS: PaletteItem[] = [
+     snippet: `- name: nuova_sorgente
+   type: csv
+   separator: ";"
++  path: /dati/prod/nuova_sorgente.csv   # file dell'elaborazione ufficiale
+ `,
+   },
+   {
+@@ -33,6 +34,7 @@ export const BLOCKS: PaletteItem[] = [
+   encoding: cp1144          # EBCDIC (dataset in binario): cp037, cp1140, cp280, cp1144, cp500, cp273
+   record: fixed             # fixed (FB) | variable (VB, con RDW) | lines (una riga di testo per record)
+   float: ibm                # COMP-1/COMP-2: ibm (z/OS) | ieee
++  path: /dati/prod/dataset.dat   # file dell'elaborazione ufficiale
+ `,
+   },
+   {
+@@ -42,6 +44,7 @@ export const BLOCKS: PaletteItem[] = [
+   copybook: NOME.cpy        # dalla libreria «Copybook»
+   encoding: latin1          # latin1 (ASCII) | cp1252 (Windows, con €) | utf-8
+   record: lines             # una riga per record; le righe corte si completano con spazi
++  path: /dati/prod/dataset.txt   # file dell'elaborazione ufficiale
+ `,
+   },
+   {
+diff --git a/apps/web/src/pages/lab/components/results/Results.module.css b/apps/web/src/pages/lab/components/results/Results.module.css
+index d4f5fef..1e55271 100644
+--- a/apps/web/src/pages/lab/components/results/Results.module.css
++++ b/apps/web/src/pages/lab/components/results/Results.module.css
+@@ -563,3 +563,15 @@
+   font-size: 12px;
+   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+ }
++
++.outputWrap {
++  flex: 1;
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++}
++
++.outputWrap > :last-child {
++  flex: 1;
++  min-height: 0;
++}
+diff --git a/apps/web/src/pages/lab/components/results/Results.tsx b/apps/web/src/pages/lab/components/results/Results.tsx
+index 277e955..22e5db3 100644
+--- a/apps/web/src/pages/lab/components/results/Results.tsx
++++ b/apps/web/src/pages/lab/components/results/Results.tsx
+@@ -1,8 +1,10 @@
+ import { useEffect, useMemo, useState, type ReactNode } from 'react';
+ import { toCsv, type RunResult, type StepEvidence, type TargetResult } from '@mapping-lab/rule-engine';
++import type { TargetDef } from '@mapping-lab/spec-model';
+ import { fromBase64, parseCopybook, type HostOptions } from '@mapping-lab/cobol';
+ import { DataTable, formatValue } from '../data-table/DataTable';
+ import { HostDownloads } from '../host-downloads/HostDownloads';
++import { OfficialFile } from '../official-file/OfficialFile';
+ import { RecordInspector } from '../host-data/RecordInspector';
+ import { RowEvidence } from '../row-evidence/RowEvidence';
+ import { PHASE_LABEL } from './phases';
+@@ -17,6 +19,8 @@ export interface ResultsProps {
+   error: string | null;
+   /** Elenco dei passi a sinistra nella vista Pipeline (si può nascondere). */
+   showSteps?: boolean;
++  /** Target della regola e percorso ufficiale del file da scrivere (scheda «Uscita»). */
++  official?: { targets: TargetDef[]; copybooks: Record<string, string>; onSetPath(target: string, path: string): string | null };
+ }
+ 
+ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }> = {
+@@ -26,7 +30,7 @@ const STATUS_TEXT: Record<RunResult['status'], { label: string; hint: string }>
+   ERROR: { label: 'Errore di esecuzione', hint: 'un passo non è stato completato' },
+ };
+ 
+-export function Results({ result, running, stale, error, showSteps = true }: ResultsProps) {
++export function Results({ result, running, stale, error, showSteps = true, official }: ResultsProps) {
+   const [tab, setTab] = useState<Tab>('pipeline');
+   const [targetName, setTargetName] = useState<string | null>(null);
+   const [selectedRow, setSelectedRow] = useState<string | null>(null);
+@@ -104,7 +108,17 @@ export function Results({ result, running, stale, error, showSteps = true }: Res
+         {tab === 'data' && target && <DataView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'rejected' && target && <RejectedView target={target} selectedRow={selectedRow} onRow={setSelectedRow} />}
+         {tab === 'reconcile' && target && <ReconcileView target={target} />}
+-        {tab === 'output' && target && <OutputView target={target} />}
++        {tab === 'output' && target && (
++          <div className={styles.outputWrap}>
++            {(() => {
++              const def = official?.targets.find((t) => t.name === target.name);
++              return def && official ? (
++                <OfficialFile kind="output" name={target.name} file={{ ...def.output, type: def.output.format }} copybooks={official.copybooks} onSetPath={(p) => official.onSetPath(target.name, p)} />
++              ) : null;
++            })()}
++            <OutputView target={target} />
++          </div>
++        )}
+         {tab === 'policy' && target && <PolicyView target={target} />}
+         {!target && tab !== 'pipeline' && <p className={styles.note}>Nessun target eseguito.</p>}
+       </div>
+diff --git a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+index 135578f..7a1c40f 100644
+--- a/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
++++ b/apps/web/src/pages/lab/components/toolbar/Toolbar.tsx
+@@ -126,8 +126,8 @@ export function Toolbar(p: ToolbarProps) {
+         <button type="button" className={styles.button} onClick={() => fileRef.current?.click()}>
+           Importa YAML
+         </button>
+-        <button type="button" className={styles.button} onClick={p.onExport}>
+-          Esporta YAML
++        <button type="button" className={styles.button} onClick={p.onExport} title="Esporta YAML, Spark SQL, configurazione di input e uscite e copybook">
++          Esporta…
+         </button>
+         <input
+           ref={fileRef}
+diff --git a/packages/codegen/src/codegen.test.ts b/packages/codegen/src/codegen.test.ts
+index 5e9c93a..c782436 100644
+--- a/packages/codegen/src/codegen.test.ts
++++ b/packages/codegen/src/codegen.test.ts
+@@ -1,7 +1,9 @@
+ import { runSpec } from '@mapping-lab/rule-engine';
+-import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC } from '@mapping-lab/spec-model';
++import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
+ import { describe, expect, it } from 'vitest';
+ import { generate } from './generate';
++import { runConfigYaml } from './config';
++import { sparkSqlScript } from './sparksql/generate';
+ import { zipFiles } from './zip';
+ 
+ const copybooks = EXAMPLE_COPYBOOKS;
+@@ -114,4 +116,28 @@ describe('Spark SQL', () => {
+     expect(job).toContain('spark.udf().register("ml_pic"');
+     expect(job).toContain('conf.setIfMissing("spark.sql.adaptive.enabled", "true");');
+   });
++
++  it('Spark SQL: lettura dal percorso ufficiale con i copybook e configurazione degli input/uscite', () => {
++    const yaml = EXAMPLE_SPEC.replace('    - name: speciale', '    - name: speciale\n      path: /prod/in/speciale.dat').replace('      copybook: OUT_CLIPROD.cpy', '      copybook: OUT_CLIPROD.cpy\n      path: /prod/out/clienti_prodotto.dat');
++    const spec = parseSpec(yaml).spec!;
++    const w: string[] = [];
++    const s = sparkSqlScript(spec, { copybooks: EXAMPLE_COPYBOOKS, scenarios: [{ name: 'x', inputs: EXAMPLE_INPUTS, expected: undefined as never }] }, w);
++    expect(s.sql).toContain('SET mappinglab.input.speciale=/prod/in/speciale.dat;');
++    expect(s.sql).toContain("USING binaryFile\nOPTIONS (path '${mappinglab.input.speciale}')");
++    expect(s.sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `in_speciale` AS');
++    expect(s.sql).toContain("decode(substr(rec, 1, 5), 'IBM01144')");
++    expect(s.sql).toContain('tgt_clienti_prodotto → /prod/out/clienti_prodotto.dat');
++    expect(s.transformSql.includes('SET mappinglab')).toBe(false);
++    expect(w.some((x) => x.includes('percorso ufficiale non indicato per clienti, prodotti'))).toBe(true);
++    const r = generate('spark-sql', yaml, { copybooks: EXAMPLE_COPYBOOKS });
++    const job = String(Object.entries(r.files).find(([k]) => k.endsWith('SqlJob.java'))![1]);
++    expect(job).toContain('INPUTS.put("speciale", "/prod/in/speciale.dat");');
++    expect(job).toContain('OUTPUTS.put("clienti_prodotto", "/prod/out/clienti_prodotto.dat");');
++    expect(job).toContain('RECORDS.put("speciale", "fixed");');
++    const cfg = runConfigYaml(spec, EXAMPLE_COPYBOOKS);
++    expect(cfg).toContain('    path: /prod/in/speciale.dat');
++    expect(cfg).toContain('    java_charset: IBM01144');
++    expect(cfg).toContain('  - file: copybooks/OUT_CLIPROD.cpy');
++  });
+ });
++
+diff --git a/packages/codegen/src/config.ts b/packages/codegen/src/config.ts
+new file mode 100644
+index 0000000..bdcae8c
+--- /dev/null
++++ b/packages/codegen/src/config.ts
+@@ -0,0 +1,76 @@
++import { isEbcdic, type Layout } from '@mapping-lab/cobol';
++import { layoutOf, type FileSource, type Spec } from '@mapping-lab/spec-model';
++import { javaCharset, outputVar, pathVar } from './sparksql/read';
++
++/** Valore YAML su una riga: tra doppi apici se serve. */
++const y = (v: string | number | boolean | undefined | null): string => {
++  if (v === undefined || v === null || v === '') return '""';
++  if (typeof v !== 'string') return String(v);
++  return /^[A-Za-z0-9_./@~+-][A-Za-z0-9_./@~:+= -]*$/.test(v) && !/: |:$|^(true|false|null|yes|no|on|off|~)$/i.test(v) && v.trim() === v ? v : JSON.stringify(v);
++};
++
++/** Nome del file con cui un copybook finisce nell'esportazione (quelli scritti nel YAML: <sorgente o target>.cpy). */
++export function copybookFileName(ref: string, owner: string): string {
++  if (ref.includes('\n')) return `${owner}.cpy`;
++  return /\.(cpy|cbl|cob|copy|txt)$/i.test(ref) ? ref : `${ref}.cpy`;
++}
++
++function layoutLines(ref: string | undefined, owner: string, copybooks: Record<string, string>, indent: string): string[] {
++  if (!ref) return [];
++  const r = layoutOf(ref, copybooks);
++  const l: Layout | undefined = r.layout;
++  const out = [`${indent}copybook: ${y(copybookFileName(ref, owner))}${ref.includes('\n') ? '            # scritto nello YAML della regola' : ''}`];
++  if (l) out.push(`${indent}record_name: ${y(l.name)}`, `${indent}record_length: ${l.recordLength}`);
++  else out.push(`${indent}# copybook ${r.missing ? 'non presente nella libreria' : `non valido: ${r.error}`}`);
++  return out;
++}
++
++/**
++ * Configurazione degli input e delle uscite per l'elaborazione ufficiale, in YAML: formato, tracciato (copybook),
++ * encoding, percorso. È un riepilogo della regola, utile a chi installa e schedula il job: si rigenera dalla regola.
++ */
++export function runConfigYaml(spec: Spec, copybooks: Record<string, string> = {}): string {
++  const files = spec.sources.filter((s): s is FileSource => s.kind === 'file');
++  const L: string[] = [];
++  L.push(`# Configurazione degli input e delle uscite della regola ${spec.key} ${spec.version}, generata da Mapping Lab.`);
++  L.push('# Riepilogo per l\'elaborazione ufficiale: non modificare a mano, cambia la regola (path nelle sorgenti e negli output).');
++  L.push(`rule: ${y(spec.key)}`, `version: ${y(spec.version)}`, '');
++  L.push('inputs:');
++  for (const s of files) {
++    L.push(`  - name: ${y(s.name)}`);
++    L.push(`    format: ${s.type}`);
++    if (s.type === 'host') {
++      L.push(...layoutLines(s.copybook, s.name, copybooks, '    '));
++      const enc = s.host?.encoding ?? 'cp037';
++      L.push(`    record: ${s.host?.record ?? 'fixed'}`, `    encoding: ${y(enc)}`, `    java_charset: ${y(javaCharset(enc))}`, `    ebcdic: ${isEbcdic(enc)}`);
++      if (s.host?.record !== 'lines') L.push(`    float: ${s.host?.float ?? 'ibm'}`);
++    } else if (s.type === 'csv') {
++      L.push(`    separator: ${y(s.separator === '\t' ? '\\t' : s.separator)}`, '    header: true', `    encoding: ${y(s.encoding ?? 'utf-8')}`);
++    } else if (s.type === 'json') L.push(`    encoding: ${y(s.encoding ?? 'utf-8')}`);
++    L.push(`    path: ${y(s.path ?? '')}${s.path ? '' : '                  # da indicare'}`);
++    L.push(`    spark_variable: ${y(pathVar(s.name))}`);
++  }
++  L.push('', 'outputs:');
++  for (const t of spec.targets) {
++    const o = t.output;
++    L.push(`  - name: ${y(t.name)}`);
++    L.push(`    format: ${o.format}`);
++    if (o.format === 'host') {
++      L.push(...layoutLines(o.copybook, t.name, copybooks, '    '));
++      const enc = o.host?.encoding ?? 'cp037';
++      L.push(`    record: ${o.host?.record ?? 'fixed'}`, `    encoding: ${y(enc)}`, `    java_charset: ${y(javaCharset(enc))}`, `    ebcdic: ${isEbcdic(enc)}`);
++    } else if (o.format === 'csv') L.push(`    separator: ${y(o.separator)}`, '    header: true', '    encoding: utf-8');
++    L.push(`    path: ${y(o.path ?? '')}${o.path ? '' : '                  # da indicare'}`);
++    L.push(`    rejected: ${y(t.rejected)}`);
++    L.push(`    rejected_path: ${y(o.rejectedPath ?? '')}${o.rejectedPath ? '' : `            # vuoto = accanto al file, ${t.rejected}.${o.format === 'json' ? 'json' : 'csv'}`}`);
++    L.push(`    spark_variable: ${y(outputVar(t.name))}`);
++  }
++  const used = new Map<string, string>();
++  const use = (f: string, who: string) => used.set(f, used.has(f) ? `${used.get(f)}, ${who}` : who);
++  for (const s of files) if (s.type === 'host' && s.copybook) use(copybookFileName(s.copybook, s.name), 'input ' + s.name);
++  for (const t of spec.targets) if (t.output.format === 'host' && t.output.copybook) use(copybookFileName(t.output.copybook, t.name), 'uscita ' + t.name);
++  L.push('', 'copybooks:');
++  if (!used.size) L.push('  []');
++  for (const [f, who] of used) L.push(`  - file: ${y(`copybooks/${f}`)}`, `    used_by: ${y(who)}`);
++  return L.join('\n') + '\n';
++}
+diff --git a/packages/codegen/src/index.ts b/packages/codegen/src/index.ts
+index bed98dc..ad4e8ce 100644
+--- a/packages/codegen/src/index.ts
++++ b/packages/codegen/src/index.ts
+@@ -4,3 +4,4 @@ export { generateSparkSql, previewSparkSql, sparkSqlScript, SPARK_SQL_VERSION }
+ export { generate, type CodegenTarget } from './generate';
+ export { zipFiles } from './zip';
+ export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
++export { runConfigYaml, copybookFileName } from './config';
+diff --git a/packages/codegen/src/spark/generate.ts b/packages/codegen/src/spark/generate.ts
+index 02fc9f7..882c411 100644
+--- a/packages/codegen/src/spark/generate.ts
++++ b/packages/codegen/src/spark/generate.ts
+@@ -339,6 +339,81 @@ public final class S {
+         return Host.encodeAll(rows, layout, opts);
+     }
+ 
++    /** Record di lunghezza fissa come vista con una colonna rec BINARY (binaryRecords: lettura divisa in partizioni). */
++    public static void recordsView(SparkSession spark, String view, String path, int length) {
++        JavaSparkContext jsc = JavaSparkContext.fromSparkContext(spark.sparkContext());
++        JavaRDD<Row> rows = jsc.binaryRecords(path, length).map(b -> RowFactory.create((Object) b));
++        spark.createDataFrame(rows, recSchema()).createOrReplaceTempView(view);
++    }
++
++    /** Record variabili con RDW (2 byte di lunghezza, 2 riservati) come vista con una colonna rec BINARY. */
++    public static void variableRecordsView(SparkSession spark, String view, String path) {
++        JavaSparkContext jsc = JavaSparkContext.fromSparkContext(spark.sparkContext());
++        JavaRDD<Row> rows = jsc.binaryFiles(path).values().flatMap(stream -> {
++            byte[] a = stream.toArray();
++            List<Row> out = new ArrayList<>();
++            int p = 0;
++            while (p + 4 <= a.length) {
++                int len = ((a[p] & 0xff) << 8) | (a[p + 1] & 0xff);
++                if (len < 4 || p + len > a.length) break;
++                out.add(RowFactory.create((Object) Arrays.copyOfRange(a, p + 4, p + len)));
++                p += len;
++            }
++            return out.iterator();
++        });
++        spark.createDataFrame(rows, recSchema()).createOrReplaceTempView(view);
++    }
++
++    private static StructType recSchema() {
++        return DataTypes.createStructType(List.of(DataTypes.createStructField("rec", DataTypes.BinaryType, false)));
++    }
++
++    /** Le colonne hanno già il prefisso <ns>__? */
++    public static boolean hasPrefix(Dataset<Row> df, String ns) {
++        return df.columns().length > 0 && Arrays.stream(df.columns()).allMatch(c -> c.startsWith(ns + "__"));
++    }
++
++    /** File accanto a un altro (stessa cartella, altro nome). */
++    public static String sibling(String path, String name) {
++        int i = path.lastIndexOf('/');
++        return i < 0 ? name : path.substring(0, i + 1) + name;
++    }
++
++    /** Scrive dei byte nel percorso indicato con l'API Hadoop (file system locale, HDFS, s3a, abfss …). */
++    public static void writeBytes(SparkSession spark, String path, byte[] data) {
++        try {
++            org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path);
++            org.apache.hadoop.fs.FileSystem fs = p.getFileSystem(spark.sparkContext().hadoopConfiguration());
++            try (java.io.OutputStream out = fs.create(p, true)) {
++                out.write(data);
++            }
++        } catch (java.io.IOException e) {
++            throw new java.io.UncheckedIOException(e);
++        }
++    }
++
++    /**
++     * Scrive un dataset in un solo file con il nome indicato (csv o json): una partizione in una cartella temporanea,
++     * poi il file part-* rinominato. Adatto alle uscite verso altri sistemi; per volumi molto grandi usare --output.
++     */
++    public static void writeSingle(SparkSession spark, Dataset<Row> d, String format, String path, Map<String, String> options) {
++        String tmp = path + ".__tmp";
++        d.coalesce(1).write().mode("overwrite").format(format).options(options).save(tmp);
++        try {
++            org.apache.hadoop.fs.Path dest = new org.apache.hadoop.fs.Path(path);
++            org.apache.hadoop.fs.FileSystem fs = dest.getFileSystem(spark.sparkContext().hadoopConfiguration());
++            org.apache.hadoop.fs.Path part = null;
++            for (org.apache.hadoop.fs.FileStatus st : fs.listStatus(new org.apache.hadoop.fs.Path(tmp)))
++                if (st.getPath().getName().startsWith("part-")) part = st.getPath();
++            if (fs.exists(dest)) fs.delete(dest, true);
++            if (part != null) fs.rename(part, dest);
++            else fs.create(dest, true).close();
++            fs.delete(new org.apache.hadoop.fs.Path(tmp), true);
++        } catch (java.io.IOException e) {
++            throw new java.io.UncheckedIOException(e);
++        }
++    }
++
+     /** Salva i byte di un dataset host (file system locale o montato; per HDFS usare l'API Hadoop FileSystem). */
+     public static void saveBytes(String path, byte[] data) {
+         try {
+@@ -634,9 +709,10 @@ function job(spec: Spec, pkg: string, name: string, warnings: string[], hl: Retu
+ 
+   // main
+   c.line();
+-  c.line('/** Uso: --input <sorgente>=<percorso> … --output <cartella>. Codice di uscita 0 = accettato, 1 = rifiutato. */');
++  c.line('/** Uso: [--input <sorgente>=<percorso> …] --output <cartella>. Senza --input vale il percorso ufficiale (path nello YAML). Uscita 0 = accettato, 1 = rifiutato. */');
+   c.open('public static void main(String[] args) {');
+   c.line('Map<String, String> paths = new LinkedHashMap<>();').line('String output = null;');
++  for (const f of files) if ((f as { path?: string }).path) c.line(`paths.put(${jstr(f.name)}, ${jstr((f as { path?: string }).path!)}); // percorso ufficiale`);
+   c.open('for (int i = 0; i < args.length; i++) {');
+   c.open('if (args[i].equals("--input") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('paths.put(kv[0], kv[1]);');
+   c.mid('} else if (args[i].equals("--output") && i + 1 < args.length) {').line('output = args[++i];');
+diff --git a/packages/codegen/src/sparksql/generate.ts b/packages/codegen/src/sparksql/generate.ts
+index c766766..a88df09 100644
+--- a/packages/codegen/src/sparksql/generate.ts
++++ b/packages/codegen/src/sparksql/generate.ts
+@@ -1,11 +1,12 @@
+-import { columnsOf } from '@mapping-lab/cobol';
+-import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type Source, type Spec } from '@mapping-lab/spec-model';
++import { columnsOf, type Layout } from '@mapping-lab/cobol';
++import { FUNCTIONS, parseExpr, printExpr, walkExpr, type Expr, type FileSource, type HostFormat, type Source, type Spec } from '@mapping-lab/spec-model';
+ import { hostLayouts, layoutsJava } from '../hostgen';
+ import { Code, jnum, jstr, pascal, toJava, type JavaCtx } from '../java';
+ import { columnPlan, DEFAULTS, fixtureSeparator, namespacesOf, scenariosOf, type CodegenOptions, type CodegenResult, type GeneratedFiles, type Scenario } from '../model';
+ import { fixtureFiles } from '../quarkus/generate';
+ import { quarkusRuntime } from '../quarkus/runtime';
+ import { jobTest, pom, sparkHelpers } from '../spark/generate';
++import { readPlans, type ReadPlan, pathVar, outputVar } from './read';
+ import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
+ 
+ /** Versione di Spark del progetto Spark SQL. */
+@@ -29,7 +30,12 @@ interface TargetPlan {
+ }
+ 
+ export interface SqlScript {
++  /** Script completo: percorsi, lettura degli input dal percorso ufficiale, trasformazione, uscite. */
+   sql: string;
++  /** Solo la trasformazione (dalle viste in_<sorgente>). */
++  transformSql: string;
++  /** Lettura di ogni input. */
++  reads: ReadPlan[];
+   targets: TargetPlan[];
+   udfs: Set<string>;
+ }
+@@ -266,8 +272,10 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       `-- Regola ${spec.key} ${spec.version} in Spark SQL (Spark ${SPARK_SQL_VERSION}), generata da Mapping Lab.`,
+       '-- Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.',
+       '--',
+-      '-- Il job registra gli input come viste in_<sorgente>, con le colonne <sorgente>__<colonna> (tutte STRING),',
+-      '-- poi esegue le istruzioni in ordine. Per ogni target restano le viste:',
++      '-- Sezioni: 1. percorsi ufficiali (SET) · 2. lettura degli input dai percorsi, con i copybook · 3. trasformazione',
++      '-- · 4. uscite. Si esegue con il job generato (che legge gli argomenti --input/--output) o con spark-sql.',
++      '-- La lettura crea le viste in_<sorgente> con le colonne <sorgente>__<colonna> (tutte STRING); la trasformazione',
++      '-- esegue le istruzioni in ordine. Per ogni target restano le viste:',
+       '--   tgt_<target>  dati validi       rej_<target>  scarti con motivi_scarto',
+       '--   met_<target>  righe mappate e scartate (una riga)   chk_<target>  valori delle quadrature (una riga)',
+       '--',
+@@ -548,7 +556,44 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
+       );
+     targets.push({ name: t.name, rejected: t.rejected, checks });
+   }
+-  return { sql: out.join('\n\n') + '\n', targets, udfs };
++  // ── lettura dal percorso ufficiale e uscite
++  let layouts = new Map<string, { layout: Layout; host: HostFormat; copybook: string }>();
++  try {
++    layouts = hostLayouts(spec, opts.copybooks).inputs;
++  } catch (e) {
++    warn(`lettura host non generata: ${e instanceof Error ? e.message : String(e)}`);
++  }
++  const reads = readPlans(spec, layouts, known);
++  for (const r of reads) if (r.type === 'host' && !layouts.has(r.source)) warn(`${r.source}: copybook non disponibile, la lettura non decodifica i campi`);
++  const files = spec.sources.filter((x): x is FileSource => x.kind === 'file');
++  const missing = files.filter((f) => !f.path).map((f) => f.name);
++  if (missing.length) warn(`percorso ufficiale non indicato per ${missing.join(', ')}: aggiungi path nella sorgente (o passalo al job con --input)`);
++  const sets = [
++    '-- ═══════════════ 1. Percorsi ufficiali dei file ═══════════════',
++    '-- Il job li sostituisce con --input <sorgente>=<percorso>; con spark-sql si cambiano qui (o con --hivevar / SET).',
++    ...files.map((f) => `SET ${pathVar(f.name)}=${f.path ?? `<percorso di ${f.name}>`};`),
++  ].join('\n');
++  const readSection = [
++    [
++      '-- ═══════════════ 2. Lettura degli input ═══════════════',
++      '-- Ogni input diventa la vista in_<sorgente> con le colonne <sorgente>__<campo> (STRING); i dataset host si',
++      '-- decodificano campo per campo secondo il copybook (posizioni in byte, COMP-3, COMP, zoned, code page).',
++    ].join('\n'),
++    ...reads.flatMap((r) => [
++      `-- ── ${r.source}: ${r.type}${r.recordLength ? `, ${r.recordLength} byte per record` : ''} · ${r.path ?? 'percorso non indicato'}`,
++      ...r.statements.map((x) => `-- ${x.comment}\n${x.sql};`),
++    ]),
++  ].join('\n\n');
++  const outs = spec.targets.map((t) => {
++    const o = t.output;
++    const how = o.format === 'host' ? `host, copybook ${o.copybook}, ${o.host?.encoding}, ${o.host?.record}` : o.format === 'csv' ? `csv, separatore ${JSON.stringify(o.separator)}` : o.format;
++    return `--   tgt_${t.name} → ${o.path ?? '(percorso non indicato)'} (${how}); scarti rej_${t.name} → ${o.rejectedPath ?? (o.path ? `accanto, ${t.rejected}` : '—')}\n-- SET ${outputVar(t.name)}=${o.path ?? `<percorso di ${t.name}>`}`;
++  });
++  const outSection = ['-- ═══════════════ 4. Uscite (scritte dal job nel percorso ufficiale) ═══════════════', ...outs].join('\n');
++  const [header, ...body] = out;
++  const transformSql = out.join('\n\n') + '\n';
++  const sql = [header, sets, readSection, '-- ═══════════════ 3. Trasformazione ═══════════════', ...body, outSection].join('\n\n') + '\n';
++  return { sql, transformSql, reads, targets, udfs };
+ }
+ 
+ const PIC_FUNCTIONS = ['pic', 'round_pic', 'implied', 'fits_pic'];
+@@ -583,9 +628,12 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+   if (script.udfs.size) c.line('import org.apache.spark.sql.api.java.UDF2;').line('import org.apache.spark.sql.types.DataTypes;');
+   c.line();
+   c.line('/**').line(` * Regola ${spec.key} ${spec.version} in Spark SQL (script ${sqlPath}), generata da Mapping Lab.`).line(' * Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.').line(' *');
+-  c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar \\`);
+-  for (const s of files) c.line(` *       --input ${s.name}=<percorso> \\`);
+-  c.line(' *       --output <cartella> [--format parquet|csv] [--no-cache]').line(' */');
++  c.line(' * Percorsi ufficiali (dallo YAML; si sostituiscono con --input <sorgente>=<percorso> e --target <target>=<percorso>):');
++  for (const s of files) c.line(` *   input  ${s.name}: ${(s as { path?: string }).path ?? '(non indicato)'}`);
++  for (const t of spec.targets) c.line(` *   uscita ${t.name}: ${t.output.path ?? '(non indicato)'}`);
++  c.line(' *');
++  c.line(` *   spark-submit --class ${pkg}.spark.${name}SqlJob app.jar [--input <sorgente>=<percorso> …] [--no-cache]`);
++  c.line(' */');
+   c.open(`public final class ${name}SqlJob {`);
+   c.line(`public static final String KEY = ${jstr(spec.key)};`).line(`public static final String VERSION = ${jstr(spec.version)};`).line(`public static final String SCRIPT = ${jstr(`/${sqlPath}`)};`).line();
+   c.line(`private ${name}SqlJob() {`).line('}').line();
+@@ -628,22 +676,78 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+   c.line('return conf;');
+   c.close().line();
+ 
+-  // lettura
+-  c.line('/** Legge gli input nel formato di produzione dichiarato nella regola (CSV senza inferenza dello schema: tutto STRING). */');
+-  c.open('public static Map<String, Dataset<Row>> read(SparkSession spark, Map<String, String> paths) {');
+-  c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
+-  for (const s of files) {
+-    if (s.type === 'csv') c.line(`m.put(${jstr(s.name)}, spark.read().option("header", "true").option("sep", ${jstr(s.separator)}).option("inferSchema", "false").csv(paths.get(${jstr(s.name)})));`);
+-    else if (s.type === 'parquet') c.line(`m.put(${jstr(s.name)}, spark.read().parquet(paths.get(${jstr(s.name)})));`);
+-    else if (s.type === 'json') c.line(`m.put(${jstr(s.name)}, spark.read().json(paths.get(${jstr(s.name)})));`);
+-    else {
+-      const k = `${name}Layouts.${hl.inputs.get(s.name)!.constant}`;
+-      c.line(`m.put(${jstr(s.name)}, S.readHost(spark, paths.get(${jstr(s.name)}), ${k}, ${k}_OPTS));`);
+-    }
++  // lettura: sezione 2 dello script (i record fissi e variabili li divide Java, la decodifica dei campi resta in SQL)
++  c.line('/** Percorsi ufficiali dei file di input (path nello YAML; null = da passare con --input). */');
++  c.line('public static final Map<String, String> INPUTS = new LinkedHashMap<>();');
++  c.line('/** Percorsi ufficiali dei file di uscita (path nel blocco output dei target). */');
++  c.line('public static final Map<String, String> OUTPUTS = new LinkedHashMap<>();');
++  c.line('/** Percorsi ufficiali degli scarti (rejected_path; null = accanto al file di uscita). */');
++  c.line('public static final Map<String, String> REJECTED = new LinkedHashMap<>();');
++  c.line('/** Dataset host: record fissi o variabili (li divide Java) e lunghezza del tracciato. */');
++  c.line('static final Map<String, String> RECORDS = new LinkedHashMap<>();').line('static final Map<String, Integer> LENGTHS = new LinkedHashMap<>();');
++  c.line('/** Formato e separatore di uscita di ogni target (csv, json, host). */');
++  c.line('static final Map<String, String> FORMATS = new LinkedHashMap<>();').line('static final Map<String, String> SEPARATORS = new LinkedHashMap<>();');
++  c.line('/** Input le cui colonne non sono note alla generazione: il prefisso <sorgente>__ lo aggiunge il job. */');
++  c.line('static final java.util.Set<String> UNPREFIXED = new java.util.HashSet<>();');
++  c.open('static {');
++  for (const r of script.reads) {
++    c.line(`INPUTS.put(${jstr(r.source)}, ${r.path ? jstr(r.path) : 'null'});`);
++    if (r.records === 'fixed' || r.records === 'variable') c.line(`RECORDS.put(${jstr(r.source)}, ${jstr(r.records)});`).line(`LENGTHS.put(${jstr(r.source)}, ${r.recordLength});`);
++    if (!r.prefixed) c.line(`UNPREFIXED.add(${jstr(r.source)});`);
+   }
+-  c.line('return m;');
++  for (const t of spec.targets) {
++    c.line(`OUTPUTS.put(${jstr(t.name)}, ${t.output.path ? jstr(t.output.path) : 'null'});`);
++    c.line(`REJECTED.put(${jstr(t.name)}, ${t.output.rejectedPath ? jstr(t.output.rejectedPath) : 'null'});`);
++    c.line(`FORMATS.put(${jstr(t.name)}, ${jstr(t.output.format)});`).line(`SEPARATORS.put(${jstr(t.name)}, ${jstr(t.output.separator)});`);
++  }
++  c.close().line();
++  c.line('private static final java.util.regex.Pattern VIEW = java.util.regex.Pattern.compile("^CREATE OR REPLACE TEMPORARY VIEW `([^`]+)`");');
++  c.line();
++  c.line('/** Sorgente di un\'istruzione di lettura (viste raw_, rec_, file_, in_), altrimenti null. */');
++  c.open('static String sourceOf(String st) {');
++  c.line('java.util.regex.Matcher m = VIEW.matcher(st);');
++  c.line('if (!m.find()) return null;');
++  c.line('String v = m.group(1);');
++  c.open('for (String p : new String[] {"raw_", "rec_", "file_", "in_"}) {');
++  c.line('if (v.startsWith(p) && INPUTS.containsKey(v.substring(p.length()))) return v.substring(p.length());');
++  c.close();
++  c.line('return null;');
++  c.close().line();
++  c.line('/** Istruzione della sezione 1 (SET dei percorsi) o 2 (lettura): il job la esegue a parte. */');
++  c.open('static boolean isReading(String st) {');
++  c.line('return st.regionMatches(true, 0, "SET ", 0, 4) || sourceOf(st) != null;');
+   c.close().line();
+-  c.line('/** Legge i dati di prova: i file .dat come dataset host, gli altri come CSV con il loro separatore. */');
++  c.line('/** Legge tutti gli input: dai percorsi indicati con --input, altrimenti da quelli ufficiali. */');
++  c.open('public static void readInputs(SparkSession spark, Map<String, String> paths) {');
++  c.open('for (String k : INPUTS.keySet()) {');
++  c.line('String p = paths.getOrDefault(k, INPUTS.get(k));');
++  c.line('if (p == null || p.isBlank()) throw new IllegalArgumentException("percorso di " + k + " non indicato: aggiungi path nella sorgente dello YAML o passa --input " + k + "=<percorso>");');
++  c.line('readInput(spark, k, p);');
++  c.close();
++  c.close().line();
++  c.line('/**');
++  c.line(' * Legge un input con le istruzioni della sezione 2 dello script (copybook compresi) e registra la vista in_<sorgente>.');
++  c.line(' * Per i record fissi la vista rec_<sorgente> la crea Java con binaryRecords (lettura distribuita, file di qualsiasi');
++  c.line(' * dimensione) al posto di binaryFile; per i record variabili divide i record secondo l\'RDW.');
++  c.line(' */');
++  c.open('public static Dataset<Row> readInput(SparkSession spark, String source, String path) {');
++  c.line('spark.conf().set("mappinglab.input." + source, path);');
++  c.line('String rec = RECORDS.get(source);');
++  c.line('if ("fixed".equals(rec)) S.recordsView(spark, "rec_" + source, path, LENGTHS.get(source));');
++  c.line('else if ("variable".equals(rec)) S.variableRecordsView(spark, "rec_" + source, path);');
++  c.open('for (String st : statements()) {');
++  c.line('if (!source.equals(sourceOf(st))) continue;');
++  c.line('String v = VIEW.matcher(st).results().findFirst().map(r -> r.group(1)).orElse("");');
++  c.line('if (rec != null && (v.startsWith("raw_") || v.startsWith("rec_"))) continue;');
++  c.line('spark.sql(st);');
++  c.close();
++  c.line('Dataset<Row> in = spark.table("in_" + source);');
++  c.open('if (UNPREFIXED.contains(source)) {');
++  c.line('in = S.prefix(in, source);').line('in.createOrReplaceTempView("in_" + source);');
++  c.close();
++  c.line('return in;');
++  c.close().line();
++  c.line('/** Legge i dati di prova: i file .dat come dataset host (con lo script), gli altri come CSV con il loro separatore. */');
+   c.open('public static Map<String, Dataset<Row>> readFixtures(SparkSession spark, Map<String, String> paths, Map<String, String> separators) {');
+   c.line('Map<String, Dataset<Row>> m = new LinkedHashMap<>();');
+   c.open('paths.forEach((k, p) -> {');
+@@ -651,7 +755,8 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+   if (hostIns.length) {
+     c.open('if (p.endsWith(".dat")) {');
+     c.line('switch (k) {');
+-    for (const [src, ref] of hostIns) c.line(`    case ${jstr(src)} -> m.put(k, S.readHost(spark, p, ${name}Layouts.${ref.constant}, ${name}Layouts.${ref.constant}_OPTS));`);
++    // i dataset host di prova si leggono con la sezione 2 dello script: la decodifica SQL dei copybook è verificata dai test
++    for (const [src] of hostIns) c.line(`    case ${jstr(src)} -> m.put(k, readInput(spark, k, p));`);
+     c.line('    default -> throw new IllegalArgumentException("nessun tracciato host per " + k);');
+     c.line('}');
+     c.line('return;');
+@@ -708,9 +813,20 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+   c.open('public static Result transform(SparkSession spark, Map<String, Dataset<Row>> inputs, boolean cache) {');
+   if (script.udfs.size) c.line('registerUdfs(spark);');
+   c.line('spark.catalog().clearCache(); // la cache di un\'esecuzione precedente nella stessa sessione non serve più');
+-  c.line('inputs.forEach((k, df) -> S.prefix(df, k).createOrReplaceTempView("in_" + k));');
++  c.line('inputs.forEach((k, df) -> (S.hasPrefix(df, k) ? df : S.prefix(df, k)).createOrReplaceTempView("in_" + k));');
++  c.line('return execute(spark, cache);');
++  c.close().line();
++  c.line('/** Legge gli input dai percorsi (sezioni 1-2 dello script) ed esegue la trasformazione. */');
++  c.open('public static Result run(SparkSession spark, Map<String, String> paths, boolean cache) {');
++  if (script.udfs.size) c.line('registerUdfs(spark);');
++  c.line('spark.catalog().clearCache();');
++  c.line('readInputs(spark, paths);');
++  c.line('return execute(spark, cache);');
++  c.close().line();
++  c.line('/** Sezione 3 dello script, dalle viste in_<sorgente> già registrate. */');
++  c.open('static Result execute(SparkSession spark, boolean cache) {');
+   c.open('for (String st : statements()) {');
+-  c.line('if (!cache && st.startsWith("CACHE ")) continue;');
++  c.line('if (isReading(st) || (!cache && st.startsWith("CACHE "))) continue;');
+   c.line('spark.sql(st);');
+   c.close();
+   c.line('Result res = new Result();');
+@@ -776,18 +892,23 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+ 
+   // main
+   c.line();
+-  c.line('/** Uso: --input <sorgente>=<percorso> … --output <cartella> [--format parquet|csv] [--no-cache]. Uscita 0 = accettato, 1 = rifiutato. */');
++  c.line('/**');
++  c.line(' * Uso: [--input <sorgente>=<percorso> …] [--target <target>=<percorso> …] [--output <cartella> [--format parquet|csv]] [--no-cache].');
++  c.line(' * Senza argomenti legge e scrive nei percorsi ufficiali della regola (path nello YAML). Con --output scrive tutto in una');
++  c.line(' * cartella (parquet o csv, per controlli e collaudi). Uscita 0 = accettato, 1 = rifiutato.');
++  c.line(' */');
+   c.open('public static void main(String[] args) {');
+-  c.line('Map<String, String> paths = new LinkedHashMap<>();').line('String output = null;').line('String format = "parquet";').line('boolean cache = true;');
++  c.line('Map<String, String> paths = new LinkedHashMap<>();').line('Map<String, String> outs = new LinkedHashMap<>(OUTPUTS);').line('String output = null;').line('String format = "parquet";').line('boolean cache = true;');
+   c.open('for (int i = 0; i < args.length; i++) {');
+   c.open('if (args[i].equals("--input") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('paths.put(kv[0], kv[1]);');
++  c.mid('} else if (args[i].equals("--target") && i + 1 < args.length) {').line('String[] kv = args[++i].split("=", 2);').line('outs.put(kv[0], kv[1]);');
+   c.mid('} else if (args[i].equals("--output") && i + 1 < args.length) {').line('output = args[++i];');
+   c.mid('} else if (args[i].equals("--format") && i + 1 < args.length) {').line('format = args[++i];');
+   c.mid('} else if (args[i].equals("--no-cache")) {').line('cache = false;');
+   c.close();
+   c.close();
+   c.line('SparkSession spark = SparkSession.builder().appName(KEY).config(defaults(new SparkConf())).getOrCreate();');
+-  c.line('Result res = transform(spark, read(spark, paths), cache);');
++  c.line('Result res = run(spark, paths, cache);');
+   c.open('for (TargetOutput t : res.targets.values()) {');
+   c.open('if (output != null) {');
+   c.open('if (format.equals("csv")) {');
+@@ -797,7 +918,19 @@ function sqlJob(spec: Spec, pkg: string, name: string, sqlPath: string, script:
+   c.line('t.data.write().mode("overwrite").parquet(output + "/" + t.name);');
+   c.line('t.rejected.write().mode("overwrite").parquet(output + "/" + t.rejectedName);');
+   c.close();
+-  c.line('if (t.hostOutput != null) S.saveBytes(output + "/" + t.name + ".dat", t.hostOutput.bytes());');
++  c.line('if (t.hostOutput != null) S.writeBytes(spark, output + "/" + t.name + ".dat", t.hostOutput.bytes());');
++  c.mid('} else if (outs.get(t.name) != null) {');
++  c.line('String dest = outs.get(t.name);');
++  c.line('String rej = REJECTED.get(t.name) != null ? REJECTED.get(t.name) : S.sibling(dest, t.rejectedName + (FORMATS.get(t.name).equals("json") ? ".json" : ".csv"));');
++  c.open('switch (FORMATS.get(t.name)) {');
++  c.line('case "host" -> S.writeBytes(spark, dest, t.hostOutput.bytes());');
++  c.line('case "json" -> S.writeSingle(spark, t.data, "json", dest, Map.of());');
++  c.line('default -> S.writeSingle(spark, t.data, "csv", dest, Map.of("header", "true", "sep", SEPARATORS.get(t.name)));');
++  c.close();
++  c.line('S.writeSingle(spark, t.rejected, FORMATS.get(t.name).equals("json") ? "json" : "csv", rej, FORMATS.get(t.name).equals("json") ? Map.of() : Map.of("header", "true", "sep", SEPARATORS.get(t.name)));');
++  c.line('System.out.println(t.name + " → " + dest + " (scarti → " + rej + ")");');
++  c.mid('} else {');
++  c.line('System.out.println(t.name + ": percorso di uscita non indicato (path nel blocco output o --target " + t.name + "=<percorso>): non scritto");');
+   c.close();
+   c.line('System.out.println(t.name + ": " + (t.passed ? "accettato" : "rifiutato") + " " + t.reasons + ", righe mappate " + t.mapped);');
+   c.line('for (Check k : t.checks) System.out.println("  " + (k.passed ? "OK " : "KO ") + k.check + " " + k.terms + (k.error == null ? "" : " " + k.error));');
+@@ -826,16 +959,35 @@ mvn test       # ${withTests ? 'Spark in locale sui dati verificati nel laborato
+ mvn package    # target/${artifactId}-*.jar (Spark escluso: è "provided")
+ \`\`\`
+ 
++## File ufficiali
++
++| | Percorso | Formato |
++|---|---|---|
++${files.map((s) => `| input \`${s.name}\` | ${(s as FileSource).path ? `\`${(s as FileSource).path}\`` : '_da indicare_'} | ${(s as FileSource).type === 'host' ? `host, copybook ${(s as FileSource).copybook}, ${(s as FileSource).host?.encoding}, record ${(s as FileSource).host?.record}` : (s as FileSource).type} |`).join('\n')}
++${spec.targets.map((t) => `| uscita \`${t.name}\` | ${t.output.path ? `\`${t.output.path}\`` : '_da indicare_'} | ${t.output.format === 'host' ? `host, copybook ${t.output.copybook}, ${t.output.host?.encoding}` : t.output.format} |`).join('\n')}
++
++I percorsi vengono dallo YAML (\`path\` nelle sorgenti e nel blocco \`output\` dei target). Lo script li dichiara in
++testa (\`SET mappinglab.input.<sorgente>=…\`) e la sezione 2 legge ogni input da lì: CSV/JSON/Parquet con il loro data
++source, i dataset host decodificati campo per campo secondo il copybook (zoned, COMP-3, COMP, COMP-1/2, code page).
++
+ ## Esecuzione
+ 
+ \`\`\`bash
++# percorsi ufficiali dello YAML
++spark-submit --class ${pkg}.spark.${name}SqlJob target/${artifactId}-*.jar
++
++# altri percorsi (collaudo): --input <sorgente>=<percorso>, --target <target>=<percorso>
+ spark-submit --class ${pkg}.spark.${name}SqlJob target/${artifactId}-*.jar \\
+-${files.map((s) => `  --input ${s.name}=<percorso ${s.kind === 'file' ? s.type : ''}> \\`).join('\n')}
+-  --output <cartella> [--format parquet|csv] [--no-cache]
++${files.map((s) => `  --input ${s.name}=<percorso> \\`).join('\n')}
++  [--output <cartella> [--format parquet|csv]] [--no-cache]
+ \`\`\`
+ 
+-Per ogni target scrive dati e scarti (Parquet zstd, o CSV con \`--format csv\`), stampa quadrature e policy ed esce
+-con 0 (accettato) o 1 (rifiutato).
++Senza \`--output\` ogni target va nel suo file ufficiale (un solo file col nome indicato; host: i byte del tracciato) e gli
++scarti accanto, come \`<scarti>.csv\` (o \`rejected_path\`). Con \`--output\` tutto va in una cartella (Parquet zstd o CSV).
++Stampa quadrature e policy ed esce con 0 (accettato) o 1 (rifiutato).
++
++Lo script si può eseguire anche da solo con \`spark-sql -f src/main/resources/${sqlPath}\` (dopo aver impostato i
++percorsi): i record fissi si leggono con binaryFile (file interi, fino a 2 GB l'uno), il job invece usa binaryRecords.
+ 
+ ## Prestazioni
+ 
+diff --git a/packages/codegen/src/sparksql/read.ts b/packages/codegen/src/sparksql/read.ts
+new file mode 100644
+index 0000000..9517111
+--- /dev/null
++++ b/packages/codegen/src/sparksql/read.ts
+@@ -0,0 +1,253 @@
++import { isEbcdic, normalizeEncoding, type Field, type Layout } from '@mapping-lab/cobol';
++import type { FileSource, HostFormat, Spec } from '@mapping-lab/spec-model';
++import { q, sq } from './expr';
++
++/**
++ * Lettura degli input in Spark SQL dal percorso ufficiale: i file csv/json/parquet con il loro data source, i dataset
++ * host decodificati campo per campo secondo il copybook (stesse regole del laboratorio).
++ *
++ * Viste create per ogni sorgente <s>:
++ *   file_<s>  il file così com'è (csv, json, parquet)
++ *   raw_<s>   il file host letto come righe di testo o come byte (binaryFile)
++ *   rec_<s>   un record per riga, colonna rec BINARY lunga quanto il tracciato
++ *   in_<s>    le colonne <s>__<campo> (STRING), lette dalla trasformazione
++ * Il percorso è la variabile ${mappinglab.input.<s>}, impostata con SET in testa allo script (o dal job).
++ */
++export interface ReadPlan {
++  source: string;
++  type: FileSource['type'];
++  /** Solo host: come si dividono i record. */
++  records?: HostFormat['record'];
++  recordLength?: number;
++  /** Percorso ufficiale (path nello YAML), se indicato. */
++  path?: string;
++  /** Istruzioni nell'ordine, ognuna col suo commento. */
++  statements: { comment: string; sql: string }[];
++  /** Colonne di in_<s> già con il prefisso (altrimenti le aggiunge il job). */
++  prefixed: boolean;
++}
++
++export const pathVar = (s: string) => `mappinglab.input.${s}`;
++export const outputVar = (t: string) => `mappinglab.output.${t}`;
++
++/** Code page del laboratorio → charset Java (stesse tabelle, verificate byte per byte). */
++export function javaCharset(encoding: string): string {
++  const e = normalizeEncoding(encoding) ?? encoding;
++  const m: Record<string, string> = {
++    cp037: 'IBM037',
++    cp1140: 'IBM01140',
++    cp280: 'IBM280',
++    cp1144: 'IBM01144',
++    cp500: 'IBM500',
++    cp273: 'IBM273',
++    latin1: 'ISO-8859-1',
++    cp1252: 'windows-1252',
++    'utf-8': 'UTF-8',
++  };
++  return m[e] ?? e;
++}
++
++/** Charset con cui leggere i caratteri dei campi (UTF-8: i campi si contano a caratteri, come Windows-1252). */
++const fieldCharset = (encoding: string) => (normalizeEncoding(encoding) === 'utf-8' ? 'windows-1252' : javaCharset(encoding));
++
++/** Piani di lettura di tutte le sorgenti file. */
++export function readPlans(spec: Spec, layouts: Map<string, { layout: Layout; host: HostFormat; copybook: string }>, known: Map<string, string[]>): ReadPlan[] {
++  const out: ReadPlan[] = [];
++  for (const s of spec.sources) {
++    if (s.kind !== 'file') continue;
++    const v = '${' + pathVar(s.name) + '}';
++    const plan: ReadPlan = { source: s.name, type: s.type, statements: [], prefixed: true, ...(s.path ? { path: s.path } : {}) };
++    const lay = layouts.get(s.name);
++    if (s.type === 'host' && lay) {
++      const { layout, host } = lay;
++      const L = layout.recordLength;
++      plan.records = host.record;
++      plan.recordLength = L;
++      const ebcdic = isEbcdic(host.encoding);
++      const short = lay.copybook.includes('\n') ? 'copybook nel YAML' : lay.copybook;
++      if (host.record === 'lines' && !ebcdic) {
++        const fileCs = javaCharset(host.encoding);
++        plan.statements.push({
++          comment: `file di testo (${host.encoding}), un record per riga: letto come righe intere (separatore \\u0001, nessuna virgoletta)`,
++          sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`raw_${s.name}`)} (value STRING)\nUSING csv\nOPTIONS (path '${v}', encoding ${sq(fileCs)}, header 'false', sep '\\u0001', quote '', escape '', comment '', mode 'PERMISSIVE')`,
++        });
++        plan.statements.push({
++          comment: `record di ${L} caratteri: righe corte completate a spazi, lunghe tagliate`,
++          sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`rec_${s.name}`)} AS\nSELECT encode(rpad(${normalizeEncoding(host.encoding) === 'utf-8' ? `regexp_replace(value, '^\\uFEFF', '')` : 'value'}, ${L}, ' '), ${sq(fieldCharset(host.encoding))}) AS rec\nFROM ${q(`raw_${s.name}`)}\nWHERE value IS NOT NULL`,
++        });
++      } else if (host.record === 'lines') {
++        plan.statements.push({ comment: 'dataset EBCDIC a righe (a capo NL x\'15\' o x\'25\'): letto a byte', sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`raw_${s.name}`)}\nUSING binaryFile\nOPTIONS (path '${v}')` });
++        plan.statements.push({
++          comment: `una riga per record (i byte passano per ISO-8859-1, che li conserva tutti); righe completate con spazi EBCDIC x'40'`,
++          sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`rec_${s.name}`)} AS\nSELECT encode(rpad(line, ${L}, '@'), 'ISO-8859-1') AS rec\nFROM ${q(`raw_${s.name}`)} f\nLATERAL VIEW POSEXPLODE(split(decode(content, 'ISO-8859-1'), '[\\u0015%]')) l AS n, line\nWHERE NOT (line = '' AND n = size(split(decode(content, 'ISO-8859-1'), '[\\u0015%]')) - 1)`,
++        });
++      } else if (host.record === 'fixed') {
++        plan.statements.push({ comment: `dataset a record fissi di ${L} byte (il job usa binaryRecords: lettura distribuita, file di qualsiasi dimensione)`, sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`raw_${s.name}`)}\nUSING binaryFile\nOPTIONS (path '${v}')` });
++        plan.statements.push({
++          comment: `un record ogni ${L} byte (eseguito da spark-sql; binaryFile legge ogni file intero, fino a 2 GB)`,
++          sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`rec_${s.name}`)} AS\nSELECT substr(content, i * ${L} + 1, ${L}) AS rec\nFROM (SELECT content FROM ${q(`raw_${s.name}`)} WHERE length(content) >= ${L}) f\nLATERAL VIEW explode(sequence(0, CAST(floor(length(content) / ${L}) AS INT) - 1)) r AS i`,
++        });
++      } else {
++        plan.statements.push({
++          comment: `record variabili (RDW): la vista ${`rec_${s.name}`} (colonna rec BINARY) la registra il job, che divide i record secondo il Record Descriptor Word`,
++          sql: '',
++        });
++      }
++      plan.statements.push({
++        comment: `campi del copybook ${short} (record ${layout.name}, ${L} byte, ${host.encoding}${host.record === 'lines' ? '' : `, COMP-1/2 ${host.float === 'ieee' ? 'IEEE' : 'IBM'}`})`,
++        sql: decodeView(s.name, layout, host),
++      });
++      out.push({ ...plan, statements: plan.statements.filter((x) => x.sql) });
++      continue;
++    }
++    const cols = known.get(s.name);
++    const enc = javaCharset(s.encoding ?? 'utf-8');
++    const opts =
++      s.type === 'csv'
++        ? `path '${v}', header 'true', sep ${sq(s.separator)}, encoding ${sq(enc)}, inferSchema 'false'`
++        : s.type === 'json'
++          ? `path '${v}', multiLine 'true', encoding ${sq(enc)}, primitivesAsString 'true'`
++          : `path '${v}'`;
++    const using = s.type === 'host' ? 'csv' : s.type;
++    plan.statements.push({ comment: `file ${s.type}${s.type === 'csv' ? ` (separatore ${JSON.stringify(s.separator)}, ${enc})` : ''}`, sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`file_${s.name}`)}\nUSING ${using}\nOPTIONS (${opts})` });
++    if (cols?.length) {
++      plan.statements.push({
++        comment: `colonne di ${s.name} con il prefisso ${s.name}__ (tutte STRING)`,
++        sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`in_${s.name}`)} AS\nSELECT ${cols.map((c) => `CAST(${q(c)} AS STRING) AS ${q(`${s.name}__${c}`)}`).join(',\n       ')}\nFROM ${q(`file_${s.name}`)}`,
++      });
++    } else {
++      plan.prefixed = false;
++      plan.statements.push({ comment: `colonne di ${s.name} non note (nessun dato di prova): il job aggiunge il prefisso ${s.name}__`, sql: `CREATE OR REPLACE TEMPORARY VIEW ${q(`in_${s.name}`)} AS\nSELECT * FROM ${q(`file_${s.name}`)}` });
++    }
++    out.push(plan);
++  }
++  return out;
++}
++
++/** Numero dal segno (espressione booleana) e dalle cifre (testo, con gli zeri davanti), come formatDecimal. */
++function formatNum(neg: string, digits: string, nDigits: number, scale: number): string {
++  const sign = neg === 'false' ? '' : `CASE WHEN ${neg} AND ${digits} RLIKE '[1-9]' THEN '-' ELSE '' END, `;
++  if (scale === 0) {
++    const d = `TRIM(LEADING '0' FROM ${digits})`;
++    return `concat(${sign}CASE WHEN ${d} = '' THEN '0' ELSE ${d} END)`;
++  }
++  const len = Math.max(nDigits, scale + 1);
++  const dd = nDigits < len ? `lpad(${digits}, ${len}, '0')` : digits;
++  const int = `TRIM(LEADING '0' FROM substr(${dd}, 1, ${len - scale}))`;
++  return `concat(${sign}CASE WHEN ${int} = '' THEN '0' ELSE ${int} END, '.', substr(${dd}, ${len - scale + 1}, ${scale}))`;
++}
++
++/** Espressione SQL di un campo: `h` è hex dei suoi byte, `t` il testo decodificato. */
++function fieldExpr(f: Field, host: HostFormat): { expr: string; needsHex: boolean; needsText: boolean } {
++  const n = f.size;
++  const h = q(`__h_${f.column}`);
++  const t = q(`__t_${f.column}`);
++  const pic = f.pic;
++  const ebcdic = isEbcdic(host.encoding);
++  if (f.usage === 'float4' || f.usage === 'float8') {
++    let v: string;
++    if (host.float === 'ieee') {
++      if (n === 4) {
++        const x = `CAST(conv(${h}, 16, 10) AS BIGINT)`;
++        const e = `(floor(${x} / 8388608) % 256)`;
++        const m = `(${x} % 8388608)`;
++        v = `CASE WHEN ${x} >= 2147483648 THEN -1 ELSE 1 END * CASE WHEN ${e} = 0 THEN ${m} * pow(2, -149) ELSE (1 + ${m} / 8388608) * pow(2, ${e} - 127) END`;
++      } else {
++        const hi = `CAST(conv(substr(${h}, 1, 8), 16, 10) AS BIGINT)`;
++        const lo = `CAST(conv(substr(${h}, 9, 8), 16, 10) AS BIGINT)`;
++        const e = `(floor(${hi} / 1048576) % 2048)`;
++        const m = `((${hi} % 1048576) * 4294967296 + ${lo}) / pow(2, 52)`;
++        v = `CASE WHEN ${hi} >= 2147483648 THEN -1 ELSE 1 END * CASE WHEN ${e} = 0 THEN ${m} * pow(2, -1022) ELSE (1 + ${m}) * pow(2, ${e} - 1023) END`;
++      }
++    } else {
++      const b0 = `CAST(conv(substr(${h}, 1, 2), 16, 10) AS INT)`;
++      const mant = `CAST(conv(substr(${h}, 3), 16, 10) AS DOUBLE)`;
++      v = `CASE WHEN ${mant} = 0 THEN 0D ELSE CASE WHEN ${b0} >= 128 THEN -1 ELSE 1 END * ${mant} * pow(2, ${-(n - 1) * 8}) * pow(16, (${b0} % 128) - 64) END`;
++    }
++    return { expr: `CAST(${v} AS STRING)`, needsHex: true, needsText: false };
++  }
++  if (!pic || pic.kind !== 'numeric') {
++    // alfanumerico: testo della code page senza spazi e low-values finali; vuoto = null
++    const trim = `TRIM(TRAILING concat(' ', chr(0), chr(9), chr(10), chr(13), chr(160)) FROM ${t})`;
++    return { expr: `nullif(${trim}, '')`, needsHex: false, needsText: true };
++  }
++  const scale = pic.scale;
++  if (f.usage === 'packed') {
++    const digits = `substr(${h}, 1, ${2 * n - 1})`;
++    const sign = `substr(${h}, ${2 * n}, 1)`;
++    return {
++      expr: `CASE WHEN ${digits} RLIKE '^[0-9]+$' AND ${sign} RLIKE '^[A-F]$' THEN ${formatNum(`${sign} IN ('D', 'B')`, digits, 2 * n - 1, scale)} END`,
++      needsHex: true,
++      needsText: false,
++    };
++  }
++  if (f.usage === 'binary') {
++    const u = `conv(${h}, 16, 10)`;
++    if (!pic.signed) return { expr: formatNum('false', u, 1, scale), needsHex: true, needsText: false };
++    const neg = `substr(${h}, 1, 1) >= '8'`;
++    const abs = `CASE WHEN ${neg} THEN CAST(CAST('${(1n << BigInt(8 * n)).toString()}' AS DECIMAL(20,0)) - CAST(${u} AS DECIMAL(20,0)) AS STRING) ELSE ${u} END`;
++    return { expr: formatNum(neg, abs, 1, scale), needsHex: true, needsText: false };
++  }
++  // zoned (DISPLAY numerico)
++  const sep = pic.signed && f.signSeparate;
++  const lead = !!f.signLeading;
++  const nd = sep ? n - 1 : n;
++  const empty = ebcdic ? `${h} RLIKE '^(40|00)*$'` : `${h} RLIKE '^(20|00)*$'`;
++  if (ebcdic) {
++    const dh = sep ? (lead ? `substr(${h}, 3)` : `substr(${h}, 1, ${2 * nd})`) : h;
++    const zones = `regexp_replace(${dh}, '(.).', '$1')`;
++    const digits = `regexp_replace(${dh}, '.(.)', '$1')`;
++    let ok: string;
++    let neg: string;
++    if (sep) {
++      const sb = lead ? `substr(${h}, 1, 2)` : `substr(${h}, ${2 * n - 1}, 2)`;
++      ok = `${zones} RLIKE '^F+$' AND ${sb} IN ('4E', '60')`;
++      neg = `${sb} = '60'`;
++    } else if (pic.signed) {
++      ok = `${zones} RLIKE '${lead ? '^[A-F]F*$' : '^F*[A-F]$'}'`;
++      const z = lead ? `substr(${zones}, 1, 1)` : `substr(${zones}, ${nd}, 1)`;
++      neg = `${z} IN ('D', 'B')`;
++    } else {
++      ok = `${zones} RLIKE '^F+$'`;
++      neg = 'false';
++    }
++    return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${ok} AND ${digits} RLIKE '^[0-9]+$' THEN ${formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: false };
++  }
++  // zoned in un file di testo: cifre in chiaro, segno sovrapposto { A-I (+), } J-R e p-y (-)
++  let digits: string;
++  let neg: string;
++  let ok = '';
++  if (sep) {
++    const sc = lead ? `substr(${t}, 1, 1)` : `substr(${t}, ${n}, 1)`;
++    digits = lead ? `substr(${t}, 2)` : `substr(${t}, 1, ${nd})`;
++    ok = ` AND ${sc} IN ('+', '-')`;
++    neg = `${sc} = '-'`;
++  } else if (pic.signed) {
++    const c = lead ? `substr(${t}, 1, 1)` : `substr(${t}, ${n}, 1)`;
++    const d = `translate(${c}, '{ABCDEFGHI}JKLMNOPQRpqrstuvwxy', '012345678901234567890123456789')`;
++    digits = lead ? `concat(${d}, substr(${t}, 2))` : `concat(substr(${t}, 1, ${n - 1}), ${d})`;
++    neg = `${c} RLIKE '^[}J-Rp-y]$'`;
++  } else {
++    digits = t;
++    neg = 'false';
++  }
++  return { expr: `CASE WHEN ${empty} THEN NULL WHEN ${digits} RLIKE '^[0-9]+$'${ok} THEN ${formatNum(neg, digits, nd, scale)} END`, needsHex: true, needsText: true };
++}
++
++/** Vista in_<s>: una colonna STRING per campo del copybook, dai byte di rec_<s>. */
++export function decodeView(source: string, layout: Layout, host: HostFormat): string {
++  const fields = layout.fields.filter((f) => !f.filler);
++  const cs = fieldCharset(host.encoding);
++  const inner: string[] = [];
++  const outer: string[] = [];
++  for (const f of fields) {
++    const e = fieldExpr(f, host);
++    const b = `substr(rec, ${f.offset + 1}, ${f.size})`;
++    if (e.needsHex) inner.push(`hex(${b}) AS ${q(`__h_${f.column}`)}`);
++    if (e.needsText) inner.push(`decode(${b}, ${sq(cs)}) AS ${q(`__t_${f.column}`)}`);
++    const usage = f.usage === 'packed' ? ' COMP-3' : f.usage === 'binary' ? ' COMP' : f.usage === 'float4' ? ' COMP-1' : f.usage === 'float8' ? ' COMP-2' : '';
++    outer.push(`-- ${f.name}${f.pic ? ` PIC ${f.pic.text}` : ''}${usage} · byte ${f.offset + 1}-${f.offset + f.size}${f.redefines ? ' · REDEFINES' : ''}\n${e.expr} AS ${q(`${source}__${f.column}`)}`);
++  }
++  return `CREATE OR REPLACE TEMPORARY VIEW ${q(`in_${source}`)} AS\nSELECT\n${outer.map((x) => x.replace(/^/gm, '  ')).join(',\n')}\nFROM (\n  SELECT\n${inner.map((x) => `    ${x}`).join(',\n') || '    rec'}\n  FROM ${q(`rec_${source}`)}\n) r`;
++}
++
+diff --git a/packages/spec-model/src/edit.test.ts b/packages/spec-model/src/edit.test.ts
+new file mode 100644
+index 0000000..7358009
+--- /dev/null
++++ b/packages/spec-model/src/edit.test.ts
+@@ -0,0 +1,51 @@
++import { describe, expect, it } from 'vitest';
++import { parseSpec } from './parse';
++import { setYamlKey } from './edit';
++
++const Y = `key: k
++version: 1.0.0
++sources:
++  input:
++    - name: deroghe        # file del mainframe
++      type: host
++      copybook: X.cpy
++    - name: map
++      type: csv
++      separator: ","
++      path: /vecchio/map.csv
++targets:
++  - schema: a@1.0
++    rejected: a_scarti
++  - schema: b@1.0
++    output:
++      format: host
++      copybook: Y.cpy
++mapping:
++  - target: a
++    source: map
++    fields:
++      x: map(src.map.x)
++`;
++
++describe('percorso ufficiale nello YAML', () => {
++  it('aggiunge, cambia e toglie senza toccare il resto', () => {
++    const a = setYamlKey(Y, { kind: 'source', name: 'deroghe' }, 'path', '/prod/pc999/deroghe.txt');
++    expect('yaml' in a && a.yaml.includes('      type: host\n      path: /prod/pc999/deroghe.txt\n      copybook: X.cpy')).toBe(true);
++    expect('yaml' in a && a.yaml.includes('# file del mainframe')).toBe(true);
++    const b = setYamlKey(Y, { kind: 'source', name: 'map' }, 'path', 'C:\\dati\\map 1.csv');
++    expect('yaml' in b && b.yaml.includes('path: "C:\\\\dati\\\\map 1.csv"')).toBe(true);
++    const c = setYamlKey(Y, { kind: 'source', name: 'map' }, 'path', '');
++    expect('yaml' in c && !c.yaml.includes('/vecchio')).toBe(true);
++    const d = setYamlKey(Y, { kind: 'target', name: 'b' }, 'path', '/prod/out/b.dat');
++    expect('yaml' in d && d.yaml.includes('      copybook: Y.cpy\n      path: /prod/out/b.dat')).toBe(true);
++    const e = setYamlKey(Y, { kind: 'target', name: 'a' }, 'path', 'hdfs:///out/a');
++    expect('yaml' in e && e.yaml.includes('    rejected: a_scarti\n    output:\n      path: hdfs:///out/a\n')).toBe(true);
++    for (const r of [a, b, c, d, e]) {
++      const spec = 'yaml' in r ? parseSpec(r.yaml).spec : null;
++      expect(spec === null).toBe(false);
++    }
++    const sp = parseSpec(('yaml' in e ? e.yaml : '')).spec!;
++    expect(sp.targets.find((t) => t.name === 'a')!.output.path).toBe('hdfs:///out/a');
++    expect((parseSpec(('yaml' in b ? b.yaml : '')).spec!.sources.find((s) => s.name === 'map') as { path?: string }).path).toBe('C:\\dati\\map 1.csv');
++  });
++});
+diff --git a/packages/spec-model/src/edit.ts b/packages/spec-model/src/edit.ts
+new file mode 100644
+index 0000000..4291a43
+--- /dev/null
++++ b/packages/spec-model/src/edit.ts
+@@ -0,0 +1,88 @@
++import { isMap, isScalar, isSeq, parseDocument, type Pair, type YAMLMap } from 'yaml';
++
++/**
++ * Imposta (o toglie, con valore vuoto) una chiave di una sorgente o del blocco output di un target modificando
++ * solo le righe interessate: commenti, ordine e formattazione dello YAML restano come sono.
++ */
++export type PathTarget = { kind: 'source'; name: string } | { kind: 'target'; name: string };
++
++export function setYamlKey(yaml: string, where: PathTarget, key: string, value: string): { yaml: string } | { error: string } {
++  const doc = parseDocument(yaml, { keepSourceTokens: true });
++  if (doc.errors.length) return { error: 'correggi prima gli errori di sintassi dello YAML' };
++  let item: YAMLMap | null = null;
++  if (where.kind === 'source') {
++    const list = doc.getIn(['sources', 'input'], true);
++    if (isSeq(list)) item = (list.items.find((x) => isMap(x) && String(x.get('name') ?? '') === where.name) as YAMLMap) ?? null;
++  } else {
++    const list = doc.get('targets', true);
++    if (isSeq(list))
++      item =
++        (list.items.find((x) => isMap(x) && String(x.get('schema') ?? x.get('name') ?? '').split('@')[0] === where.name) as YAMLMap) ?? null;
++  }
++  if (!item) return { error: `${where.kind === 'source' ? 'sorgente' : 'target'} "${where.name}" non trovato nello YAML` };
++  if (where.kind === 'source') return setInMap(yaml, item, key, value);
++  const out = item.get('output', true);
++  if (isMap(out)) return setInMap(yaml, out, key, value);
++  if (out != null) return { error: `il blocco output di "${where.name}" non è una mappa: modificalo a mano` };
++  if (!value) return { yaml };
++  // nessun blocco output: si aggiunge in fondo al target
++  const col = keyColumn(yaml, item);
++  const at = lineEnd(yaml, lastEnd(item));
++  const pad = ' '.repeat(col);
++  return { yaml: `${yaml.slice(0, at)}\n${pad}output:\n${pad}  ${key}: ${scalar(value)}${yaml.slice(at)}` };
++}
++
++function setInMap(yaml: string, map: YAMLMap, key: string, value: string): { yaml: string } | { error: string } {
++  if (map.flow) return { error: 'blocco scritto su una riga ({ … }): aggiungi il percorso a mano' };
++  const pair = map.items.find((p) => isScalar(p.key) && p.key.value === key) as Pair<{ range?: [number, number, number] }, { range?: [number, number, number] }> | undefined;
++  if (pair) {
++    const kr = (pair.key as { range?: [number, number, number] }).range;
++    const vr = (pair.value as { range?: [number, number, number] } | null)?.range;
++    if (!kr) return { error: 'posizione della chiave non trovata' };
++    if (!value) {
++      const from = yaml.lastIndexOf('\n', kr[0] - 1) + 1;
++      const to = lineEnd(yaml, vr ? vr[1] : kr[1]);
++      return { yaml: yaml.slice(0, from) + yaml.slice(to + (yaml[to] === '\n' ? 1 : 0)) };
++    }
++    if (vr) return { yaml: yaml.slice(0, vr[0]) + scalar(value) + yaml.slice(vr[1]) };
++    const colon = yaml.indexOf(':', kr[1]);
++    return { yaml: `${yaml.slice(0, colon + 1)} ${scalar(value)}${yaml.slice(colon + 1)}` };
++  }
++  if (!value) return { yaml };
++  // dopo name/type (sorgenti) o in fondo al blocco
++  const after = (['type', 'name', 'schema'].map((k) => map.items.find((p) => isScalar(p.key) && p.key.value === k)).find(Boolean) as Pair | undefined) ?? map.items[map.items.length - 1];
++  const col = keyColumn(yaml, map);
++  const endOf = after ? valueEnd(after) : null;
++  if (endOf === null) return { error: 'posizione nel blocco non trovata' };
++  const at = lineEnd(yaml, endOf);
++  return { yaml: `${yaml.slice(0, at)}\n${' '.repeat(col)}${key}: ${scalar(value)}${yaml.slice(at)}` };
++}
++
++function valueEnd(p: Pair): number | null {
++  const vr = (p.value as { range?: [number, number, number] } | null)?.range;
++  const kr = (p.key as { range?: [number, number, number] } | null)?.range;
++  return vr ? Math.max(vr[0], vr[1] - 1) : kr ? kr[1] : null;
++}
++
++function lastEnd(map: YAMLMap): number {
++  let end = 0;
++  for (const p of map.items) end = Math.max(end, valueEnd(p) ?? 0);
++  return end;
++}
++
++/** Colonna della prima chiave della mappa (per `- name:` è quella dopo il trattino). */
++function keyColumn(yaml: string, map: YAMLMap): number {
++  const kr = (map.items[0]?.key as { range?: [number, number, number] } | null)?.range;
++  if (!kr) return 2;
++  return kr[0] - (yaml.lastIndexOf('\n', kr[0] - 1) + 1);
++}
++
++function lineEnd(yaml: string, offset: number): number {
++  const i = yaml.indexOf('\n', offset);
++  return i === -1 ? yaml.length : i;
++}
++
++/** Valore YAML: senza virgolette se non servono, altrimenti tra doppi apici. */
++function scalar(v: string): string {
++  return /^[\w./~$-][\w./~$:@+=-]*$/.test(v) && !/: |:$/.test(v) && !/^(true|false|null|yes|no|on|off|~)$/i.test(v) ? v : JSON.stringify(v);
++}
+diff --git a/packages/spec-model/src/index.ts b/packages/spec-model/src/index.ts
+index e2cc988..0aa0875 100644
+--- a/packages/spec-model/src/index.ts
++++ b/packages/spec-model/src/index.ts
+@@ -4,3 +4,4 @@ export { parseSpec, formatPath, DiagnosticSink, type PathSeg } from './parse';
+ export { validateSpec, checkExpression, namespacesOf, type ExprContext, type KnownColumns } from './validate';
+ export { EXAMPLE_SPEC, EXAMPLE_INPUTS, EXAMPLE_COPYBOOKS } from './example';
+ export { resolveCopybook, layoutOf, isInlineCopybook, type ResolvedCopybook } from './copybooks';
++export { setYamlKey, type PathTarget } from './edit';
+diff --git a/packages/spec-model/src/parse.ts b/packages/spec-model/src/parse.ts
+index 887470a..056bb40 100644
+--- a/packages/spec-model/src/parse.ts
++++ b/packages/spec-model/src/parse.ts
+@@ -1,5 +1,5 @@
+ import { isScalar, LineCounter, parseDocument, type Document } from 'yaml';
+-import { normalizeEncoding } from '@mapping-lab/cobol';
++import { isEbcdic, normalizeEncoding } from '@mapping-lab/cobol';
+ import type {
+   AddRowsBlock,
+   HostFormat,
+@@ -195,6 +195,16 @@ function readSources(raw: unknown, doc: Document, sink: DiagnosticSink): Source[
+       if (!src.copybook) sink.error(p, `sorgente host "${name}": serve "copybook" (nome nella libreria o testo del copybook)`);
+       src.host = readHost(item, p, sink);
+     }
++    if (type === 'csv' || type === 'json') {
++      const enc = str(item.encoding);
++      if (enc) {
++        const e = normalizeEncoding(enc);
++        if (!e || isEbcdic(e)) sink.error([...p, 'encoding'], `encoding "${enc}" non valido per un file ${type} (utf-8, latin1, cp1252)`);
++        else src.encoding = e;
++      }
++    }
++    const path = readPath(item.path, [...p, 'path'], sink);
++    if (path) src.path = path;
+     if (item.fields !== undefined) src.fields = readFields(item.fields, [...p, 'fields'], sink);
+     out.push(src);
+   });
+@@ -271,9 +281,28 @@ function readOutput(raw: unknown, p: PathSeg[], sink: DiagnosticSink): OutputDef
+     if (!out.copybook) sink.error(p, 'output host: serve "copybook" con il tracciato di uscita');
+     out.host = readHost(raw, p, sink);
+   }
++  const path = readPath(raw.path, [...p, 'path'], sink);
++  if (path) out.path = path;
++  const rp = readPath(raw.rejected_path, [...p, 'rejected_path'], sink);
++  if (rp) out.rejectedPath = rp;
+   return out;
+ }
+ 
++/** Percorso ufficiale: testo su una riga (file system, HDFS, s3a://, abfss:// …). */
++function readPath(raw: unknown, p: PathSeg[], sink: DiagnosticSink): string | undefined {
++  if (raw == null || raw === '') return undefined;
++  if (typeof raw !== 'string') {
++    sink.error(p, 'il percorso deve essere un testo, es. path: /dati/prod/deroghe.txt');
++    return undefined;
++  }
++  const v = raw.trim();
++  if (/[\r\n']/.test(v)) {
++    sink.error(p, 'il percorso non può contenere a capo o apici singoli');
++    return undefined;
++  }
++  return v || undefined;
++}
++
+ function readFields(raw: unknown, path: PathSeg[], sink: DiagnosticSink): FieldDef[] {
+   if (!isObj(raw)) {
+     sink.error(path, '"fields" deve essere una mappa campo: espressione');
+diff --git a/packages/spec-model/src/types.ts b/packages/spec-model/src/types.ts
+index e54422c..678ba27 100644
+--- a/packages/spec-model/src/types.ts
++++ b/packages/spec-model/src/types.ts
+@@ -28,6 +28,10 @@ export interface FileSource {
+   host?: HostFormat;
+   /** Campi calcolati riga per riga dopo la lettura: diventano colonne di questa sorgente (src.<nome>.<campo>). */
+   fields?: FieldDef[];
++  /** Percorso e nome del file per l'elaborazione ufficiale (i dati di prova del laboratorio sono a parte). */
++  path?: string;
++  /** Code page dei file di testo csv/json per l'elaborazione ufficiale (default utf-8). */
++  encoding?: string;
+ }
+ 
+ export interface HostFormat {
+@@ -44,6 +48,10 @@ export interface OutputDef {
+   separator: string;
+   copybook?: string;
+   host?: HostFormat;
++  /** Percorso e nome del file per l'elaborazione ufficiale. */
++  path?: string;
++  /** Percorso degli scarti nell'elaborazione ufficiale (default: accanto al file, col nome degli scarti). */
++  rejectedPath?: string;
+ }
+ 
+ export interface JoinCondition {
 -- 
 2.43.0
 

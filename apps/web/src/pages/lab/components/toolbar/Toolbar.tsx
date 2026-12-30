@@ -126,8 +126,8 @@ export function Toolbar(p: ToolbarProps) {
         <button type="button" className={styles.button} onClick={() => fileRef.current?.click()}>
           Importa YAML
         </button>
-        <button type="button" className={styles.button} onClick={p.onExport}>
-          Esporta YAML
+        <button type="button" className={styles.button} onClick={p.onExport} title="Esporta YAML, Spark SQL, configurazione di input e uscite e copybook">
+          Esporta…
         </button>
         <input
           ref={fileRef}
