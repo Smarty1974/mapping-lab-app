@@ -227,6 +227,11 @@ export function LabPage() {
               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
             </button>
             {view === 'yaml' && (
+              <button type="button" className={styles.linkish} onClick={() => editor.current?.find(true)} title="Cerca e sostituisci nello YAML (⌘F / Ctrl+F cerca, ⌘⌥F / Ctrl+H sostituisce)">
+                Cerca
+              </button>
+            )}
+            {view === 'yaml' && (
               <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
                 Funzioni
               </button>

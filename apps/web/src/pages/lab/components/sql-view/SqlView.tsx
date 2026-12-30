@@ -1,6 +1,10 @@
 import { previewSparkSql, SPARK_SQL_VERSION } from '@mapping-lab/codegen';
 import type { InputData, Spec } from '@mapping-lab/spec-model';
-import { Fragment, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { FindBar, type FindBarHandle, type FindState } from '../find/FindBar';
+import findStyles from '../find/FindBar.module.css';
+import { lineOf, matchesByLine, type Match } from '../find/find';
+import { renderMarked, type Token } from '../find/marks';
 import styles from './SqlView.module.css';
 
 const KEYWORDS = new Set(
@@ -9,23 +13,22 @@ const KEYWORDS = new Set(
 const FUNCS = /^(count|count_if|sum|avg|min|max|min_by|max_by|any_value|coalesce|concat|concat_ws|substring|substr|replace|trim|lower|upper|length|instr|round|abs|named_struct|collect_set|size|lead|lag|row_number|monotonically_increasing_id|try_add|try_subtract|try_multiply|try_divide|datediff|date_add|try_to_timestamp|split|regexp_replace|greatest|least|ml_\w+)$/i;
 
 /** Colora una riga di SQL: commenti, stringhe, identificatori, parole chiave, funzioni, numeri. */
-function highlight(line: string): ReactNode[] {
-  const out: ReactNode[] = [];
+function highlight(line: string): Token[] {
+  const out: Token[] = [];
   const re = /(--.*$)|('(?:\\.|[^'\\])*')|(`(?:``|[^`])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+|.)/g;
   let m: RegExpExecArray | null;
-  let i = 0;
   while ((m = re.exec(line))) {
     const [t] = m;
-    if (m[1]) out.push(<span key={i++} className={styles.comment}>{t}</span>);
-    else if (m[2]) out.push(<span key={i++} className={styles.string}>{t}</span>);
-    else if (m[3]) out.push(<span key={i++} className={styles.ident}>{t}</span>);
-    else if (m[4]) out.push(<span key={i++} className={styles.number}>{t}</span>);
+    if (m[1]) out.push({ t, c: styles.comment });
+    else if (m[2]) out.push({ t, c: styles.string });
+    else if (m[3]) out.push({ t, c: styles.ident });
+    else if (m[4]) out.push({ t, c: styles.number });
     else if (m[5]) {
       const rest = line.slice(re.lastIndex);
-      if (KEYWORDS.has(t.toLowerCase())) out.push(<span key={i++} className={styles.keyword}>{t}</span>);
-      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push(<span key={i++} className={styles.func}>{t}</span>);
-      else out.push(<Fragment key={i++}>{t}</Fragment>);
-    } else out.push(<Fragment key={i++}>{t}</Fragment>);
+      if (KEYWORDS.has(t.toLowerCase())) out.push({ t, c: styles.keyword });
+      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push({ t, c: styles.func });
+      else out.push({ t });
+    } else out.push({ t });
   }
   return out;
 }
@@ -80,6 +83,31 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
   const [showWarnings, setShowWarnings] = useState(false);
   const [current, setCurrent] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const findBar = useRef<FindBarHandle>(null);
+  const [found, setFound] = useState<FindState | null>(null);
+  const text = useMemo(() => lines.join('\n'), [lines]);
+  const marks = useMemo(() => (found ? matchesByLine(lines, found.matches) : null), [found, lines]);
+  const reveal = useCallback(
+    (m: Match) => {
+      const { line } = lineOf(text, m.start);
+      const box = scroller.current;
+      const row = box?.querySelector<HTMLElement>(`[data-line="${line}"]`);
+      if (!box || !row) return;
+      const top = row.offsetTop;
+      if (top < box.scrollTop + 80 || top > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+      requestAnimationFrame(() => {
+        const mk = box.querySelector<HTMLElement>(`mark[data-match="${found?.current ?? -1}"]`) ?? box.querySelector<HTMLElement>('mark');
+        if (!mk) return;
+        const x = mk.offsetLeft;
+        if (x < box.scrollLeft + 60 || x > box.scrollLeft + box.clientWidth - 120) box.scrollLeft = Math.max(0, x - box.clientWidth / 3);
+      });
+    },
+    [text, found],
+  );
+  const openFind = () => {
+    const sel = window.getSelection()?.toString();
+    findBar.current?.open(false, sel && scroller.current?.contains(window.getSelection()?.anchorNode ?? null) ? sel : undefined);
+  };
 
   const jump = (line: number) => {
     setCurrent(line);
@@ -115,7 +143,15 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
   const f = filter.trim().toLowerCase();
   const shown = f ? entries.filter((e) => e.text.toLowerCase().includes(f) || e.view.toLowerCase().includes(f)) : entries;
   return (
-    <div className={styles.wrap}>
+    <div
+      className={styles.wrap}
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.code === 'KeyF' || e.code === 'KeyH')) {
+          e.preventDefault();
+          openFind();
+        }
+      }}
+    >
       <div className={styles.bar}>
         <span className={styles.meta}>
           Spark {SPARK_SQL_VERSION} · {entries.length} viste · {lines.length} righe · sola lettura
@@ -126,6 +162,9 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
             {preview.warnings.length} {preview.warnings.length === 1 ? 'nota' : 'note'}
           </button>
         )}
+        <button type="button" className={styles.action} onClick={openFind} title="Cerca nello script (⌘F / Ctrl+F)">
+          Cerca
+        </button>
         <button type="button" className={styles.action} onClick={() => void copy()}>
           {copied ? 'Copiato ✓' : 'Copia'}
         </button>
@@ -141,6 +180,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
         </ul>
       )}
       <div className={styles.body}>
+        <FindBar ref={findBar} text={text} label="script Spark SQL" onState={setFound} onReveal={reveal} onClose={() => scroller.current?.focus({ preventScroll: true })} />
         {showIndex && (
           <nav className={styles.index} aria-label="Indice dello script">
             <input className={styles.search} type="search" placeholder="Cerca una vista…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Cerca una vista" />
@@ -164,7 +204,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec: 
             {lines.map((l, i) => (
               <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
                 <span className={styles.no}>{i + 1}</span>
-                <span className={styles.text}>{highlight(l)}</span>
+                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}</span>
               </div>
             ))}
           </pre>

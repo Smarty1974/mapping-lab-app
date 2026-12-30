@@ -613,6 +613,11 @@ e conta per la policy.
   tracciato; «Genera casuali» crea N righe valide; si carica e si scarica il `.dat`; la vista
   «Byte per record» mostra offset, esadecimale e valore di ogni campo. Lo stesso ispettore c'è
   per il dataset host prodotto (scheda «Uscita host»).
+- **Cerca e sostituisci**: nell'editor YAML ⌘F/Ctrl+F cerca (parte dalla selezione), ⌘⌥F/Ctrl+H sostituisce,
+  oppure il pulsante «Cerca». Opzioni maiuscole/minuscole (Alt+C), parola intera (Alt+W) ed espressione regolare
+  (Alt+R, con `$1`, `$<nome>`, `$&` nella sostituzione); Invio/⇧Invio scorrono le corrispondenze, evidenziate nel
+  testo, Esc chiude e seleziona la corrente. «Sostituisci» e «Tutte» si annullano con ⌘Z/Ctrl+Z. Nella vista
+  Spark SQL (sola lettura) la stessa barra cerca nello script.
 - **Scaricare i file host in testo**: accanto a «Scarica .dat EBCDIC» (i byte esatti, COMP e COMP-3
   compresi: è il file per il mainframe, da trasferire in **binario**) il menu «Testo ▾» dà la versione da
   aprire su PC: un record per riga, alfanumerici convertiti dalla code page, numerici (DISPLAY, COMP,

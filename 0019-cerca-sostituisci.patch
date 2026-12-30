@@ -1,0 +1,960 @@
+From 69c8e915cbb083d4e0593fde1c39453329541085 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:38:00 +0100
+Subject: [PATCH] feat(web): cerca e sostituisci nell'editor YAML (regex,
+ maiuscole, parola intera, annullabile) e ricerca nella vista Spark SQL
+
+---
+ README.md                                     |   5 +
+ apps/web/src/pages/lab/LabPage.tsx            |   5 +
+ .../lab/components/find/FindBar.module.css    | 159 ++++++++++++++
+ .../src/pages/lab/components/find/FindBar.tsx | 204 ++++++++++++++++++
+ .../pages/lab/components/find/find.test.ts    |  33 +++
+ .../web/src/pages/lab/components/find/find.ts | 111 ++++++++++
+ .../src/pages/lab/components/find/marks.tsx   |  33 +++
+ .../components/sql-view/SqlView.module.css    |   2 +
+ .../pages/lab/components/sql-view/SqlView.tsx |  68 ++++--
+ .../lab/components/yaml-editor/YamlEditor.tsx | 105 +++++++--
+ 10 files changed, 699 insertions(+), 26 deletions(-)
+ create mode 100644 apps/web/src/pages/lab/components/find/FindBar.module.css
+ create mode 100644 apps/web/src/pages/lab/components/find/FindBar.tsx
+ create mode 100644 apps/web/src/pages/lab/components/find/find.test.ts
+ create mode 100644 apps/web/src/pages/lab/components/find/find.ts
+ create mode 100644 apps/web/src/pages/lab/components/find/marks.tsx
+
+diff --git a/README.md b/README.md
+index e67779a..1892d83 100644
+--- a/README.md
++++ b/README.md
+@@ -613,6 +613,11 @@ e conta per la policy.
+   tracciato; «Genera casuali» crea N righe valide; si carica e si scarica il `.dat`; la vista
+   «Byte per record» mostra offset, esadecimale e valore di ogni campo. Lo stesso ispettore c'è
+   per il dataset host prodotto (scheda «Uscita host»).
++- **Cerca e sostituisci**: nell'editor YAML ⌘F/Ctrl+F cerca (parte dalla selezione), ⌘⌥F/Ctrl+H sostituisce,
++  oppure il pulsante «Cerca». Opzioni maiuscole/minuscole (Alt+C), parola intera (Alt+W) ed espressione regolare
++  (Alt+R, con `$1`, `$<nome>`, `$&` nella sostituzione); Invio/⇧Invio scorrono le corrispondenze, evidenziate nel
++  testo, Esc chiude e seleziona la corrente. «Sostituisci» e «Tutte» si annullano con ⌘Z/Ctrl+Z. Nella vista
++  Spark SQL (sola lettura) la stessa barra cerca nello script.
+ - **Scaricare i file host in testo**: accanto a «Scarica .dat EBCDIC» (i byte esatti, COMP e COMP-3
+   compresi: è il file per il mainframe, da trasferire in **binario**) il menu «Testo ▾» dà la versione da
+   aprire su PC: un record per riga, alfanumerici convertiti dalla code page, numerici (DISPLAY, COMP,
+diff --git a/apps/web/src/pages/lab/LabPage.tsx b/apps/web/src/pages/lab/LabPage.tsx
+index b54069a..7eae966 100644
+--- a/apps/web/src/pages/lab/LabPage.tsx
++++ b/apps/web/src/pages/lab/LabPage.tsx
+@@ -226,6 +226,11 @@ export function LabPage() {
+             <button type="button" className={styles.linkish} onClick={() => setLibrary(true)} title="Libreria dei copybook COBOL">
+               Copybook{referenced.some((r) => !Object.keys(lab.copybooks).some((k) => k.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, '') === r.toUpperCase().replace(/\.(CPY|COB|CBL|TXT)$/, ''))) ? ' ⚠' : ''}
+             </button>
++            {view === 'yaml' && (
++              <button type="button" className={styles.linkish} onClick={() => editor.current?.find(true)} title="Cerca e sostituisci nello YAML (⌘F / Ctrl+F cerca, ⌘⌥F / Ctrl+H sostituisce)">
++                Cerca
++              </button>
++            )}
+             {view === 'yaml' && (
+               <button type="button" className={styles.linkish} onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+                 Funzioni
+diff --git a/apps/web/src/pages/lab/components/find/FindBar.module.css b/apps/web/src/pages/lab/components/find/FindBar.module.css
+new file mode 100644
+index 0000000..8fe82f6
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/find/FindBar.module.css
+@@ -0,0 +1,159 @@
++.bar {
++  position: absolute;
++  top: 6px;
++  right: 18px;
++  z-index: 15;
++  display: flex;
++  align-items: flex-start;
++  gap: 4px;
++  padding: 6px;
++  border: 1px solid var(--slate-300);
++  border-radius: 8px;
++  background: var(--color-elevated);
++  box-shadow: 0 6px 20px rgb(15 23 42 / 0.16);
++  font-family: var(--font-sans, inherit);
++  font-size: 0.8125rem;
++  line-height: 1.2;
++}
++
++.rows {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++}
++
++.row {
++  display: flex;
++  align-items: center;
++  gap: 4px;
++}
++
++.field {
++  display: flex;
++  align-items: center;
++  width: 280px;
++  height: 28px;
++  padding: 0 2px 0 8px;
++  border: 1px solid var(--slate-300);
++  border-radius: 6px;
++  background: var(--color-surface);
++}
++
++.field:focus-within {
++  border-color: var(--indigo-500, #6366f1);
++  box-shadow: 0 0 0 2px rgb(99 102 241 / 0.2);
++}
++
++.fieldError {
++  border-color: var(--red-600);
++}
++
++.field input {
++  flex: 1;
++  min-width: 0;
++  border: 0;
++  outline: 0;
++  background: transparent;
++  color: var(--color-text);
++  font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
++}
++
++.opt {
++  flex: 0 0 auto;
++  height: 22px;
++  min-width: 24px;
++  padding: 0 4px;
++  border: 1px solid transparent;
++  border-radius: 4px;
++  background: transparent;
++  color: var(--slate-500);
++  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
++  cursor: pointer;
++}
++
++.opt:hover {
++  background: var(--slate-100);
++}
++
++.optOn {
++  color: var(--indigo-700, #4338ca);
++  border-color: var(--indigo-300, #a5b4fc);
++  background: var(--indigo-50, #eef2ff);
++}
++
++.count {
++  min-width: 92px;
++  color: var(--slate-500);
++  font-size: 0.75rem;
++  white-space: nowrap;
++}
++
++.none {
++  color: var(--red-600);
++}
++
++.nav,
++.expand {
++  width: 26px;
++  height: 26px;
++  border: 0;
++  border-radius: 4px;
++  background: transparent;
++  color: var(--color-text);
++  font-size: 14px;
++  cursor: pointer;
++}
++
++.expand {
++  height: 28px;
++  color: var(--slate-500);
++}
++
++.nav:hover:not(:disabled),
++.expand:hover {
++  background: var(--slate-100);
++}
++
++.nav:disabled {
++  opacity: 0.35;
++  cursor: default;
++}
++
++.action {
++  height: 26px;
++  padding: 0 10px;
++  border: 1px solid var(--slate-300);
++  border-radius: 6px;
++  background: var(--color-elevated);
++  color: var(--color-text);
++  font: inherit;
++  font-size: 0.75rem;
++  cursor: pointer;
++}
++
++.action:hover:not(:disabled) {
++  background: var(--slate-50);
++}
++
++.action:disabled {
++  opacity: 0.45;
++  cursor: default;
++}
++
++.note {
++  color: var(--slate-500);
++  font-size: 0.75rem;
++  padding-left: 2px;
++}
++
++/* evidenziazione nel testo (usata da editor YAML e vista SQL) */
++.mark {
++  color: inherit;
++  background: rgb(250 204 21 / 0.4);
++  border-radius: 2px;
++}
++
++.current {
++  background: rgb(249 115 22 / 0.55);
++  outline: 1px solid rgb(234 88 12 / 0.9);
++}
+diff --git a/apps/web/src/pages/lab/components/find/FindBar.tsx b/apps/web/src/pages/lab/components/find/FindBar.tsx
+new file mode 100644
+index 0000000..ebbd5b8
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/find/FindBar.tsx
+@@ -0,0 +1,204 @@
++import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent } from 'react';
++import { findMatches, replaceAll, replacementFor, searchRegExp, type FindOptions, type Match } from './find';
++import styles from './FindBar.module.css';
++
++export interface FindState {
++  matches: Match[];
++  current: number;
++}
++
++export interface FindBarHandle {
++  /** Apre (o porta il fuoco su) la barra; `withReplace` mostra anche la sostituzione. */
++  open(withReplace?: boolean, initial?: string): void;
++}
++
++export interface FindBarProps {
++  text: string;
++  /** Se assente la barra fa solo ricerca (testo in sola lettura). */
++  onReplace?(next: string, edit: { start: number; end: number; insert: string } | null): void;
++  /** Corrispondenze e corrente, per evidenziarle; null alla chiusura. */
++  onState(state: FindState | null): void;
++  /** Porta in vista la corrispondenza corrente. */
++  onReveal(m: Match): void;
++  onClose?(m: Match | null): void;
++  label: string;
++}
++
++const OPTS_KEY = 'mapping-lab:find-options';
++
++function loadOpts(): FindOptions {
++  try {
++    const o = JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}');
++    return { caseSensitive: !!o.caseSensitive, wholeWord: !!o.wholeWord, regex: !!o.regex };
++  } catch {
++    return { caseSensitive: false, wholeWord: false, regex: false };
++  }
++}
++
++/** Barra di ricerca (e sostituzione) sopra un testo: Invio/⇧Invio scorrono, Esc chiude. */
++export const FindBar = forwardRef<FindBarHandle, FindBarProps>(function FindBar({ text, onReplace, onState, onReveal, onClose, label }, ref) {
++  const [visible, setVisible] = useState(false);
++  const [replaceMode, setReplaceMode] = useState(false);
++  const [query, setQuery] = useState('');
++  const [replacement, setReplacement] = useState('');
++  const [opts, setOpts] = useState<FindOptions>(loadOpts);
++  const [current, setCurrent] = useState(0);
++  const [note, setNote] = useState<string | null>(null);
++  const input = useRef<HTMLInputElement>(null);
++  const replaceInput = useRef<HTMLInputElement>(null);
++
++  useImperativeHandle(ref, () => ({
++    open(withReplace = false, initial) {
++      setVisible(true);
++      if (withReplace && onReplace) setReplaceMode(true);
++      if (initial && !initial.includes('\n')) setQuery(initial);
++      requestAnimationFrame(() => {
++        const el = withReplace && onReplace && (initial || query) ? replaceInput.current : input.current;
++        el?.focus();
++        el?.select();
++      });
++    },
++  }));
++
++  useEffect(() => {
++    try {
++      localStorage.setItem(OPTS_KEY, JSON.stringify(opts));
++    } catch {
++      // storage non disponibile
++    }
++  }, [opts]);
++
++  const re = useMemo(() => searchRegExp(query, opts), [query, opts]);
++  const error = typeof re === 'string' ? re : null;
++  const { matches, truncated } = useMemo(() => findMatches(text, typeof re === 'string' ? null : re), [text, re]);
++  const cur = matches.length ? Math.min(current, matches.length - 1) : -1;
++
++  useEffect(() => {
++    onState(visible && matches.length ? { matches, current: cur } : null);
++  }, [visible, matches, cur, onState]);
++  useEffect(() => {
++    if (visible && cur >= 0) onReveal(matches[cur]!);
++    // solo al cambio di corrispondenza corrente o di ricerca
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [visible, cur, query, opts]);
++
++  if (!visible) return null;
++
++  const go = (d: number) => {
++    if (!matches.length) return;
++    const n = (cur + d + matches.length) % matches.length;
++    setCurrent(n);
++    onReveal(matches[n]!);
++  };
++  const close = () => {
++    setVisible(false);
++    setNote(null);
++    onState(null);
++    onClose?.(cur >= 0 ? matches[cur]! : null);
++  };
++  const replaceOne = () => {
++    if (!onReplace || cur < 0 || !(re instanceof RegExp)) return;
++    const m = matches[cur]!;
++    const insert = replacementFor(text, m, re, replacement, opts);
++    onReplace(text.slice(0, m.start) + insert + text.slice(m.end), { start: m.start, end: m.end, insert });
++    setNote(null);
++    // la corrente resta allo stesso indice: diventa la corrispondenza successiva
++  };
++  const replaceEvery = () => {
++    if (!onReplace || !(re instanceof RegExp) || !matches.length) return;
++    const r = replaceAll(text, re, replacement, opts);
++    onReplace(r.text, null);
++    setNote(`${r.count} ${r.count === 1 ? 'sostituzione' : 'sostituzioni'} (⌘Z/Ctrl+Z per annullare)`);
++  };
++  const onKey = (e: KeyboardEvent<HTMLInputElement>, field: 'find' | 'replace') => {
++    if (e.key === 'Escape') {
++      e.preventDefault();
++      close();
++    } else if (e.key === 'Enter') {
++      e.preventDefault();
++      if (field === 'replace') (e.metaKey || e.ctrlKey) && e.altKey ? replaceEvery() : replaceOne();
++      else go(e.shiftKey ? -1 : 1);
++    } else if (e.altKey && !e.metaKey && !e.ctrlKey) {
++      const k = e.code;
++      if (k === 'KeyC') setOpts((o) => ({ ...o, caseSensitive: !o.caseSensitive }));
++      else if (k === 'KeyW') setOpts((o) => ({ ...o, wholeWord: !o.wholeWord }));
++      else if (k === 'KeyR') setOpts((o) => ({ ...o, regex: !o.regex }));
++      else return;
++      e.preventDefault();
++    }
++  };
++  const toggle = (k: keyof FindOptions, sym: string, title: string) => (
++    <button type="button" className={`${styles.opt} ${opts[k] ? styles.optOn : ''}`} aria-pressed={opts[k]} title={title} aria-label={title} onClick={() => setOpts((o) => ({ ...o, [k]: !o[k] }))}>
++      {sym}
++    </button>
++  );
++  const count = error ? 'regex non valida' : !query ? '' : matches.length ? `${cur + 1} di ${matches.length}${truncated ? '+' : ''}` : 'nessun risultato';
++
++  return (
++    <div className={styles.bar} role="search" aria-label={`Cerca in ${label}`} onKeyDown={(e) => e.stopPropagation()}>
++      {onReplace && (
++        <button type="button" className={styles.expand} aria-expanded={replaceMode} title={replaceMode ? 'Nascondi sostituzione' : 'Mostra sostituzione'} onClick={() => setReplaceMode((v) => !v)}>
++          {replaceMode ? '▾' : '▸'}
++        </button>
++      )}
++      <div className={styles.rows}>
++        <div className={styles.row}>
++          <div className={`${styles.field} ${error ? styles.fieldError : ''}`}>
++            <input
++              ref={input}
++              value={query}
++              onChange={(e) => {
++                setQuery(e.target.value);
++                setCurrent(0);
++                setNote(null);
++              }}
++              onKeyDown={(e) => onKey(e, 'find')}
++              placeholder="Cerca"
++              aria-label={`Cerca in ${label}`}
++              spellCheck={false}
++              title={error ?? undefined}
++            />
++            {toggle('caseSensitive', 'Aa', 'Maiuscole/minuscole (Alt+C)')}
++            {toggle('wholeWord', 'ab', 'Parola intera (Alt+W)')}
++            {toggle('regex', '.*', 'Espressione regolare (Alt+R)')}
++          </div>
++          <span className={`${styles.count} ${!matches.length && query ? styles.none : ''}`} aria-live="polite">
++            {count}
++          </span>
++          <button type="button" className={styles.nav} disabled={!matches.length} title="Precedente (⇧Invio)" aria-label="Precedente" onClick={() => go(-1)}>
++            ↑
++          </button>
++          <button type="button" className={styles.nav} disabled={!matches.length} title="Successiva (Invio)" aria-label="Successiva" onClick={() => go(1)}>
++            ↓
++          </button>
++          <button type="button" className={styles.nav} title="Chiudi (Esc)" aria-label="Chiudi la ricerca" onClick={close}>
++            ×
++          </button>
++        </div>
++        {onReplace && replaceMode && (
++          <div className={styles.row}>
++            <div className={styles.field}>
++              <input
++                ref={replaceInput}
++                value={replacement}
++                onChange={(e) => setReplacement(e.target.value)}
++                onKeyDown={(e) => onKey(e, 'replace')}
++                placeholder={opts.regex ? 'Sostituisci ($1, $<nome>, $& …)' : 'Sostituisci'}
++                aria-label="Sostituisci con"
++                spellCheck={false}
++              />
++            </div>
++            <button type="button" className={styles.action} disabled={cur < 0} onClick={replaceOne} title="Sostituisci la corrente (Invio nel campo)">
++              Sostituisci
++            </button>
++            <button type="button" className={styles.action} disabled={!matches.length} onClick={replaceEvery} title="Sostituisci tutte (⌘⌥Invio / Ctrl+Alt+Invio)">
++              Tutte
++            </button>
++          </div>
++        )}
++        {note && <div className={styles.note}>{note}</div>}
++        {!onReplace && <div className={styles.note}>Sola lettura: per sostituire modifica lo YAML.</div>}
++      </div>
++    </div>
++  );
++});
+diff --git a/apps/web/src/pages/lab/components/find/find.test.ts b/apps/web/src/pages/lab/components/find/find.test.ts
+new file mode 100644
+index 0000000..20b7e56
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/find/find.test.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from 'vitest';
++import { findMatches, lineOf, matchesByLine, replaceAll, replacementFor, searchRegExp } from './find';
++
++const o = (x: Partial<{ caseSensitive: boolean; wholeWord: boolean; regex: boolean }> = {}) => ({ caseSensitive: false, wholeWord: false, regex: false, ...x });
++
++describe('ricerca e sostituzione', () => {
++  const text = 'src.clienti.id\nsrc.Clienti.saldo # clienti_prodotto\nid: x.id';
++  it('testo semplice, maiuscole e parola intera', () => {
++    expect(findMatches(text, searchRegExp('clienti', o()) as RegExp).matches.length).toBe(3);
++    expect(findMatches(text, searchRegExp('clienti', o({ caseSensitive: true })) as RegExp).matches.length).toBe(2);
++    expect(findMatches(text, searchRegExp('clienti', o({ wholeWord: true })) as RegExp).matches.length).toBe(2);
++    expect(findMatches(text, searchRegExp('a.b', o()) as RegExp).matches.length).toBe(0); // il punto non è un jolly
++  });
++  it('regex con gruppi nella sostituzione, regex non valida', () => {
++    const re = searchRegExp('src\\.(\\w+)\\.(?<campo>\\w+)', o({ regex: true })) as RegExp;
++    const { matches } = findMatches(text, re);
++    expect(replacementFor(text, matches[1]!, re, '$<campo>@$1 [$&] $$', o({ regex: true }))).toBe('saldo@Clienti [src.Clienti.saldo] $');
++    expect(replaceAll(text, re, 'tgt.$2', o({ regex: true })).text).toBe('tgt.id\ntgt.saldo # clienti_prodotto\nid: x.id');
++    expect(typeof searchRegExp('(', o({ regex: true }))).toBe('string');
++    // testo semplice: $1 resta letterale
++    expect(replaceAll('a.b a.b', searchRegExp('a.b', o()) as RegExp, '$1', o()).text).toBe('$1 $1');
++  });
++  it('corrispondenze per riga e posizione', () => {
++    const re = searchRegExp('id', o({ wholeWord: true })) as RegExp;
++    const { matches } = findMatches(text, re);
++    const by = matchesByLine(text.split('\n'), matches);
++    expect([...by.keys()]).toEqual([0, 2]);
++    expect(by.get(2)!.map((m) => [m.from, m.to])).toEqual([[0, 2], [6, 8]]);
++    expect(lineOf(text, matches[1]!.start)).toEqual({ line: 2, column: 0 });
++    const multi = findMatches('ab\ncd', searchRegExp('b\\nc', o({ regex: true })) as RegExp).matches;
++    expect(matchesByLine(['ab', 'cd'], multi).get(1)).toEqual([{ from: 0, to: 1, index: 0 }]);
++  });
++});
+diff --git a/apps/web/src/pages/lab/components/find/find.ts b/apps/web/src/pages/lab/components/find/find.ts
+new file mode 100644
+index 0000000..466cb3c
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/find/find.ts
+@@ -0,0 +1,111 @@
++/** Ricerca nel testo per l'editor YAML e la vista Spark SQL: testo semplice o espressione regolare. */
++export interface FindOptions {
++  caseSensitive: boolean;
++  wholeWord: boolean;
++  regex: boolean;
++}
++
++export interface Match {
++  start: number;
++  end: number;
++}
++
++export const MAX_MATCHES = 5000;
++
++const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
++
++/** Espressione regolare (globale) per la ricerca, o il motivo per cui non è valida. */
++export function searchRegExp(query: string, o: FindOptions): RegExp | string | null {
++  if (!query) return null;
++  let src = o.regex ? query : escape(query);
++  if (o.wholeWord) src = `(?<![\\w$])(?:${src})(?![\\w$])`;
++  try {
++    return new RegExp(src, `g${o.caseSensitive ? '' : 'i'}m`);
++  } catch (e) {
++    return e instanceof Error ? e.message.replace(/^Invalid regular expression: /, '') : 'espressione non valida';
++  }
++}
++
++export function findMatches(text: string, re: RegExp | null): { matches: Match[]; truncated: boolean } {
++  const matches: Match[] = [];
++  if (!re) return { matches, truncated: false };
++  re.lastIndex = 0;
++  let m: RegExpExecArray | null;
++  while ((m = re.exec(text))) {
++    if (m[0].length === 0) {
++      // le corrispondenze vuote (es. ^ o \b) non servono: si va avanti di un carattere
++      re.lastIndex++;
++      continue;
++    }
++    matches.push({ start: m.index, end: m.index + m[0].length });
++    if (matches.length >= MAX_MATCHES) return { matches, truncated: true };
++  }
++  return { matches, truncated: false };
++}
++
++/** Sostituzione di una corrispondenza: con le regex vale la sintassi di JavaScript ($1, $<nome>, $&, $$). */
++export function replacementFor(text: string, m: Match, re: RegExp, replacement: string, o: FindOptions): string {
++  if (!o.regex) return replacement;
++  const sticky = new RegExp(re.source, re.flags.replace('g', '') + 'y');
++  sticky.lastIndex = m.start;
++  const r = sticky.exec(text);
++  if (!r) return replacement;
++  return replacement.replace(/\$(\$|&|`|'|\d{1,2}|<([^>]*)>)/g, (all, k: string, name?: string) => {
++    if (k === '$') return '$';
++    if (k === '&') return r[0];
++    if (k === '`') return text.slice(0, m.start);
++    if (k === "'") return text.slice(m.end);
++    if (name !== undefined) return r.groups?.[name] ?? '';
++    const i = Number(k);
++    return i > 0 && i < r.length ? (r[i] ?? '') : all;
++  });
++}
++
++/** Tutte le sostituzioni in un colpo: il testo nuovo e quante sono. */
++export function replaceAll(text: string, re: RegExp, replacement: string, o: FindOptions): { text: string; count: number } {
++  const { matches } = findMatches(text, re);
++  let out = '';
++  let last = 0;
++  for (const m of matches) {
++    out += text.slice(last, m.start) + replacementFor(text, m, re, replacement, o);
++    last = m.end;
++  }
++  return { text: out + text.slice(last), count: matches.length };
++}
++
++/** Corrispondenze per riga (colonne nella riga), anche di quelle che attraversano più righe. */
++export function matchesByLine(lines: string[], matches: Match[]): Map<number, { from: number; to: number; index: number }[]> {
++  const out = new Map<number, { from: number; to: number; index: number }[]>();
++  if (!matches.length) return out;
++  const starts: number[] = [];
++  let off = 0;
++  for (const l of lines) {
++    starts.push(off);
++    off += l.length + 1;
++  }
++  let line = 0;
++  matches.forEach((m, index) => {
++    while (line + 1 < starts.length && starts[line + 1]! <= m.start) line++;
++    for (let l = line; l < lines.length && starts[l]! < m.end; l++) {
++      const from = Math.max(0, m.start - starts[l]!);
++      const to = Math.min(lines[l]!.length, m.end - starts[l]!);
++      if (to > from) {
++        const list = out.get(l) ?? [];
++        list.push({ from, to, index });
++        out.set(l, list);
++      }
++    }
++  });
++  return out;
++}
++
++/** Riga (0-based) e colonna di un offset. */
++export function lineOf(text: string, offset: number): { line: number; column: number } {
++  let line = 0;
++  let last = -1;
++  for (let i = text.indexOf('\n'); i !== -1 && i < offset; i = text.indexOf('\n', i + 1)) {
++    line++;
++    last = i;
++  }
++  return { line, column: offset - last - 1 };
++}
+diff --git a/apps/web/src/pages/lab/components/find/marks.tsx b/apps/web/src/pages/lab/components/find/marks.tsx
+new file mode 100644
+index 0000000..099567a
+--- /dev/null
++++ b/apps/web/src/pages/lab/components/find/marks.tsx
+@@ -0,0 +1,33 @@
++import type { ReactNode } from 'react';
++
++/** Un pezzo di riga colorato: testo e classe (facoltativa). */
++export interface Token {
++  t: string;
++  c?: string;
++}
++
++/**
++ * Rende i token di una riga evidenziando le corrispondenze della ricerca: i token si spezzano ai bordi delle
++ * corrispondenze, così i colori restano e la larghezza del testo non cambia.
++ */
++export function renderMarked(tokens: Token[], marks: { from: number; to: number; index: number }[] | undefined, current: number, cls: { mark: string; current: string }): ReactNode[] {
++  if (!marks?.length) return tokens.map((k, i) => (k.c ? <span key={i} className={k.c}>{k.t}</span> : k.t));
++  const out: ReactNode[] = [];
++  let pos = 0;
++  let n = 0;
++  for (const k of tokens) {
++    const end = pos + k.t.length;
++    let at = pos;
++    while (at < end) {
++      const m = marks.find((x) => x.to > at && x.from < end && x.from <= at);
++      const next = marks.filter((x) => x.from > at && x.from < end).reduce((a, x) => Math.min(a, x.from), end);
++      const stop = m ? Math.min(m.to, end) : next;
++      const text = k.t.slice(at - pos, stop - pos);
++      const inner = k.c ? <span className={k.c}>{text}</span> : text;
++      out.push(m ? <mark key={n++} className={`${cls.mark} ${m.index === current ? cls.current : ''}`} data-match={m.index}>{inner}</mark> : k.c ? <span key={n++} className={k.c}>{text}</span> : text);
++      at = stop;
++    }
++    pos = end;
++  }
++  return out;
++}
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.module.css b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+index 249d102..ca134ea 100644
+--- a/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.module.css
+@@ -65,6 +65,7 @@
+ }
+ 
+ .body {
++  position: relative;
+   display: flex;
+   flex: 1;
+   min-height: 0;
+@@ -162,6 +163,7 @@
+ }
+ 
+ .code {
++  position: relative;
+   flex: 1;
+   min-width: 0;
+   overflow: auto;
+diff --git a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+index a03f198..114af37 100644
+--- a/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
++++ b/apps/web/src/pages/lab/components/sql-view/SqlView.tsx
+@@ -1,6 +1,10 @@
+ import { previewSparkSql, SPARK_SQL_VERSION } from '@mapping-lab/codegen';
+ import type { InputData, Spec } from '@mapping-lab/spec-model';
+-import { Fragment, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
++import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
++import { FindBar, type FindBarHandle, type FindState } from '../find/FindBar';
++import findStyles from '../find/FindBar.module.css';
++import { lineOf, matchesByLine, type Match } from '../find/find';
++import { renderMarked, type Token } from '../find/marks';
+ import styles from './SqlView.module.css';
+ 
+ const KEYWORDS = new Set(
+@@ -9,23 +13,22 @@ const KEYWORDS = new Set(
+ const FUNCS = /^(count|count_if|sum|avg|min|max|min_by|max_by|any_value|coalesce|concat|concat_ws|substring|substr|replace|trim|lower|upper|length|instr|round|abs|named_struct|collect_set|size|lead|lag|row_number|monotonically_increasing_id|try_add|try_subtract|try_multiply|try_divide|datediff|date_add|try_to_timestamp|split|regexp_replace|greatest|least|ml_\w+)$/i;
+ 
+ /** Colora una riga di SQL: commenti, stringhe, identificatori, parole chiave, funzioni, numeri. */
+-function highlight(line: string): ReactNode[] {
+-  const out: ReactNode[] = [];
++function highlight(line: string): Token[] {
++  const out: Token[] = [];
+   const re = /(--.*$)|('(?:\\.|[^'\\])*')|(`(?:``|[^`])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*)|(\s+|.)/g;
+   let m: RegExpExecArray | null;
+-  let i = 0;
+   while ((m = re.exec(line))) {
+     const [t] = m;
+-    if (m[1]) out.push(<span key={i++} className={styles.comment}>{t}</span>);
+-    else if (m[2]) out.push(<span key={i++} className={styles.string}>{t}</span>);
+-    else if (m[3]) out.push(<span key={i++} className={styles.ident}>{t}</span>);
+-    else if (m[4]) out.push(<span key={i++} className={styles.number}>{t}</span>);
++    if (m[1]) out.push({ t, c: styles.comment });
++    else if (m[2]) out.push({ t, c: styles.string });
++    else if (m[3]) out.push({ t, c: styles.ident });
++    else if (m[4]) out.push({ t, c: styles.number });
+     else if (m[5]) {
+       const rest = line.slice(re.lastIndex);
+-      if (KEYWORDS.has(t.toLowerCase())) out.push(<span key={i++} className={styles.keyword}>{t}</span>);
+-      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push(<span key={i++} className={styles.func}>{t}</span>);
+-      else out.push(<Fragment key={i++}>{t}</Fragment>);
+-    } else out.push(<Fragment key={i++}>{t}</Fragment>);
++      if (KEYWORDS.has(t.toLowerCase())) out.push({ t, c: styles.keyword });
++      else if (FUNCS.test(t) && /^\s*\(/.test(rest)) out.push({ t, c: styles.func });
++      else out.push({ t });
++    } else out.push({ t });
+   }
+   return out;
+ }
+@@ -80,6 +83,31 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+   const [showWarnings, setShowWarnings] = useState(false);
+   const [current, setCurrent] = useState<number | null>(null);
+   const scroller = useRef<HTMLDivElement>(null);
++  const findBar = useRef<FindBarHandle>(null);
++  const [found, setFound] = useState<FindState | null>(null);
++  const text = useMemo(() => lines.join('\n'), [lines]);
++  const marks = useMemo(() => (found ? matchesByLine(lines, found.matches) : null), [found, lines]);
++  const reveal = useCallback(
++    (m: Match) => {
++      const { line } = lineOf(text, m.start);
++      const box = scroller.current;
++      const row = box?.querySelector<HTMLElement>(`[data-line="${line}"]`);
++      if (!box || !row) return;
++      const top = row.offsetTop;
++      if (top < box.scrollTop + 80 || top > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, top - box.clientHeight / 3);
++      requestAnimationFrame(() => {
++        const mk = box.querySelector<HTMLElement>(`mark[data-match="${found?.current ?? -1}"]`) ?? box.querySelector<HTMLElement>('mark');
++        if (!mk) return;
++        const x = mk.offsetLeft;
++        if (x < box.scrollLeft + 60 || x > box.scrollLeft + box.clientWidth - 120) box.scrollLeft = Math.max(0, x - box.clientWidth / 3);
++      });
++    },
++    [text, found],
++  );
++  const openFind = () => {
++    const sel = window.getSelection()?.toString();
++    findBar.current?.open(false, sel && scroller.current?.contains(window.getSelection()?.anchorNode ?? null) ? sel : undefined);
++  };
+ 
+   const jump = (line: number) => {
+     setCurrent(line);
+@@ -115,7 +143,15 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+   const f = filter.trim().toLowerCase();
+   const shown = f ? entries.filter((e) => e.text.toLowerCase().includes(f) || e.view.toLowerCase().includes(f)) : entries;
+   return (
+-    <div className={styles.wrap}>
++    <div
++      className={styles.wrap}
++      onKeyDown={(e) => {
++        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.code === 'KeyF' || e.code === 'KeyH')) {
++          e.preventDefault();
++          openFind();
++        }
++      }}
++    >
+       <div className={styles.bar}>
+         <span className={styles.meta}>
+           Spark {SPARK_SQL_VERSION} · {entries.length} viste · {lines.length} righe · sola lettura
+@@ -126,6 +162,9 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+             {preview.warnings.length} {preview.warnings.length === 1 ? 'nota' : 'note'}
+           </button>
+         )}
++        <button type="button" className={styles.action} onClick={openFind} title="Cerca nello script (⌘F / Ctrl+F)">
++          Cerca
++        </button>
+         <button type="button" className={styles.action} onClick={() => void copy()}>
+           {copied ? 'Copiato ✓' : 'Copia'}
+         </button>
+@@ -141,6 +180,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+         </ul>
+       )}
+       <div className={styles.body}>
++        <FindBar ref={findBar} text={text} label="script Spark SQL" onState={setFound} onReveal={reveal} onClose={() => scroller.current?.focus({ preventScroll: true })} />
+         {showIndex && (
+           <nav className={styles.index} aria-label="Indice dello script">
+             <input className={styles.search} type="search" placeholder="Cerca una vista…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Cerca una vista" />
+@@ -164,7 +204,7 @@ export function SqlView({ spec, copybooks, inputs, showIndex, errors }: { spec:
+             {lines.map((l, i) => (
+               <div key={i} data-line={i} className={`${styles.line} ${current !== null && i >= current && i < (entries.find((e) => e.line > current)?.line ?? lines.length) ? styles.lineCurrent : ''}`}>
+                 <span className={styles.no}>{i + 1}</span>
+-                <span className={styles.text}>{highlight(l)}</span>
++                <span className={styles.text}>{renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}</span>
+               </div>
+             ))}
+           </pre>
+diff --git a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+index 5416f29..857fa6e 100644
+--- a/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
++++ b/apps/web/src/pages/lab/components/yaml-editor/YamlEditor.tsx
+@@ -1,5 +1,9 @@
+-import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
++import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+ import { FUNCTIONS, type Diagnostic } from '@mapping-lab/spec-model';
++import { FindBar, type FindBarHandle, type FindState } from '../find/FindBar';
++import findStyles from '../find/FindBar.module.css';
++import { lineOf, matchesByLine, type Match } from '../find/find';
++import { renderMarked, type Token } from '../find/marks';
+ import styles from './YamlEditor.module.css';
+ 
+ export interface YamlEditorHandle {
+@@ -8,6 +12,8 @@ export interface YamlEditorHandle {
+   cursor(): { offset: number; line: number };
+   /** Porta il cursore all'offset dato. */
+   setCursor(offset: number): void;
++  /** Apre la ricerca (con la sostituzione se `replace`). */
++  find(replace?: boolean): void;
+ }
+ 
+ /** Punto di rilascio di un trascinamento: riga 1-based e offset nel testo. */
+@@ -28,8 +34,8 @@ export interface YamlEditorProps {
+ const TOKEN = /("(?:[^"\\]|\\.)*"|'[^']*')|\b(src|tgt|rej)(\.[\w$]+)+|(\$rows)|\b([a-z_]+)(?=\()|(-?\b\d+(?:\.\d+)?\b)|(\b(?:true|false|null|and|or|not)\b)/gi;
+ 
+ /** Colora una riga YAML: chiavi, commenti, funzioni del linguaggio, riferimenti e costanti. */
+-function highlight(line: string): ReactNode[] {
+-  const out: ReactNode[] = [];
++function highlight(line: string): Token[] {
++  const out: Token[] = [];
+   // Commento: `#` a inizio riga o preceduto da spazio, fuori dalle virgolette.
+   let code = line;
+   let comment = '';
+@@ -48,28 +54,27 @@ function highlight(line: string): ReactNode[] {
+   const key = /^(\s*(?:-\s+)?)([\w$.-]+)(:)(?=\s|$)/.exec(code);
+   let rest = code;
+   if (key) {
+-    out.push(key[1], <span key="k" className={styles.key}>{key[2]}</span>, key[3]);
++    out.push({ t: key[1]! }, { t: key[2]!, c: styles.key }, { t: key[3]! });
+     rest = code.slice(key[0].length);
+   } else {
+     const dash = /^(\s*-\s+)/.exec(code);
+     if (dash) {
+-      out.push(<span key="d" className={styles.punct}>{dash[1]}</span>);
++      out.push({ t: dash[1]!, c: styles.punct });
+       rest = code.slice(dash[0].length);
+     }
+   }
+   let last = 0;
+-  let n = 0;
+   for (const m of rest.matchAll(TOKEN)) {
+     const at = m.index ?? 0;
+-    if (at > last) out.push(rest.slice(last, at));
++    if (at > last) out.push({ t: rest.slice(last, at) });
+     const text = m[0];
+     const cls = m[1] ? styles.string : m[2] ? styles.ref : m[4] ? styles.ref : m[5] ? (FUNCTIONS[m[5].toLowerCase()] ? styles.fn : styles.unknownFn) : m[6] ? styles.number : styles.keyword;
+-    out.push(<span key={`t${n++}`} className={cls}>{text}</span>);
++    out.push({ t: text, c: cls });
+     last = at + text.length;
+   }
+-  if (last < rest.length) out.push(rest.slice(last));
+-  if (comment) out.push(<span key="c" className={styles.comment}>{comment}</span>);
+-  return out;
++  if (last < rest.length) out.push({ t: rest.slice(last) });
++  if (comment) out.push({ t: comment, c: styles.comment });
++  return out.filter((t) => t.t);
+ }
+ 
+ /** Editor YAML leggero: area di testo trasparente sopra un livello colorato, con numeri di riga e segnalazioni. */
+@@ -79,6 +84,9 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+   const layer = useRef<HTMLPreElement>(null);
+   const gutter = useRef<HTMLDivElement>(null);
+   const lines = useMemo(() => value.split('\n'), [value]);
++  const findBar = useRef<FindBarHandle>(null);
++  const [found, setFound] = useState<FindState | null>(null);
++  const marks = useMemo(() => (found ? matchesByLine(lines, found.matches) : null), [found, lines]);
+ 
+   const byLine = useMemo(() => {
+     const m = new Map<number, Diagnostic[]>();
+@@ -103,6 +111,11 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+       const offset = area.current?.selectionStart ?? value.length;
+       return { offset, line: value.slice(0, offset).split('\n').length };
+     },
++    find(replace = false) {
++      const el = area.current;
++      const sel = el && el.selectionEnd > el.selectionStart ? value.slice(el.selectionStart, el.selectionEnd) : undefined;
++      findBar.current?.open(replace, sel);
++    },
+     setCursor(offset) {
+       const el = area.current;
+       if (!el) return;
+@@ -156,7 +169,61 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+     if (gutter.current) gutter.current.style.transform = `translateY(${-el.scrollTop}px)`;
+   };
+ 
++  /** Porta in vista una corrispondenza senza togliere il fuoco alla barra di ricerca. */
++  const reveal = useCallback(
++    (m: Match) => {
++      const el = area.current;
++      if (!el) return;
++      const cs = getComputedStyle(el);
++      const lh = parseFloat(cs.lineHeight) || 20;
++      const { line, column } = lineOf(value, m.start);
++      const top = line * lh;
++      if (top < el.scrollTop + 4 * lh || top > el.scrollTop + el.clientHeight - 3 * lh) el.scrollTop = Math.max(0, top - el.clientHeight / 3);
++      const ctx = document.createElement('canvas').getContext('2d');
++      if (ctx) ctx.font = `${cs.fontSize} ${cs.fontFamily}`;
++      const cw = ctx?.measureText('M').width || 7.8;
++      const x = column * cw;
++      if (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth - 80) el.scrollLeft = Math.max(0, x - el.clientWidth / 3);
++      syncScroll();
++    },
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++    [value],
++  );
++
++  /** Sostituzione dalla barra: passa dal comando del browser, così ⌘Z/Ctrl+Z la annulla. */
++  const applyReplace = (next: string, edit: { start: number; end: number; insert: string } | null) => {
++    const el = area.current;
++    if (el) {
++      const active = document.activeElement as HTMLElement | null;
++      const top = el.scrollTop;
++      const left = el.scrollLeft;
++      el.focus({ preventScroll: true });
++      if (edit) el.setSelectionRange(edit.start, edit.end);
++      else el.setSelectionRange(0, el.value.length);
++      let ok = false;
++      try {
++        ok = document.execCommand('insertText', false, edit ? edit.insert : next);
++      } catch {
++        ok = false;
++      }
++      el.scrollTop = top;
++      el.scrollLeft = left;
++      active?.focus({ preventScroll: true });
++      if (ok && el.value === next) return;
++    }
++    onChange(next);
++  };
++
+   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
++    const mod = e.metaKey || e.ctrlKey;
++    if (mod && !e.shiftKey && (e.code === 'KeyF' || e.code === 'KeyH')) {
++      // ⌘F/Ctrl+F cerca, ⌘⌥F/Ctrl+H sostituisce
++      e.preventDefault();
++      const el = e.currentTarget;
++      const sel = el.selectionEnd > el.selectionStart ? value.slice(el.selectionStart, el.selectionEnd) : undefined;
++      findBar.current?.open(e.code === 'KeyH' || e.altKey, sel);
++      return;
++    }
+     if (e.key !== 'Tab') return;
+     // Tab inserisce due spazi (YAML non ammette tabulazioni per l'indentazione).
+     e.preventDefault();
+@@ -168,6 +235,20 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+ 
+   return (
+     <div className={styles.editor}>
++      <FindBar
++        ref={findBar}
++        text={value}
++        label="regola YAML"
++        onReplace={applyReplace}
++        onState={setFound}
++        onReveal={reveal}
++        onClose={(m) => {
++          const el = area.current;
++          if (!el) return;
++          el.focus({ preventScroll: true });
++          if (m) el.setSelectionRange(m.start, m.end);
++        }}
++      />
+       <div className={styles.gutterViewport} aria-hidden="true">
+         <div ref={gutter} className={styles.gutter}>
+           {lines.map((_, i) => {
+@@ -191,7 +272,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
+             const sev = ds?.some((d) => d.severity === 'error') ? styles.lineError : ds?.length ? styles.lineWarning : '';
+             return (
+               <div key={i} className={`${styles.line} ${sev}`}>
+-                {highlight(l)}
++                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, findStyles)}
+                 {'\n'}
+               </div>
+             );
+-- 
+2.43.0
+

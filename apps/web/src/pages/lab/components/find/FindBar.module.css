@@ -1,0 +1,159 @@
+.bar {
+  position: absolute;
+  top: 6px;
+  right: 18px;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--slate-300);
+  border-radius: 8px;
+  background: var(--color-elevated);
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.16);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  width: 280px;
+  height: 28px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.field:focus-within {
+  border-color: var(--indigo-500, #6366f1);
+  box-shadow: 0 0 0 2px rgb(99 102 241 / 0.2);
+}
+
+.fieldError {
+  border-color: var(--red-600);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.opt {
+  flex: 0 0 auto;
+  height: 22px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--slate-500);
+  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  cursor: pointer;
+}
+
+.opt:hover {
+  background: var(--slate-100);
+}
+
+.optOn {
+  color: var(--indigo-700, #4338ca);
+  border-color: var(--indigo-300, #a5b4fc);
+  background: var(--indigo-50, #eef2ff);
+}
+
+.count {
+  min-width: 92px;
+  color: var(--slate-500);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.none {
+  color: var(--red-600);
+}
+
+.nav,
+.expand {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.expand {
+  height: 28px;
+  color: var(--slate-500);
+}
+
+.nav:hover:not(:disabled),
+.expand:hover {
+  background: var(--slate-100);
+}
+
+.nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.action {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--slate-300);
+  border-radius: 6px;
+  background: var(--color-elevated);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--slate-50);
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.note {
+  color: var(--slate-500);
+  font-size: 0.75rem;
+  padding-left: 2px;
+}
+
+/* evidenziazione nel testo (usata da editor YAML e vista SQL) */
+.mark {
+  color: inherit;
+  background: rgb(250 204 21 / 0.4);
+  border-radius: 2px;
+}
+
+.current {
+  background: rgb(249 115 22 / 0.55);
+  outline: 1px solid rgb(234 88 12 / 0.9);
+}
