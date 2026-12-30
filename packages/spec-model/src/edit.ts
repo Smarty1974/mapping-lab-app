@@ -1,4 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument, type Pair, type YAMLMap } from 'yaml';
+import type { SparkSqlEdit } from './types';
 
 /**
  * Imposta (o toglie, con valore vuoto) una chiave di una sorgente o del blocco output di un target modificando
@@ -85,4 +86,49 @@ function lineEnd(yaml: string, offset: number): number {
 /** Valore YAML: senza virgolette se non servono, altrimenti tra doppi apici. */
 function scalar(v: string): string {
   return /^[\w./~$-][\w./~$:@+=-]*$/.test(v) && !/: |:$/.test(v) && !/^(true|false|null|yes|no|on|off|~)$/i.test(v) ? v : JSON.stringify(v);
+}
+
+const SQL_NOTE = [
+  '# Modifiche manuali allo Spark SQL (editor Spark SQL del laboratorio): sostituiscono (key), aggiungono (after)',
+  '# o tolgono (remove) istruzioni dello script generato. Il laboratorio esegue lo YAML, non queste modifiche.',
+];
+
+/** Scrive (o toglie, se vuoto) il blocco spark_sql in fondo allo YAML, lasciando il resto com'è. */
+export function setSparkSqlBlock(yaml: string, edits: SparkSqlEdit[]): string {
+  const doc = parseDocument(yaml, { keepSourceTokens: true });
+  let text = yaml;
+  const root = doc.contents;
+  if (isMap(root)) {
+    const pair = root.items.find((p) => isScalar(p.key) && p.key.value === 'spark_sql');
+    const kr = (pair?.key as { range?: [number, number, number] } | undefined)?.range;
+    if (pair && kr) {
+      const vr = (pair.value as { range?: [number, number, number] } | null)?.range;
+      let from = yaml.lastIndexOf('\n', kr[0] - 1) + 1;
+      // anche la nota scritta qui sopra
+      for (const note of [...SQL_NOTE].reverse()) {
+        const prev = yaml.lastIndexOf('\n', from - 2) + 1;
+        if (from > 0 && yaml.slice(prev, from - 1) === note) from = prev;
+      }
+      let to = vr ? vr[2] : kr[1];
+      // la fine del blocco: fino alla prossima chiave di primo livello
+      const next = root.items[root.items.indexOf(pair) + 1];
+      const nr = (next?.key as { range?: [number, number, number] } | undefined)?.range;
+      if (nr) to = Math.min(Math.max(to, kr[1]), yaml.lastIndexOf('\n', nr[0] - 1) + 1);
+      else to = yaml.length;
+      text = yaml.slice(0, from) + yaml.slice(to);
+    }
+  }
+  text = text.replace(/\s+$/, '') + '\n';
+  if (!edits.length) return text;
+  const lines = ['', ...SQL_NOTE, 'spark_sql:'];
+  for (const e of edits) {
+    lines.push(e.key ? `  - key: ${e.key}` : `  - after: ${e.after}`);
+    if (e.base) lines.push(`    base: ${JSON.stringify(e.base)}`);
+    if (e.remove) lines.push('    remove: true');
+    if (e.sql) {
+      lines.push('    sql: |');
+      for (const l of e.sql.replace(/\s+$/, '').split('\n')) lines.push(l.trim() ? `      ${l.replace(/\s+$/, '')}` : '');
+    }
+  }
+  return text + lines.join('\n') + '\n';
 }

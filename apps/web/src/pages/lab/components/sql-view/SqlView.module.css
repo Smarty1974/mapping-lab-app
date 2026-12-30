@@ -8,15 +8,16 @@
 
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
 .meta {
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
   font-size: 0.75rem;
   color: var(--color-muted);
@@ -236,5 +237,91 @@
   place-items: center;
   padding: 24px;
   text-align: center;
+  color: var(--color-muted);
+}
+
+/* ── modifica dello script */
+.editorBox {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editorBox > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.primary {
+  border-color: var(--indigo-600, #4f46e5);
+  background: var(--indigo-600, #4f46e5);
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--indigo-700, #4338ca);
+}
+
+.action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dirty {
+  color: var(--amber-700, #b45309);
+  font-weight: 600;
+}
+
+.manualBadge {
+  color: var(--indigo-700, #4338ca);
+  font-weight: 600;
+  cursor: help;
+}
+
+.notice {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 34px 7px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--slate-50);
+  font-size: 0.75rem;
+}
+
+.notice ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.noticeOk {
+  background: var(--green-50, #f0fdf4);
+  color: var(--green-800, #166534);
+}
+
+.noticeError {
+  background: var(--red-50, #fef2f2);
+  color: var(--red-700, #b91c1c);
+}
+
+.noticeClose {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.editHint {
+  margin: 0;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.6875rem;
   color: var(--color-muted);
 }

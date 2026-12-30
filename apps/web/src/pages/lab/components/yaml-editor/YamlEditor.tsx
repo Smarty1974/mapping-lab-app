@@ -32,6 +32,10 @@ export interface YamlEditorProps {
   /** Tipo MIME dei pezzi trascinabili gestiti dall'esterno (palette). */
   dropMime?: string;
   onDropData?(data: string, at: DropPoint): void;
+  /** Colorazione di una riga (default: YAML della regola). */
+  highlighter?(line: string): Token[];
+  /** Nome del testo, per l'accessibilità e la ricerca (default «Regola YAML»). */
+  label?: string;
 }
 
 const TOKEN = /("(?:[^"\\]|\\.)*"|'[^']*')|\b(src|tgt|rej)(\.[\w$]+)+|(\$rows)|\b([a-z_]+)(?=\()|(-?\b\d+(?:\.\d+)?\b)|(\b(?:true|false|null|and|or|not)\b)/gi;
@@ -81,7 +85,7 @@ function highlight(line: string): Token[] {
 }
 
 /** Editor YAML leggero: area di testo trasparente sopra un livello colorato, con numeri di riga e segnalazioni. */
-export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function YamlEditor({ value, onChange, diagnostics, dropMime, onDropData }, ref) {
+export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function YamlEditor({ value, onChange, diagnostics, dropMime, onDropData, highlighter = highlight, label = 'Regola YAML' }, ref) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [dropLine, setDropLine] = useState<number | null>(null);
   const layer = useRef<HTMLPreElement>(null);
@@ -241,7 +245,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
       <FindBar
         ref={findBar}
         text={value}
-        label="regola YAML"
+        label={label.charAt(0).toLowerCase() + label.slice(1)}
         onReplace={applyReplace}
         onState={setFound}
         onReveal={reveal}
@@ -275,7 +279,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
             const sev = ds?.some((d) => d.severity === 'error') ? styles.lineError : ds?.length ? styles.lineWarning : '';
             return (
               <div key={i} className={`${styles.line} ${sev}`}>
-                {renderMarked(highlight(l), marks?.get(i), found?.current ?? -1, MARKS)}
+                {renderMarked(highlighter(l), marks?.get(i), found?.current ?? -1, MARKS)}
                 {'\n'}
               </div>
             );
@@ -293,7 +297,7 @@ export const YamlEditor = forwardRef<YamlEditorHandle, YamlEditorProps>(function
           autoComplete="off"
           autoCorrect="off"
           wrap="off"
-          aria-label="Regola YAML"
+          aria-label={label}
         />
       </div>
     </div>

@@ -1,9 +1,10 @@
 import { runSpec } from '@mapping-lab/rule-engine';
-import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec } from '@mapping-lab/spec-model';
+import { EXAMPLE_COPYBOOKS, EXAMPLE_INPUTS, EXAMPLE_SPEC, parseSpec, setSparkSqlBlock, setYamlKey } from '@mapping-lab/spec-model';
 import { describe, expect, it } from 'vitest';
 import { generate } from './generate';
 import { runConfigYaml } from './config';
-import { sparkSqlScript } from './sparksql/generate';
+import { previewSparkSql, sparkSqlScript } from './sparksql/generate';
+import { editsFromText } from './sparksql/statements';
 import { zipFiles } from './zip';
 
 const copybooks = EXAMPLE_COPYBOOKS;
@@ -138,6 +139,39 @@ describe('Spark SQL', () => {
     expect(cfg).toContain('    path: /prod/in/speciale.dat');
     expect(cfg).toContain('    java_charset: IBM01144');
     expect(cfg).toContain('  - file: copybooks/OUT_CLIPROD.cpy');
+  });
+
+  it('Spark SQL modificato a mano: dallo script allo YAML e ritorno', () => {
+    const spec0 = parseSpec(EXAMPLE_SPEC).spec!;
+    const opts = { copybooks: EXAMPLE_COPYBOOKS, inputs: EXAMPLE_INPUTS };
+    const p0 = previewSparkSql(spec0, opts);
+    const cache = p0.statements.find((x) => x.key.startsWith('cache:'))!;
+    const view = p0.statements.find((x) => x.key.startsWith('view:m_'))!;
+    const mod = view.sql.replace(/^SELECT /m, () => 'SELECT /* rivisto */ ');
+    let draft = p0.sql.replace(view.sql + ';', () => `${mod};\n\nCREATE OR REPLACE TEMPORARY VIEW \`mia_vista\` AS\nSELECT 1 AS uno;`);
+    draft = draft.replace(cache.sql + ';', () => '');
+    draft = draft.replace('SET mappinglab.input.clienti=<percorso di clienti>;', 'SET mappinglab.input.clienti=/prod/clienti.csv;');
+    const r = editsFromText(p0.statements, draft);
+    expect(r.paths).toEqual({ clienti: '/prod/clienti.csv' });
+    expect(r.edits.map((e) => (e.key ? `${e.key}${e.remove ? ' tolta' : ''}` : `dopo ${e.after}`))).toEqual([view.key, `dopo ${view.key}`, `${cache.key} tolta`]);
+    let yaml = setSparkSqlBlock(EXAMPLE_SPEC, r.edits);
+    yaml = (setYamlKey(yaml, { kind: 'source', name: 'clienti' }, 'path', '/prod/clienti.csv') as { yaml: string }).yaml;
+    const parsed = parseSpec(yaml);
+    expect(parsed.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const p1 = previewSparkSql(parsed.spec!, opts);
+    expect(p1.sql).toContain('SELECT /* rivisto */');
+    expect(p1.sql).toContain('CREATE OR REPLACE TEMPORARY VIEW `mia_vista` AS');
+    expect(p1.sql.includes(cache.sql + ';')).toBe(false);
+    expect(p1.statements.filter((x) => x.origin !== 'generated').map((x) => x.origin).sort()).toEqual(['added', 'modified', 'removed']);
+    // rieditare senza cambiare nulla non aggiunge modifiche; togliere la modifica torna allo YAML puro
+    expect(editsFromText(p1.statements, p1.sql).changes).toBe(0);
+    expect(setSparkSqlBlock(yaml, []).includes('spark_sql')).toBe(false);
+    // lo YAML cambia la vista modificata (una colonna in più nel target): la modifica è segnalata da rivedere
+    const yaml2 = yaml.replace('      saldo: map(src.clienti.saldo)', '      saldo: map(src.clienti.saldo)\n      saldo_bis: map(src.clienti.saldo)');
+    const p2 = previewSparkSql(parseSpec(yaml2).spec!, opts);
+    expect(p2.statements.find((x) => x.key === view.key)!.stale).toBe(true);
+    expect(p2.warnings.some((x) => x.includes(`${view.key} modificata a mano, ma nel frattempo lo YAML l'ha cambiata`))).toBe(true);
+    expect(p2.sql).toContain('⚠ lo YAML è cambiato dopo la modifica');
   });
 });
 

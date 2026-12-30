@@ -547,6 +547,36 @@ percorso ufficiale.
 degli input e delle uscite (`<regola>.config.yaml`: formato, copybook, lunghezza del record, encoding, percorso) e tutti
 i copybook.
 
+### Spark SQL modificato a mano (`spark_sql`)
+
+Nella vista **Spark SQL** il pulsante «Modifica» rende lo script modificabile (con colori, ricerca e sostituzione).
+«Salva nello YAML» confronta il testo con lo script generato istruzione per istruzione — ogni istruzione ha una
+chiave: `view:<nome>`, `cache:<nome>`, `set:<chiave>` — e salva le differenze nella regola:
+
+- un'istruzione cambiata la **sostituisce** (`key` + `sql`), una cancellata si **toglie** (`remove: true`), una nuova
+  si **aggiunge** dopo quella che la precede (`after`);
+- le righe `SET mappinglab.input.<sorgente>=…` cambiano il `path` della sorgente (vale anche il contrario).
+
+```yaml
+spark_sql:
+  - key: view:m_condizioni_rapporto_0
+    base: "3fa2c1d0"          # impronta dell'istruzione generata su cui si è lavorato
+    sql: |
+      CREATE OR REPLACE TEMPORARY VIEW `m_condizioni_rapporto_0` AS
+      SELECT …
+  - after: view:tgt_condizioni_rapporto
+    sql: |
+      CREATE OR REPLACE TEMPORARY VIEW `controllo_extra` AS SELECT count(*) AS n FROM `tgt_condizioni_rapporto`
+  - key: cache:mb_condizioni_rapporto
+    remove: true
+```
+
+Lo YAML resta la fonte: ogni sua modifica rigenera lo script, con le modifiche manuali applicate sopra (marcate
+`-- ✎` nel testo). Se lo YAML cambia un'istruzione modificata a mano, la vista segnala «⚠ da rivedere». «Ripristina
+generato» toglie tutte le modifiche. Il laboratorio esegue lo YAML: le modifiche manuali valgono nello script Spark
+SQL, nell'esportazione e nel progetto Spark SQL (i cui test confrontano con i risultati del laboratorio), non nei
+progetti Quarkus e Spark.
+
 ### Filtro sulle righe e quadratura tra due flussi
 
 `where` in un blocco `mapping` mappa solo le righe della sorgente che soddisfano la condizione (le altre non sono

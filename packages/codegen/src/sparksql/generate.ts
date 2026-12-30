@@ -7,6 +7,7 @@ import { fixtureFiles } from '../quarkus/generate';
 import { quarkusRuntime } from '../quarkus/runtime';
 import { jobTest, pom, sparkHelpers } from '../spark/generate';
 import { readPlans, type ReadPlan, pathVar, outputVar } from './read';
+import { applyEdits, type StatementInfo } from './statements';
 import { aggSql, DEC, DEC_MUL, key, orderSql, q, sq, str, timelineSql, toSql, truthy, type Kind, type Sql, type SqlCtx } from './expr';
 
 /** Versione di Spark del progetto Spark SQL. */
@@ -36,6 +37,8 @@ export interface SqlScript {
   transformSql: string;
   /** Lettura di ogni input. */
   reads: ReadPlan[];
+  /** Istruzioni dello script, con quelle modificate a mano (spark_sql). */
+  statements: StatementInfo[];
   targets: TargetPlan[];
   udfs: Set<string>;
 }
@@ -85,11 +88,11 @@ export function generateSparkSql(spec: Spec, opts: CodegenOptions = {}): Codegen
 }
 
 /** Anteprima dello script Spark SQL per il laboratorio: le colonne degli input si prendono dai dati di prova indicati. */
-export function previewSparkSql(spec: Spec, opts: { copybooks?: Record<string, string>; inputs?: Scenario['inputs'] } = {}): { sql: string; warnings: string[] } {
+export function previewSparkSql(spec: Spec, opts: { copybooks?: Record<string, string>; inputs?: Scenario['inputs'] } = {}): { sql: string; warnings: string[]; statements: StatementInfo[] } {
   const warnings: string[] = [];
   const scenarios: Scenario[] = opts.inputs ? [{ name: 'anteprima', inputs: opts.inputs, expected: undefined as never }] : [];
-  const { sql } = sparkSqlScript(spec, { copybooks: opts.copybooks, scenarios }, warnings);
-  return { sql, warnings: [...new Set(warnings)] };
+  const { sql, statements } = sparkSqlScript(spec, { copybooks: opts.copybooks, scenarios }, warnings);
+  return { sql, warnings: [...new Set(warnings)], statements };
 }
 
 // ───────────────────────────── script SQL ─────────────────────────────
@@ -270,7 +273,7 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
   out.push(
     [
       `-- Regola ${spec.key} ${spec.version} in Spark SQL (Spark ${SPARK_SQL_VERSION}), generata da Mapping Lab.`,
-      '-- Non modificare a mano: correggi lo YAML nel laboratorio, verificalo e rigenera.',
+      '-- Si può modificare nell\'editor Spark SQL del laboratorio: le modifiche si salvano nello YAML (blocco spark_sql).',
       '--',
       '-- Sezioni: 1. percorsi ufficiali (SET) · 2. lettura degli input dai percorsi, con i copybook · 3. trasformazione',
       '-- · 4. uscite. Si esegue con il job generato (che legge gli argomenti --input/--output) o con spark-sql.',
@@ -591,9 +594,11 @@ export function sparkSqlScript(spec: Spec, opts: CodegenOptions, warnings: strin
   });
   const outSection = ['-- ═══════════════ 4. Uscite (scritte dal job nel percorso ufficiale) ═══════════════', ...outs].join('\n');
   const [header, ...body] = out;
-  const transformSql = out.join('\n\n') + '\n';
-  const sql = [header, sets, readSection, '-- ═══════════════ 3. Trasformazione ═══════════════', ...body, outSection].join('\n\n') + '\n';
-  return { sql, transformSql, reads, targets, udfs };
+  const generated = [header, sets, readSection, '-- ═══════════════ 3. Trasformazione ═══════════════', ...body, outSection].join('\n\n') + '\n';
+  // modifiche manuali salvate nello YAML (spark_sql)
+  const edited = applyEdits(generated, spec.sparkSql, warn);
+  const transformSql = applyEdits(out.join('\n\n') + '\n', spec.sparkSql).text;
+  return { sql: edited.text, transformSql, reads, statements: edited.statements, targets, udfs };
 }
 
 const PIC_FUNCTIONS = ['pic', 'round_pic', 'implied', 'fits_pic'];

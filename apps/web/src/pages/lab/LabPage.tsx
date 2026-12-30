@@ -245,7 +245,7 @@ export function LabPage() {
             {palette && <Palette sources={lab.fileSources} copybooks={lab.copybooks} csvColumns={lab.csvColumns} onInsert={(i) => insertItem(i)} />}
             <YamlEditor ref={editor} value={lab.yaml} onChange={lab.setYaml} diagnostics={diagnostics} dropMime={DRAG_MIME} onDropData={onDropData} />
           </div>
-          {view === 'sql' && <SqlView spec={errors ? null : (lab.parsed.spec ?? null)} copybooks={lab.copybooks} inputs={lab.inputs} showIndex={sqlIndex} errors={errors} />}
+          {view === 'sql' && <SqlView spec={errors ? null : (lab.parsed.spec ?? null)} copybooks={lab.copybooks} inputs={lab.inputs} showIndex={sqlIndex} errors={errors} yaml={lab.yaml} onYamlChange={lab.setYaml} />}
           {lab.datasetNotice ? (
             <p className={styles.notice} role="status">
               {lab.datasetNotice.text}

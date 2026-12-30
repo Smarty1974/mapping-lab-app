@@ -332,6 +332,9 @@ export function validateSpec(spec: Spec, sink: DiagnosticSink, options: ParseOpt
     local.forEach((f) => fields.add(f));
   });
 
+  if (spec.sparkSql.length)
+    sink.warn(['spark_sql'], `${spec.sparkSql.length} ${spec.sparkSql.length === 1 ? 'modifica manuale' : 'modifiche manuali'} allo Spark SQL: valgono nello script Spark SQL (e nel suo progetto), il laboratorio esegue lo YAML`);
+
   const ordered = new Set<string>();
   spec.order.forEach((o, i) => {
     const p: PathSeg[] = ['order', i];

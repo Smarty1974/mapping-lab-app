@@ -5,3 +5,4 @@ export { generate, type CodegenTarget } from './generate';
 export { zipFiles } from './zip';
 export type { CodegenOptions, CodegenResult, GeneratedFiles } from './model';
 export { runConfigYaml, copybookFileName } from './config';
+export { applyEdits, editsFromText, normalizeSql, splitSql, sqlHash, statementKey, type SqlChunk, type StatementInfo } from './sparksql/statements';

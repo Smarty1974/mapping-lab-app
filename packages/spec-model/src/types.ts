@@ -167,6 +167,19 @@ export interface OrderBlock {
   };
 }
 
+/**
+ * Modifica manuale allo Spark SQL generato, per chiave d'istruzione (view:<nome>, cache:<nome>, set:<chiave>):
+ * `sql` la sostituisce, `remove` la toglie; con `after` (e senza key) è un'istruzione nuova dopo quella chiave
+ * (`inizio` = in testa). `base` è l'impronta dell'istruzione generata al momento della modifica.
+ */
+export interface SparkSqlEdit {
+  key?: string;
+  after?: string;
+  sql?: string;
+  remove?: boolean;
+  base?: string;
+}
+
 export interface AddRowsBlock {
   target: string;
   source: string;
@@ -197,6 +210,8 @@ export interface Spec {
   timeline: TimelineBlock[];
   addRows: AddRowsBlock[];
   order: OrderBlock[];
+  /** Modifiche fatte a mano allo Spark SQL generato (blocco spark_sql). */
+  sparkSql: SparkSqlEdit[];
   reconcile: ReconcileBlock[];
   policy: Policy;
 }

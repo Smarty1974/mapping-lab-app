@@ -8,6 +8,7 @@ import type {
   Diagnostic,
   TimelineBlock,
   OrderBlock,
+  SparkSqlEdit,
   DistinctSource,
   ExpandBlock,
   FieldDef,
@@ -107,7 +108,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     return { spec: null, diagnostics: sink.items };
   }
 
-  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'order', 'reconcile', 'policy']);
+  const known = new Set(['key', 'version', 'sources', 'targets', 'mapping', 'expand', 'timeline', 'reduce', 'add_rows', 'order', 'reconcile', 'policy', 'spark_sql']);
   for (const k of Object.keys(root)) if (!known.has(k)) sink.warn([k], `sezione "${k}" sconosciuta: verrà ignorata`);
 
   const key = str(root.key) ?? '';
@@ -123,6 +124,7 @@ export function parseSpec(text: string, options: ParseOptions = {}): ParseResult
     reduce: readReduce(root.reduce, sink),
     timeline: readTimeline(root.timeline),
     order: readOrder(root.order, sink),
+    sparkSql: readSparkSql(root.spark_sql, sink),
     addRows: readAddRows(root.add_rows, sink),
     reconcile: readReconcile(root.reconcile, sink),
     policy: readPolicy(root.policy, sink),
@@ -379,6 +381,31 @@ function readTimeline(raw: unknown): TimelineBlock[] {
         merge: strList(item.merge),
       } satisfies TimelineBlock,
     ];
+  });
+}
+
+function readSparkSql(raw: unknown, sink: DiagnosticSink): SparkSqlEdit[] {
+  return asList(raw).flatMap((item, i): SparkSqlEdit[] => {
+    const p: PathSeg[] = ['spark_sql', i];
+    if (!isObj(item)) {
+      sink.error(p, 'ogni modifica è un oggetto: key (o after) e sql, oppure remove: true');
+      return [];
+    }
+    const e: SparkSqlEdit = {};
+    const key = str(item.key);
+    const after = str(item.after);
+    const sql = typeof item.sql === 'string' ? item.sql.replace(/\s+$/, '') : undefined;
+    if (key) e.key = key;
+    if (after) e.after = after;
+    if (sql) e.sql = sql;
+    if (item.remove === true) e.remove = true;
+    const base = str(item.base);
+    if (base) e.base = base;
+    if (!key && !after) sink.error(p, 'indica key (istruzione da sostituire o togliere) oppure after (dove aggiungere)');
+    else if (key && after) sink.error(p, 'key e after insieme: una modifica sostituisce (key) oppure aggiunge (after)');
+    else if (key && !sql && !e.remove) sink.error(p, `${key}: manca sql (oppure remove: true)`);
+    else if (after && !sql) sink.error(p, 'istruzione aggiunta senza sql');
+    return [e];
   });
 }
 
